@@ -47,6 +47,7 @@ const dqPaper = (parent, M, a) => el('path', { d: `M${M[0]} ${M[1]} L${angP(M, a
 ITEM.diagProp = {
   make(spec) { const T = spec.prop === 'eq' ? DQ_EQ : spec.prop === 'mid' ? DQ_MID : DQ_PERP, want = T[spec.k]; /*T*/if (TESTHOOK && !want) testBug('diagProp: لا جواب لهذا النوع ' + spec.k + ' ' + spec.prop);/*/T*/ return { ...spec, want, tag: 'dq-' + spec.prop }; },
   async ask(item, mode, tries) { const svg = m3Stage(236), R = dqDraw(svg, item, [180, 112, 220, 150], { lens: tries >= 3 && item.prop === 'eq', ticks: tries >= 3 && item.prop === 'mid', parts: tries >= 3 && item.prop === 'mid', right: tries >= 3 && item.prop === 'perp' });
+    if (tries >= 3 && item.prop === 'mid' && R.M) el('circle', { cx: R.M[0], cy: R.M[1], r: 10, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.6, 'stroke-dasharray': '4 3' }, helpG(svg));   /* والمنتصف: نقطة التقاطع معلَّمة، والأجزاء الأربعة بأطوالها (TOGG في مغامرة U2) */
     if (tries >= 3 && item.prop === 'perp' && Math.abs(R.D.th - 90) > .5) dqAngRead(R, Math.round(R.D.th));   /* الحلّ المشترك: غير المتعامدين تُقرأ زاويتهما، والمنصَّف وغيره بأطوال أجزائه (المراجع B لبوابة S3-U2/U3، 7) */
     if (tries === 2 && DQ_SPECIAL[item.prop + '.' + item.k]) R.g.setAttribute('opacity', .15);   /* والحالة الخاصة من المستوى الثاني باقية فوق الشكل باهتاً كما رُسمت */
     const only = DQ_ONLY[item.prop + '.' + item.k], nm = el('text', { x: 180, y: 208, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: DQ.ink, direction: 'rtl' }, svg); nm.textContent = labelText(only ? 'dqOnly.' + only : item.k === 'isoTrap' ? 'dqIsoTrap' : 'ply.q.' + item.k);
@@ -69,16 +70,16 @@ ITEM.diagJudge = {
   make(spec) { const a = spec.a || 8, b = spec.b || 6, c = (spec.p * spec.p / 4 + spec.r * spec.r / 4 - a * a) / (spec.p * spec.r / 2), th = Math.acos(Math.max(-1, Math.min(1, c))) * 180 / Math.PI;
     /*T*/if (TESTHOOK && Math.abs(spec.p * spec.p + spec.r * spec.r - 2 * (a * a + b * b)) > 2) testBug('diagJudge: القطران لا يناسبان الأضلاع');/*/T*/
     return { ...spec, a, b, th, s: .5, u: .5, want: Math.abs(spec.p - spec.r) < .2 ? 'rect' : 'lean', tag: 'dq-judge' }; },
-  async ask(item, mode, tries) { const svg = m3Stage(236), R = dqDraw(svg, { ...item, k: 'para' }, [180, 116, 220, 108], { level: true }); const [A, B, C, D] = R.Q;
+  async ask(item, mode, tries) { const svg = m3Stage(236), R = dqDraw(svg, { ...item, k: 'para' }, [180, 122, 220, 98], { level: true });   /* أخفض قليلاً: بطاقة الحلّ المشترك فوقه داخل الإطار (y 33) لا تغطّي طول الضلع الأعلى */ const [A, B, C, D] = R.Q;
     /* طولا القطرين تحت الشكل بلونيهما، لا عند التقاطع حيث تراكبا مع طول الضلع (المراجع B لبوابة S3-U2/U3، 4)؛ والبطاقة فوقه */
     for (const [x, k, v, col] of [[268, 'dqBlue', item.p, DQ.d1], [92, 'dqOrange', item.r, DQ.d2]]) { const t = el('text', { x, y: 209, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: col, direction: 'rtl' }, svg); t.textContent = `${labelText(k)} ${lenTxt([v, 'dcm'])}`; }
     const sl = (p1, p2, v) => { const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2, d = dirOf(R.M, [mx, my]), p = angP([mx, my], d, 16), t = el('text', { x: p[0], y: p[1] + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#6b7f88', direction: 'rtl' }, svg); t.textContent = lenTxt([v, 'cm']); };
     sl(A, B, item.a); sl(C, D, item.a); sl(B, C, item.b); sl(D, A, item.b);
-    if (tries >= 3) { hintCard(svg, 180, 22, labelText('dqRectEq')); await S('gen.dq.together.judge'); } else await S(item.q || 'gen.dq.q.judge');
+    if (tries >= 3) { hintCard(svg, 180, 33, labelText('dqRectEq')); await S('gen.dq.together.judge'); } else await S(item.q || 'gen.dq.q.judge');
     const k = await choosePick([['rect', labelText('ply.q.rect'), '<i></i>', 'gen.poly.q.rect'], ['lean', labelText('dqLean'), '<i></i>', 'gen.dq.lean']], item.want); return { ans: k, ctx: { svg, R } }; },
   judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: item.want === 'lean' ? 'dqSidesOnly' : 'dqEqMissed' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 22, labelText('dqCmpDiag')); await S('gen.dq.hint.judge'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 33, labelText('dqCmpDiag')); await S('gen.dq.hint.judge'); }, async together() {},
   async reveal(item) { await S(item.want === 'rect' ? 'gen.dq.reveal.rect' : 'gen.dq.reveal.lean'); },
   praise: () => 'praiseMeasure', twin(item) { return item.twin || null; },
 };
@@ -90,11 +91,11 @@ ITEM.diagHalf = {
     const wrong = lenKey(dig) !== lenKey(want) ? dig : near; return { ...spec, want: lenKey(want), vals: [want, wrong, whole], errs: { [lenKey(wrong)]: wrong === dig ? 'dqHalfDigits' : 'dqHalfOff', [lenKey(whole)]: 'dqHalfNone' }, tag: 'dq-half' }; },
   async ask(item, mode, tries) { const svg = m3Stage(236), R = dqDraw(svg, { k: item.k || 'para', p: item.p, r: item.r || DQ_K[item.k || 'para'].r }, [180, 108, 220, 140], { ticks: true }); const [A, , C] = R.Q;
     const t = el('text', { x: 180, y: 206, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: DQ.d1, direction: 'rtl' }, svg); t.textContent = labelText('dqBlue') + ' ' + lenTxt([item.p, 'dcm']);
-    if (tries >= 3) { hintCard(svg, 180, 30, `${Math.round(item.p * 10)} ÷ 2 (${U_('mm')})`); await S('gen.dq.together.half'); } else await S(item.q || 'gen.dq.q.half');
+    if (tries >= 3) { hintCard(svg, 180, 32, `${Math.round(item.p * 10)} ÷ 2 (${U_('mm')})`); await S('gen.dq.together.half'); } else await S(item.q || 'gen.dq.q.half');
     const k = await choosePick(shuffle(lenOpts(item.vals)), item.want); return { ans: k, ctx: { svg, R } }; },
   judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: item.errs[k] || 'dqHalfOff' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 30, `${lenTxt([item.p, 'dcm'])} = ${Math.round(item.p * 10)} ${U_('mm')}`); await S('gen.dq.hint.half'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 32, `${lenTxt([item.p, 'dcm'])} = ${Math.round(item.p * 10)} ${U_('mm')}`); await S('gen.dq.hint.half'); }, async together() {},
   async reveal(item) { await S('gen.dec.reveal.conv', { noGap: true }); await S(lenLn(item.vals[0]), { append: true }); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
@@ -157,7 +158,7 @@ ITEM.rhombAngle = { ...numItem,
     else await S(item.q || (item.ask === 'half' ? 'gen.dq.q.rhombHalf' : 'gen.dq.q.rhombOther'));
     const np = numberPick(shuffle(item.nums), item.want, { west: true, word: degw }); return { ans: await np.p, ctx: { svg, R } }; },
   judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: k === item.ang ? 'rhombSame' : 'rhombOff' }; },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 216, labelText(item.ask === 'half' ? 'dqRhombHalfH' : 'dqRhombOtherH')); await S(item.ask === 'half' ? 'gen.dq.hint.rhombHalf' : 'gen.dq.hint.rhombOther'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 206, labelText(item.ask === 'half' ? 'dqRhombHalfH' : 'dqRhombOtherH')); await S(item.ask === 'half' ? 'gen.dq.hint.rhombHalf' : 'gen.dq.hint.rhombOther'); }, async together() {},
   async reveal(item) { await S('gen.as.reveal.missing', { noGap: true }); await S(degw(item.want), { append: true }); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
@@ -175,7 +176,7 @@ ITEM.diagMake = {
     const k = await choosePick(shuffle(item.pick).map(dqName), item.want); return { ans: k, ctx: { svg, R } }; },
   judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: (DQ_GEN[item.want] || []).includes(k) ? 'dqGeneral' : 'dqMakeWrong' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 30, labelText('dqMakeHint')); await S('gen.dq.hint.make'); }, async together() {},   /* المستوى الثاني على المسرح (المراجع A لبوابة S3-U2/U3، 10) */
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 32, labelText('dqMakeHint')); await S('gen.dq.hint.make'); }, async together() {},   /* المستوى الثاني على المسرح (المراجع A لبوابة S3-U2/U3، 10) */
   async reveal(item, r) { if (r && r.ctx && r.ctx.R) { const p = r.ctx.R.g.querySelector('polygon'); p.setAttribute('stroke', DQ.ink); p.setAttribute('fill', DQ.fill); } await S(dqName(item.want)[3]); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
@@ -189,7 +190,7 @@ ITEM.quadNames = { ...numItem,
     if (tries >= 3) { famNestAt(svg, { hi: DQ_IN[item.k] }); await S('gen.dq.together.names'); } else { await S(item.q || 'gen.dq.q.names', { noGap: true }); await S('gen.poly.q.' + item.k, { append: true }); }   /* الحلّ المشترك: المخطط بصناديق الشكل مُبرزة، يعدّها الطفل (المراجع B لبوابة S3-U2/U3، 7) */
     const np = numberPick(shuffle(item.nums), item.want); return { ans: await np.p, ctx: { svg } }; },
   judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: k === item.old ? 'dqNamesOld' : 'dqNamesOff' }; },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 30, labelText('dqNamesH')); await S('gen.dq.hint.names'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 32, labelText('dqNamesH')); await S('gen.dq.hint.names'); }, async together() {},
   async reveal(item) { await S('gen.dq.names.' + item.k); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
@@ -199,11 +200,11 @@ const DQ_IS = { 'rhom.kite': 'yes', 'square.kite': 'yes', 'rect.kite': 'no', 'pa
 ITEM.quadIs = {
   make(spec) { const want = DQ_IS[spec.k + '.' + spec.as]; /*T*/if (TESTHOOK && !want) testBug('quadIs: لا جواب ' + spec.k + '.' + spec.as);/*/T*/ return { ...spec, want, tag: 'quad-is-' + want }; },
   async ask(item, mode, tries) { const svg = m3Stage(236); polyAt(svg, POLYS[{ square: 'qSq', rhom: 'qRhom', rect: 'qRect', para: 'qPara', kite: 'qKite' }[item.k]], [180, 100], { marks: tries >= 3 ? true : item.marks }); const nm = el('text', { x: 180, y: 206, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: DQ.ink, direction: 'rtl' }, svg); nm.textContent = labelText('ply.q.' + item.k);
-    if (tries >= 3) { hintCard(svg, 180, 30, labelText('dqDef.' + item.as)); await S('gen.dq.together.is'); } else await S(item.q || 'gen.dq.q.is.' + item.k + '.' + item.as);
+    if (tries >= 3) { hintCard(svg, 180, 32, labelText('dqDef.' + item.as)); await S('gen.dq.together.is'); } else await S(item.q || 'gen.dq.q.is.' + item.k + '.' + item.as);
     const k = await choosePick([['yes', labelText('yes'), PICKICON.yes, 'gen.opt.yes'], ['no', labelText('no'), PICKICON.no, 'gen.opt.no']], item.want); return { ans: k, ctx: { svg } }; },
   judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: item.want === 'yes' ? 'dqInclNo' : 'dqInclYes' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 30, labelText('dqDef.' + item.as)); await S('gen.dq.hint.is.' + item.as); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 32, labelText('dqDef.' + item.as)); await S('gen.dq.hint.is.' + item.as); }, async together() {},
   async reveal(item) { await S('gen.dq.why.' + item.k + '.' + item.as); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };

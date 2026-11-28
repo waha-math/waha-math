@@ -71,7 +71,7 @@ ITEM.perpPick = {
     const k = await choosePick(['a', 'b', 'j'].map(x => [x, LTR[x], '<i></i>', 'gen.ltr.' + x]), item.want); return { ans: k, ctx: { svg, G } }; },
   judge(item, k) { if (k === item.want) return { ok: true }; const i = item.keys.indexOf(k); return { ok: false, err: item.kind === 'height' ? (item.roles && item.roles[i - 1] === 'mid' ? 'heightMid' : 'heightSide') : 'distSlant' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.G) { const m = helpG(r.ctx.svg), y = item.y ?? 1; for (const fx of item.feet) { const F = r.ctx.G.P([fx, y]); el('path', { d: `M${F[0]} ${F[1] - 20} L${F[0]} ${F[1]} L${F[0] + 20} ${F[1]}`, fill: 'none', stroke: '#c9a54a', 'stroke-width': 2.4 }, m); } }   /* ركن الورقة عند كل قدم: أيّها على القطعة؟ (10) */
+  async hint2(item, r) { if (r && r.ctx && r.ctx.G) { const m = helpG(r.ctx.svg), y = item.y ?? 1; for (const fx of item.feet) { const F = r.ctx.G.P([fx, y]); el('path', { d: `M${F[0]} ${F[1] - 20} L${F[0]} ${F[1]} L${F[0] + (F[0] + 20 > 334 ? -20 : 20)} ${F[1]}`, fill: 'none', stroke: '#c9a54a', 'stroke-width': 2.4 }, m); } }   /* ركن الورقة عند كل قدم: أيّها على القطعة؟ (10) */
     await S(item.kind === 'height' ? 'gen.ht.hint.heightPick' : 'gen.ht.hint.dist'); }, async together() {},
   async reveal(item, r) { if (r && r.ctx && r.ctx.G) htRight(r.ctx.svg, r.ctx.G.P([item.pt[0], item.y ?? 1]), -90, 0, 11, HT.ok); await S('gen.ht.reveal.pick'); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
@@ -122,7 +122,7 @@ ITEM.triArea = { ...htNumItem,
     else await S(item.q || 'gen.ht.q.tri');
     const np = await this.askNum(item); return { ans: await np.p, ctx: { svg, T } }; },
   judge(item, k) { if (k === item.want) return { ok: true }; return { ok: false, err: k === item.b * item.h ? 'triNoHalf' : item.side && k === item.b * item.side / 2 ? 'triSlant' : k === item.b + item.h ? 'htAddBH' : 'htMulOff' }; },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.T && !item.land) { const T = r.ctx.T, m = helpG(r.ctx.svg); el('polygon', { points: polyStr([T.B, [T.B[0] + T.C[0] - T.A[0], T.C[1]], T.C]), fill: 'none', stroke: THINK_INK, 'stroke-width': 2.6, 'stroke-dasharray': '7 5' }, m); }   /* نسخة المثلث تُكمل متوازي أضلاع (10) */
+  async hint2(item, r) { if (r && r.ctx && r.ctx.T && !item.land) { const T = r.ctx.T, m = helpG(r.ctx.svg); htCopyPara(m, T); }   /* نسخة المثلث تُكمل متوازي أضلاع (10)، في الجهة التي يتّسع لها الإطار */
     await S('gen.ht.hint.tri'); }, async together() {},
   async reveal(item) { await S('gen.ht.reveal.num', { noGap: true }); await S(halfw(item.want), { append: true }); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
@@ -142,14 +142,18 @@ ITEM.missingDim = { ...htNumItem,
     else await S(item.q || 'gen.ht.q.missing.' + item.fig + '.' + item.give);
     const np = await this.askNum(item); return { ans: await np.p, ctx: { svg } }; },
   judge(item, k) { if (k === item.want) return { ok: true }; return { ok: false, err: item.fig === 'tri' && k === item.A / item.v ? 'triNoDouble' : 'dimOff' }; },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 30, labelText(item.fig === 'tri' ? 'htRuleTri' : 'htRulePara')); await S(item.fig === 'tri' ? 'gen.ht.hint.missingTri' : 'gen.ht.hint.missingPara'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 32, labelText(item.fig === 'tri' ? 'htRuleTri' : 'htRulePara')); await S(item.fig === 'tri' ? 'gen.ht.hint.missingTri' : 'gen.ht.hint.missingPara'); }, async together() {},
   async reveal(item) { await S('gen.ht.reveal.num', { noGap: true }); await S(halfw(item.want), { append: true }); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
 
 /* ================= ⑥ «مهندس المساحات» (C335، اللعبة): قاعدة ثابتة، ويُضبط الارتفاع بزرّين حتى تطابق المساحة المطلوبة ================= */
 /* المستوى الثاني: مساحة الشكل الآن مقروءةً فوقه، تتغيّر مع كل ضبط، فيقارنها الطفل بالمطلوبة (D240) */
-function htAreaNow(parent, item, h, Y = 26) { const m = helpG(parent), A = item.fig === 'tri' ? item.b * h / 2 : item.b * h, t = el('text', { x: 180, y: Y, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: THINK_INK, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl' }, m);
+function htCopyPara(m, T) { const sv = m.ownerSVGElement || m, H = (sv.viewBox && sv.viewBox.baseVal && sv.viewBox.baseVal.height) || 250, ov = P => Math.max(0, 26 - P[0], P[0] - 334, 20 - P[1], P[1] - (H - 18));   /* نسخة المثلث مقلوبةً على أحد أضلاعه الثلاثة حيث لا تخرج عن الإطار (كانت تخرج 102 وحدة في المنفرج) */
+  const O = [[T.B, [T.B[0] + T.C[0] - T.A[0], T.B[1] + T.C[1] - T.A[1]], T.C], [T.A, [T.A[0] + T.C[0] - T.B[0], T.A[1] + T.C[1] - T.B[1]], T.C], [T.A, [T.A[0] + T.B[0] - T.C[0], T.A[1] + T.B[1] - T.C[1]], T.B]].sort((a, b) => ov(a[1]) - ov(b[1]))[0];
+  const lo = Math.min(T.A[0], T.B[0]), hi = Math.max(T.A[0], T.B[0]), box = ov(O[1]) > 0 && T.C[0] >= lo && T.C[0] <= hi;   /* ولا نسخة تتّسع لها (عريضٌ قصير): المستطيل الذي له القاعدة والارتفاع نفسهما، والمثلث نصفه (متوازي أضلاعٍ أيضاً، داخل حدود الشكل) */
+  el('polygon', { points: polyStr(box ? [T.A, T.B, [T.B[0], T.C[1]], [T.A[0], T.C[1]]] : O), fill: 'none', stroke: THINK_INK, 'stroke-width': 2.6, 'stroke-dasharray': '7 5' }, m); }
+function htAreaNow(parent, item, h, Y = 34) { const m = helpG(parent), A = item.fig === 'tri' ? item.b * h / 2 : item.b * h, t = el('text', { x: 180, y: Y, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: THINK_INK, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl' }, m);
   t.textContent = `${labelText('htNow')} ${decFmt(A)} ${labelText((item.u || 'cm') === 'm' ? 'arM2' : 'arCm2')}`; return m; }
 ITEM.areaTune = {
   make(spec) { const want = (spec.fig === 'tri' ? 2 : 1) * spec.A / spec.b; /*T*/if (TESTHOOK && (!Number.isInteger(want) || want > 6)) testBug('areaTune: ارتفاع غير صالح');/*/T*/ return { ...spec, want, tag: 'area-tune' }; },
