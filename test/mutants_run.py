@@ -1136,6 +1136,19 @@ RUNTIME = [
   ('D288 (5): ما قبل مرحلة البدء مقفل', "function lessonOpen(U, i) { const ids = U.lessons; if (PROG.unlockAll || beforeStart(U.id)) return true;", "function lessonOpen(U, i) { const ids = U.lessons; if (PROG.unlockAll) return true;", ['test/m4dec_run.py', '{F}'], {}, 'FAIL D288 (5) م1 وم2 مفتوحتان'),
   ('D288 (5): «الآن» من أول الطريق', "if (open && want && !nowSet && !beforeStart(id)) { btn.classList.add('now'); nowSet = true; }", "if (open && want && !nowSet) { btn.classList.add('now'); nowSet = true; }", ['test/m4dec_run.py', '{F}'], {}, 'FAIL D288 (5) «الآن» والدرس التالي'),
   ('D288 (5): أول وحدات المرحلة مقفلة', "|| beforeStart(UNITS[ui].id) || startUnit(ui)) return true;", "|| beforeStart(UNITS[ui].id)) return true;", ['test/m4dec_run.py', '{F}'], {}, 'FAIL D288 (5) «الآن» والدرس التالي'),
+  # دفعة ألعاب S3-U0/U1 (D288 (2)): ما تدّعيه الألعاب الحركية والمحكمة والقاضي والمغامرتان، كلٌّ بطفرةٍ تغيّر ما يُرى
+  ('G01 المسطرة: خطأ السنتيمتر عُشرٌ', "d % 10 === 0 ? 'decLineCm' : Math.floor(k / 10) !== item.c", "d % 10 === 0 ? 'decLineTenth' : Math.floor(k / 10) !== item.c", ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G مسطرة فوضى: ٣٫٣ بدل ٤٫٣'),
+  ('G01 المسطرة: المؤشّر يعود إلى أوله بعد الخطأ', 'let pos = item.lastPos ?? item.start ?? item.lo * 10;', 'let pos = item.start ?? item.lo * 10;', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G مسطرة فوضى: ٣٫٣ بدل ٤٫٣'),
+  ('G01 السور: فخّ ١٫٠٥ بلا وسمه', "c), 0), 'decHund']);", "c), 0), 'decCalc']);", ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G السور (كتابتان)'),
+  ('G01 السور: الاختيار لا يبقى بعد الفجوة', 'const on = new Set(TG(0) ? [okIdx[0]] : item.sel || []);', 'const on = new Set(TG(0) ? [okIdx[0]] : []);', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G السور: بعد الفجوة'),
+  ('G01 السور: المحاولة السابقة لا تُرى', 'item.step = 0; item.prevSel = sel.slice();', 'item.step = 0;', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G السور: بعد الفجوة'),
+  ('G01 الزاوية الناقصة: الممزّقة تُمحى بعد الخطأ', 'for (const i of item.torn) await tear(i, false);', 'item.torn.length = 0;', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G الزاوية الناقصة: المخفيّة لا تُمزَّق'),
+  ('G01 الزاوية الناقصة: البقعة لا تُرفع', 'c.B.blot.remove(); if (c.gap) c.gap.remove();', 'if (c.gap) c.gap.remove();', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G الزاوية الناقصة: البقعة تُرفع'),
+  ('G01 المحكمة: الرأس في المقعّر كالمحدّب', "item.rx >= 0 ? 'dentVertex' : 'dentPhantom'", "'dentPhantom'", ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G المحكمة (رأس السهم)'),
+  ('G01 المحكمة: قوس الرأس الملموس لا يبقى', 'done.forEach(i => asCtArc(svg, D, i, asCtCol(D.ang[i])));', 'void done;', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G المحكمة (رأس السهم)'),
+  ('G01 القاضي: الحكم لا يبقى في خطوة السبب', "v.textContent = labelText(item.want === 'yes' ? 'asPossible' : 'asImpossible'); return sv; };", "return sv; };", ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G قاضي الزوايا'),
+  ('G01 صحّح ثم علّل: وسم المشتّت عامّ', "err: (item.whyErr || [])[+v.slice(1) - 1] || 'reasonWrong' }; }", "err: 'reasonWrong' }; }", ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G m3.u0.d3 ج1'),
+  ('G01 المسطرة: المجموع المكتوب بلا مساواة', 't.textContent = `${lenTxt(decRgV(item))} = ${lenTxt(item.ch[0])}`;', 't.textContent = lenTxt(item.ch[0]);', ['test/games_run.py', '{F}'], {'ONLY': 'C01G'}, 'FAIL C01G مسطرة فوضى: «٤ سم ٣ مم» صحيح'),
 ]
 if os.environ.get('MUT_COUNT'): print(len(RUNTIME)); sys.exit(0)   # عدد طفرات المتصفح وحده، لتقسيمها شرائح في run_all.sh (الدرس 299)
 def run(args, env, f):

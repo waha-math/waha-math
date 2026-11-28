@@ -450,6 +450,25 @@ async def run(p, dev):
             await pg.evaluate("() => { const a = window.__auto; if (a) a.ok(); }")   # يكمل بخطّاف البند ليتابع الدرس
           continue
         # م3 وم4: أزرار HTML (الخيارات والبطاقات والأعداد) تُلمس في مركز الصحيح منها، وأزرار الضبط تُلمس حتى القيمة المطلوبة ثم «تمّ» (المراجع B لبوابة S3-U2/U3، 11: كانت تُجاب كلها بالخطّاف)
+        if lid.startswith('m3.') and k in ('decRg', 'dfSel') and htmln.setdefault((lid, k), [0])[0] < 4 and not htmln[(lid, k)].__setitem__(0, htmln[(lid, k)][0] + 1):   # ألعاب S3-U0: أزرار المؤشّر الأربعة بالإصبع حتى الطول، وقطع السور المطلوبة (لمسة ثانية تعيد القطعة)، ثم «تمّ»
+          await pg.wait_for_timeout(120); tried[k] = tried.get(k, 0) + 1
+          if k == 'decRg':
+            for _ in range(40):
+              v, w = await pg.evaluate("() => [window.__decRgPos(), window.__item.want]")
+              if v == w: break
+              d = w - v; i = (3 if d > 0 else 0) if abs(d) >= 10 else (2 if d > 0 else 1)
+              xy = await pg.evaluate("(i) => { const b = document.querySelectorAll('#stage .choices.icons.four .pick')[i]; if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", i)
+              if not xy: break
+              await tap(*xy); await pg.wait_for_timeout(60)
+            if await pg.evaluate("() => window.__decRgPos()") != await pg.evaluate("() => window.__item.want"): bad.append((dev, st['scene'], 'decRg miss'))
+          else:
+            on = await pg.evaluate("() => window.__dfOn()"); want = await pg.evaluate("() => window.__dfWant")
+            for i in sorted(set(on) ^ set(want)): q = await pg.evaluate('(i) => window.__dfAt(i)', i); await tap(q['x'], q['y']); await pg.wait_for_timeout(120)
+            if sorted(await pg.evaluate("() => window.__dfOn()")) != sorted(want): bad.append((dev, st['scene'], 'dfSel miss'))
+          xy = await pg.evaluate(DONE_BTN)
+          if xy: await tap(*xy)
+          if not await gone(st['n']): bad.append((dev, st['scene'], k + ' (not gone)'))
+          continue
         if lid.startswith(('m3.', 'm4.')) and (k in HTMLK or k in STEPK or k in FACEK) and htmln.setdefault((lid, k), [0])[0] < 4 and not htmln[(lid, k)].__setitem__(0, htmln[(lid, k)][0] + 1):   # أربعة انتظارات من كل نوع في كل درس: يكفي اللمس الحقيقي، ولا يطول التشغيل
           await pg.wait_for_timeout(120); tried[k] = tried.get(k, 0) + 1
           if k in HTMLK:

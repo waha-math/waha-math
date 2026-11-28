@@ -185,12 +185,12 @@ ITEM.convexPick = {
 ITEM.quadMissing = { ...numItem,
   make(spec) { const s = spec.degs.reduce((a, b) => a + b, 0), want = 360 - s; /*T*/if (TESTHOOK && (want <= 0 || want >= 360 || !quadFromAngles([...spec.degs, want]))) testBug('quadMissing: رباعي لا يُرسم');/*/T*/
     const [a, b, c] = spec.degs; return { ...spec, want, nums: rankMix(want, [360 - a - b, 360 - b - c, 360 - a - c, s, 180 - s].filter(v => v > 0 && v < 360 && v % 5 === 0 && v !== want), 0, 355), tag: 'quad-missing' + (want > 180 ? '-rfx' : '') }; },
-  async ask(item, mode, tries) { const degs = [...item.degs, item.want], svg = m3Stage(250), D = polyDraw(svg, quadFromAngles(degs), [50, 26, 260, 158], { arcs: true, labels: true, show: [...item.degs, null] });
+  async ask(item, mode, tries) { const degs = [...item.degs, item.want], svg = m3Stage(250), D = polyDraw(svg, quadFromAngles(degs), [50, 22, 260, 144], { arcs: true, labels: true, show: [...item.degs, null] });
     if (tries >= 3) { const m = helpG(svg), t = el('text', { x: 180, y: 218, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: THINK_INK, direction: 'ltr' }, m); t.textContent = `360 − ${item.degs.join(' − ')} = ؟`; await S('gen.as.together.quad'); }
     else await S(item.q || 'gen.as.q.missing');
     const np = numberPick(shuffle(item.nums), item.want, { west: true, word: degw }); return { ans: await np.p, ctx: { svg, np, D } }; },
   judge(item, k) { if (k === item.want) return { ok: true }; const s = item.degs.reduce((a, b) => a + b, 0); return { ok: false, err: k === 180 - s ? 'quad180' : k === s ? 'sumAdded' : 'quadForgot' }; },   /* quad180: طرحٌ من 180 بدل 360 */
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 216, `${item.degs.join(' + ')} + ؟ = 360`); await S('gen.as.hint.quad'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) ciRule(helpG(r.ctx.svg), 180, [216, 30], `${item.degs.join(' + ')} + ؟ = 360`, THINK_INK, 16); await S('gen.as.hint.quad'); }   /* حيث لا تغطّي زاويةً مكتوبة */, async together() {},
   async reveal(item, r) { if (r && r.ctx && r.ctx.D) { const c = r.ctx.D.cs[3]; c.g.remove(); const cg = el('g', { 'pointer-events': 'none' }, r.ctx.D.g), r0 = c.sw > 180 ? 16 : 22;   /* الجواب مرسوماً مكان «؟» (المراجع B لبوابة S3-U0/U1، 12) */
       el('path', { d: `M${angP(c.V, c.d1, r0)} A${r0} ${r0} 0 ${c.sw > 180 ? 1 : 0} 0 ${angP(c.V, c.d1 + c.sw, r0)}`, fill: 'none', stroke: ARC.ok, 'stroke-width': 3.4 }, cg); const m = angP(c.V, c.d1 + c.sw / 2, r0 + 18); degText(alabG(cg, c.V, c.d1 + c.sw / 2), m[0], m[1] + 6, item.want, { size: 17, color: ARC.ok }); angDeclutter(r.ctx.svg); }
     await S('gen.as.reveal.missing', { noGap: true }); await S(degw(item.want), { append: true }); },
@@ -202,20 +202,41 @@ WRAP_ART.quadSum = svg => { const D = polyDraw(svg, quadFromAngles([85, 95, 110,
    د3: تعميق (لا مثلث مقعّر، ومنعكسة واحدة على الأكثر في الرباعي)، والتبليط بالمضلّعات المنتظمة (C339)
    ===================================================================== */
 /* ================= ⑤ ممكن أم مستحيل؟ (C301، C302، C161): cl عبارة من CLAIMS، ورسمها رمزٌ لا يكشف الجواب ================= */
-const CLAIMS = { tri2obt: ['tri', 0], tri2right: ['tri', 0], triConcave: ['tri', 0], quad2rfx: ['quad', 0], quad4obt: ['quad', 0], tri1obt: ['tri', 1], triRight: ['tri', 1], quad1rfx: ['quad', 1], quad3obt: ['quad', 1], quad4right: ['quad', 1] };
+const CLAIMS = { tri2obt: ['tri', 0], tri2right: ['tri', 0], triConcave: ['tri', 0], quad2rfx: ['quad', 0], quad4obt: ['quad', 0], quad3r100: ['quad', 0], tri1obt: ['tri', 1], triRight: ['tri', 1], quad1rfx: ['quad', 1], quad3obt: ['quad', 1], quad4right: ['quad', 1] };
+/* why: «قاضي الزوايا» (D288 (2)) يعلّل بعد الحكم: سببه الصحيح gen.as.why.<cl>، ومشتّتان بالحكم نفسه وسببٍ خطأ gen.as.whyx.<cl>.1 و.2 (المرجع: «ويعلّل الطفل») */
+const claimWhy = cl => ['gen.as.why.' + cl, 'gen.as.whyx.' + cl + '.1', 'gen.as.whyx.' + cl + '.2'];
 ITEM.claimJudge = {
-  make(spec) { const [pic, ok] = CLAIMS[spec.cl]; return { ...spec, pic, want: ok ? 'yes' : 'no', tag: 'claim-' + (ok ? 'yes' : 'no') }; },
-  async ask(item, mode, tries) { const svg = m3Stage(250), g = el('g', {}, svg);   /* أطول: التلميح والحلّ المشترك تحت البطاقة داخل الإطار (المراجع B لبوابة S3-U0/U1، 11) */
+  make(spec) { const [pic, ok] = CLAIMS[spec.cl]; return { ...spec, pic, want: ok ? 'yes' : 'no', tag: 'claim-' + (ok ? 'yes' : 'no'), ...(spec.why ? { step: 0, whyIds: claimWhy(spec.cl), ch: [['yes'], ['no']] } : {}) }; },
+  async ask(item, mode, tries) { const t0 = item.step, TG = k => tries >= 3 && (item.why ? t0 === k : k === 0);   /* أطول: التلميح والحلّ المشترك تحت البطاقة داخل الإطار (المراجع B لبوابة S3-U0/U1، 11) */
+    /* خطوة السبب: العبارة وحكمها في مسرحٍ قصير، والبطاقات الثلاث الطويلة تحته (كان المسرح يُضغط إلى 65 بكسلاً على iPhone SE) */
+    const compact = () => { const sv = newStage(116, { oasis: false, ground: 0 }), gg = el('g', {}, sv); el('rect', { x: 20, y: 8, width: 320, height: 100, rx: 14, fill: '#fffdf6', stroke: css('--line'), 'stroke-width': 2 }, gg);
+      const c1 = el('text', { x: 180, y: 38, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: GEO.ink, direction: 'rtl' }, gg); c1.textContent = labelText('asC.' + item.cl);
+      const v = el('text', { x: 180, y: 68, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: ARC.ok, direction: 'rtl', 'data-verdict': 1 }, gg); v.textContent = labelText(item.want === 'yes' ? 'asPossible' : 'asImpossible'); return sv; };
+    if (item.why && item.step === 1) return ITEM.claimJudge.why(item, compact(), tries, t0);
+    const svg = m3Stage(250), g = el('g', {}, svg);
     el('rect', { x: 40, y: 40, width: 280, height: 150, rx: 14, fill: '#fffdf6', stroke: css('--line'), 'stroke-width': 2 }, g);
     el('path', { d: item.pic === 'tri' ? 'M150 112 L210 112 L186 64 Z' : 'M146 112 L214 112 L204 70 L156 78 Z', fill: '#fdf7e8', stroke: GEO.ink, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, g);
     const t = el('text', { x: 180, y: 158, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: GEO.ink, direction: 'rtl' }, g); t.textContent = labelText('asC.' + item.cl);
-    if (tries >= 3) { const m = helpG(svg), h = el('text', { x: 180, y: 214, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: THINK_INK, direction: 'rtl' }, m); h.textContent = labelText('asM.' + item.cl); await S('gen.as.together.claim'); }   /* الحلّ المشترك: أصغر ما تكون عليه زوايا العبارة، خطوةٌ بعد المستوى الثاني (المراجع A لبوابة S3-U0/U1، 23) */
-    else { await S(item.q || 'gen.as.q.claim', { noGap: true }); await S('gen.as.c.' + item.cl, { append: true }); }
-    const k = await choosePick([['yes', labelText('asPossible'), PICKICON.yes, 'gen.as.possible'], ['no', labelText('asImpossible'), PICKICON.no, 'gen.as.impossible']], item.want); return { ans: k, ctx: { svg } }; },
-  judge(item, k) { return k === item.want ? { ok: true } : { ok: false, err: item.want === 'no' ? 'claimYes' : 'claimNo' }; },
-  onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 212, labelText(item.pic === 'tri' ? 'asSum180' : 'asSum360')); await S('gen.as.hint.claim'); }, async together() {},
-  async reveal(item) { await S('gen.as.why.' + item.cl); },
+    {
+      if (TG(0)) { const m = helpG(svg), h = el('text', { x: 180, y: 214, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: THINK_INK, direction: 'rtl' }, m); h.textContent = labelText('asM.' + item.cl); await S('gen.as.together.claim'); }   /* الحلّ المشترك: أصغر ما تكون عليه زوايا العبارة، خطوةٌ بعد المستوى الثاني (المراجع A لبوابة S3-U0/U1، 23) */
+      else if (item.why) { const live = () => svg.isConnected && item.step === 0, f = async () => { await S(tries === 0 && item.q || 'gen.as.q.claim', { noGap: true }); if (live()) await S('gen.as.c.' + item.cl, { append: true }); }; f(); REPLAY_HOOK = f; REPLAY_HOOK.live = live; }
+      else { await S(item.q || 'gen.as.q.claim', { noGap: true }); await S('gen.as.c.' + item.cl, { append: true }); }
+      const k = await choosePick([['yes', labelText('asPossible'), PICKICON.yes, 'gen.as.possible'], ['no', labelText('asImpossible'), PICKICON.no, 'gen.as.impossible']], item.want);
+      if (!item.why) return { ans: k, ctx: { svg } }; gmOff(); if (k !== item.want) return { ans: 'j|' + k, ctx: { svg } }; item.step = 1; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 400); }
+    return ITEM.claimJudge.why(item, compact(), tries, t0); },   /* الحكم باقٍ مكتوباً في خطوة السبب */
+  /* الخطوة الثانية: لماذا؟ بطاقات الأسباب بالحكم نفسه، والصحيح سببه؛ والحلّ المشترك: المجموع مكتوباً، وبطاقتان */
+  async why(item, svg, tries, t0) { const TW = tries >= 3 && t0 === 1, q = TW ? 'gen.as.together.claimWhy' : 'gen.as.q.claimWhy';
+    if (TW) { const m = helpG(svg), h = el('text', { x: 180, y: 94, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: THINK_INK, direction: 'rtl' }, m); h.textContent = labelText('asM.' + item.cl); }
+    await S(q); const cp = cardPick(item.whyIds.map((id, i) => ({ id, k: 'w' + i, ok: i === 0 })).filter((o, i) => !(TW && i === 2)), { intro: q }); fitDense();
+    if (t0 === 1 && tries === 2 && item._no) for (const b of cp.btns) if (item._no.includes(b.dataset.k)) b.classList.add('no', 'tried');
+    const c = await cp.p; cp.done(); return { ans: c.ok ? 'ok' : 'w|' + c.k, ctx: { svg, cp, c } }; },
+  judge(item, k) { if (!item.why) return k === item.want ? { ok: true } : { ok: false, err: item.want === 'no' ? 'claimYes' : 'claimNo' };
+    const [w, v] = String(k).split('|'); if (w === 'ok') return { ok: true }; if (w === 'j') return { ok: false, err: item.want === 'no' ? 'claimYes' : 'claimNo' }; (item._no = item._no || []).push(v); return { ok: false, err: 'claimWhy' }; },
+  onOk(item, r) { SFX.good(); if (r && r.ctx && r.ctx.cp) { const b = r.ctx.cp.btns.find(x => x.dataset.k === r.ctx.c.k); if (b) b.classList.add('ok'); } },
+  onWrong(item, r) { SFX.soft(); if (r && r.ctx && r.ctx.cp) { const b = r.ctx.cp.btns.find(x => x.dataset.k === r.ctx.c.k); if (b) b.classList.add('no'); } },
+  async hint2(item, r) { if (item.why && item.step === 1) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 92, labelText(item.pic === 'tri' ? 'asSum180' : 'asSum360'), { fs: 14 }); await S('gen.as.hint.claimWhy'); return; }
+    if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 212, labelText(item.pic === 'tri' ? 'asSum180' : 'asSum360')); await S('gen.as.hint.claim'); }, async together() {},
+  async reveal(item, r) { if (item.why) { item.step = 2; if (r && r.ctx && r.ctx.cp) { const b = r.ctx.cp.btns.find(x => x.dataset.k === 'w0'); if (b) b.classList.add('ok'); } } await S('gen.as.why.' + item.cl); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
 /* ================= الإشعال: «مثلث مقعّر» لفوضى ================= */

@@ -306,6 +306,9 @@ export const factOf = it => { const t = it.t;
   if (t === 'decRuler') return `decr|${it.b}`;
   if (t === 'decConv') return `decc|${it.v.join('')}|${it.ch[0][1]}`;
   if (t === 'decPointer') return `decp|${it.want}`;
+  if (t === 'decRulGame') return `decp|${it.want}`;   /* م3 الحركية (D288 (2)): وخطواتها الأخرى في SCENE_FACTS.motion */
+  if (t === 'decFenceGame') return `fence|${it.fence}|${[...it.pieces].sort((x, y) => x - y).join(',')}${it.fixed ? '|' + it.fixed : ''}`;
+  if (t === 'fixWhy') return factOf(it.fix);   /* «صحّح ثم علّل»: المسألة مسألة البند */
   if (t === 'decCmp') return `deccmp|${[it.a.join(''), it.b.join('')].sort().join(',')}`;
   if (t === 'decOrder') return `deco|${it.vals.map(v => v.join('')).sort().join(',')}`;
   if (t === 'decCalc') return `decx|${it.a.join('')}|${it.op}|${it.b.join('')}`;
@@ -577,6 +580,8 @@ export const factOf = it => { const t = it.t;
   if (t === 'quadMissing') return `qmiss|${[...it.degs].sort((x, y) => x - y).join(',')}`;
   if (t === 'convexPick') return `cvx|${it.k}`;
   if (t === 'claimJudge') return `claim|${it.cl}`;
+  if (t === 'asMissGame') return `tmiss|${[it.right ? 90 : it.a, it.b].sort((x, y) => x - y).join(',')}`;
+  if (t === 'asCourt') return `qmiss|${it.degs.slice(0, 3).sort((x, y) => x - y).join(',')}`;
   if (t === 'isoAngle') return `iso|${it.ask}|${it.ask === 'base' ? it.apex : it.base}`;
   if (t === 'twoReasons') return `two|${it.q}`;
   if (t === 'cakeSplit') return `cake|${it.n || 8}|${it.diff ? 1 : 0}`;
@@ -746,6 +751,16 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'arVertGame' && it.all) return [arvK(it.want, 1, 2), `arc|${it.want}|supp`, `arp|${[it.want, 180 - it.want].sort((x, y) => x - y)}`];   /* والمجاورة تُحسب في الثالثة وحدها */
       if (it.t === 'enZoomGame') return (it.ks || []).slice(1).map(k => `end|${[it.w, it.h].sort((x, y) => x - y)}|${k}`);   /* المعامل الثاني في الجولة نفسها */
       if (it.t === 'c5Detect') return [`c4p|corner|${c4PP(it.a, it.b)}`];
+      /* م3 (S3-U0/U1): الطول بكتابتيه على المسطرة، والسور بجمعه وطرحه، والمثلث بزواياه الثلاث، والرباعي بأيّ ثلاثٍ من زواياه */
+      if (it.t === 'decRulGame') { const b = it.want, D = `${b / 10}dcm`;
+        return [`decr|${b}`, `decp|${b}`, `decc|${D}|cmm`, `decc|${b}cmm|dcm`, `decc|${b}mm|dcm`, `decc|${D}|mm`]; }
+      if (it.t === 'decFenceGame') { const P = it.pieces, n = P.length, goal = it.fence - (it.fixed || 0), out = [], m2 = v => `${v / 100}dm`;
+        for (let m = 1; m < 1 << n; m++) { const S = P.filter((_, i) => m >> i & 1); if (S.reduce((a, b) => a + b, 0) !== goal || (it.fixed && S.length !== 1)) continue;
+          const A = it.fixed ? [it.fixed, ...S] : S; if (A.length === 2) out.push(`decx|${m2(A[0])}|+|${m2(A[1])}`, `decx|${m2(A[1])}|+|${m2(A[0])}`); }
+        if (it.fixed) out.push(`decx|${m2(it.fence)}|-|${m2(it.fixed)}`, `decx|${m2(it.fence)}|-|${m2(goal)}`);
+        (it.forms || []).forEach((f, i) => { if (f === 'mc') out.push(`decc|${Math.floor(P[i] / 100)},${P[i] % 100}pair|dm`); }); return out; }
+      if (it.t === 'asMissGame') { const a = it.right ? 90 : it.a, b = it.b, c = 180 - a - b, T = [a, b, c].sort((x, y) => x - y); return [`tmiss|${[a, b].sort((x, y) => x - y)}`, `tmiss|${[a, c].sort((x, y) => x - y)}`, `tmiss|${[b, c].sort((x, y) => x - y)}`, `tposs||${T}`]; }
+      if (it.t === 'asCourt') { const D = it.degs; return [0, 1, 2, 3].map(h => `qmiss|${D.filter((_, i) => i !== h).sort((x, y) => x - y)}`).concat([`tposs||${[...D].sort((x, y) => x - y)}`]); }
       if (it.t === 'c5Line') return [...(it.pt ? [] : [`c4e|${it.m},${it.i0}`]), `c4p|int|${it.m},${it.i0}`];
       if (it.t !== 'c9Trs') return []; const V = ([x, y]) => [-x, y], H = ([x, y]) => [x, -y], eq = (a, b) => a[0] === b[0] && a[1] === b[1], out = [];
       for (const [k, f, g] of [['refV', V, H], ['refH', H, V]]) { const q = f(it.p); if (eq(q, it.goal)) out.push(`c9p|${it.p}|${k}`); else if (!eq(q, it.p) && eq(g(q), it.goal)) out.push(`c9p|${it.p}|${k}`, `c9p|${q}|${k === 'refV' ? 'refH' : 'refV'}`); } return out; }),
