@@ -28,7 +28,7 @@ function xfPoly(parent, Pl, pts, o = {}) { const Q = pts.map(p => Pl.P(...p)), g
   pts.forEach(p => { const q = Pl.P(...p); el('circle', { cx: q[0], cy: q[1], r: 4.2, fill: o.col || XF.org }, g); });   /* النقاط قبل الأسماء: لا تغطّي النقطةُ حرفها (فحص الشكل المعتم، بوابة M4-U5/U6) */
   if (o.names !== false) pts.forEach((p, i) => { const q = Q[i], d = [q[0] - cen[0], q[1] - cen[1]], L = Math.hypot(...d) || 1;
     if (i === ci && !o.label) { if (!o.img) { ct.setAttribute('x', q[0] + d[0] / L * 13); ct.setAttribute('y', q[1] + d[1] / L * 13 + 5); } return; }
-    let lx = q[0] + d[0] / L * 13, ly = q[1] + d[1] / L * 13 + 5; if (Pl.ax && ly > Pl.y0 + 6) ly = q[1] - 8; if (Pl.ax && lx < Pl.x0 - 4) lx = q[0] + 12;   /* لا على أعداد المحورين (فحص التراكب) */ if (ly < (Pl.top ?? 16) + 30 && lx > 150) ly = q[1] + 19;   /* ولا تحت عنوان الحركة أعلى اليمين (xfMark) */
+    let lx = q[0] + d[0] / L * 13, ly = q[1] + d[1] / L * 13 + 5 + (o.nudge ? (d[1] / L > .5 ? 3 : d[1] / L < -.5 ? -4 : 0) : 0);   /* nudge: الحرف فوق رأسه أعلى قليلاً وتحته أسفل، فذيل «ج» وقمّة «و» لا تلمسان النقطة (congPart في M4-U3، PTSTRICT) */ if (Pl.ax && ly > Pl.y0 + 6) ly = q[1] - 8; if (Pl.ax && lx < Pl.x0 - 4) lx = q[0] + 12;   /* لا على أعداد المحورين (فحص التراكب) */ if (ly < (Pl.top ?? 16) + 30 && lx > 150) ly = q[1] + 19;   /* ولا تحت عنوان الحركة أعلى اليمين (xfMark) */
     const j = ci >= 0 && i > ci && !o.label ? i - 1 : i, t = el('text', { x: lx, y: ly, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: o.col || XF.org, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl' }, g); t.textContent = o.label ? o.label(i) : xfName(j, o.img); });
   if (ct && ci < 0 && !o.img && o.names !== false) labAvoid(ct, [[0, 0], [22, 0], [0, -26], [22, -26], [-6, -30], [26, -14]]);   /* «م» لا على اسم رأسٍ قريب */
   return { g, Q }; }
@@ -265,7 +265,7 @@ function xfCongStmt(parent, cx, y, o = {}) { const g = el('g', { 'pointer-events
 ITEM.congPart = {
   make(spec) { return { ...spec, want: spec.side, tag: 'cong-part' }; },
   async ask(item, mode, tries) { const svg = m3Stage(262), Pl = coPlane(svg, { n: 12, m: 8, axes: false, top: 40 }), a = item.pts, b = a.map(p => xfApply(item.xf, p)), N2 = item.perm ? item.perm.map(i => ['d', 'h', 'w'][i]) : ['d', 'h', 'w'];   /* perm: رؤوس الثاني بترتيب عبارة التطابق (المراجع A لبوابة M4-U3/U4، 2) */   /* العبارة فوق الورقة الداخلية لا على حافة الإطار (المراجع B) */
-    xfPoly(svg, Pl, a); xfPoly(svg, Pl, b, { col: XF.img, fill: XF.imgF, label: i => LTR[N2[i]] });
+    xfPoly(svg, Pl, a, { nudge: true }); xfPoly(svg, Pl, b, { col: XF.img, fill: XF.imgF, label: i => LTR[N2[i]], nudge: true });
     xfCongStmt(svg, 180, 34, { n2: N2 });
     const sideTxt = (k, two) => { const [i, j] = CG_SIDES[k], n = two ? N2 : XF_NM; return LTR[n[i]] + ' ' + LTR[n[j]]; };
     if (tries >= 3) { const m = helpG(svg); a.forEach((p, i) => { const P = Pl.P(...p), Q = Pl.P(...b[i]); geoLine(m, P[0], P[1], Q[0], Q[1], { color: THINK_INK, w: 1.6, dash: '4 4' }); }); await S('gen.xf.together.part'); } else { await S(item.perm ? item.q : 'gen.xf.q.part.' + item.side); }

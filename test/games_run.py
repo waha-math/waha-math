@@ -848,7 +848,7 @@ async def c34g(b):
   st = await wk('gmStep', nn(st)); await press(1, 2); await done(); st = await wk('gmStep', nn(st)); s1, ly = await pg.evaluate(step), await pg.evaluate(layers)
   check('C34G', s1 == 1 and ly == 4, 'مربعات الشبكة: مربّع الأفقي باقٍ (أربع خانات) في خطوة الرأسي', [s1, ly])
   await press(1, 4); await done(); st = await wk('num', nn(st)); await num(6); L = await logs()
-  check('C34G', L[-1][3] == 'pyAdd' and len(L) == 3, 'مربعات الشبكة: الضلعان مجموعين خطأ pyAdd، والخطوتان الوسطيان لا تُسجَّلان', L)
+  check('C34G', L[-1][3] == 'pyGrAdd' and len(L) == 3, 'مربعات الشبكة: الضلعان مجموعين خطأ pyGrAdd، والخطوتان الوسطيان لا تُسجَّلان', L)
   st = await wk('num', nn(st)); await num(20); r = await res(); check('C34G', r['res'] and r['res']['ok'], 'مربعات الشبكة: مربّع الوتر عشرون', r['res'])
   spec = {'t': 'pyGridGame', 'a': 2, 'b': 5, 'mode': 'leg', 'rk': 0}; await run('m4.u4.d1', spec); st = await wk('gmStep'); await press(1, 2); await done(); st = await wk('num', nn(st)); await num(25)
   st = await until(pg, lambda s: s['res'] or (s['auto'] and s['auto']['n'] != nn(st)), 20000)
@@ -880,14 +880,30 @@ async def c34g(b):
   st = await wk('gmStep', nn(st)); s1 = await pg.evaluate(step); await press(1, 2); await done(); st = await wk('pick', nn(st)); await opt('ang'); L = await logs()
   check('C34G', s1 == 1 and L[-1][3] == 'preCaseAaa', 'القطع المتطابقة: القطعة المختارة باقية، والزوايا وحدها سببٌ خطأ preCaseAaa', [s1, L])
   st = await wk('pick', nn(st)); await opt('sss'); r = await res(); check('C34G', r['res'] and r['res']['ok'], 'القطع المتطابقة: الأضلاع الثلاثة', r['res'])
-  # ---- أين الزاوية؟ (ضلعان وزاوية خارجهما): الفرجار على رأس الزاوية خطأ، ونقطةٌ داخل القوس خطأ، والتقاطعان، ثم «مثلثٌ واحد» خطأ
-  spec = {'t': 'cgAngGame', 'cs': 'ssa', 'p': 8, 'L': 6, 'th': 40}; await run('m4.u3.d2', spec); st = await wk('tap'); await tap('[data-spot="V"]'); st = await wk('tap', nn(st)); await tap('[data-spot="W"]')
+  # ---- أين الزاوية؟ (ضلعان وزاوية خارجهما): الفرجار على رأس الزاوية خطأ، ونقطةٌ على الشعاع وحده خطأ، و«لا غيرها» بعد التقاطع الأول خطأ،
+  #      والتقاطعان بأيّ ترتيب، و«بينهما» خطأ، و«مثلثٌ واحد» خطأ (الحكم للطفل: المراجع A لدفعة U4/U3، 4)
+  spec = {'t': 'cgAngGame', 'cs': 'ssa', 'p': 9, 'L': 7, 'th': 35}; await run('m4.u3.d2', spec); st = await wk('tap'); await tap('[data-spot="V"]'); st = await wk('tap', nn(st)); await tap('[data-spot="W"]')
   st = await wk('tap', nn(st)); await tap('[data-spot="d0"]'); L = await logs()
-  check('C34G', [x[3] for x in L] == ['cgAgCenter', 'cgAgNotOn'], 'أين الزاوية؟: الفرجار على رأس الزاوية خطأ cgAgCenter، ونقطةٌ على الشعاع داخل القوس خطأ cgAgNotOn', L)
-  st = await wk('tap', nn(st)); await tap('[data-spot="x1"]'); st = await wk('tap', nn(st)); f1 = await pg.evaluate("() => window.__item.found.slice()"); await tap('[data-spot="x0"]'); st = await wk('pick', nn(st))
-  tri = await pg.evaluate("() => document.querySelectorAll('#stage svg polygon[opacity]').length"); await opt('one'); L = await logs()
-  check('C34G', f1 == [1] and tri == 2 and L[-1][3] == 'preCaseSsa', 'أين الزاوية؟: التقاطعان بأيّ ترتيب ومثلثان مرسومان، و«مثلثٌ واحد» خطأ preCaseSsa', [f1, tri, L])
+  check('C34G', [x[3] for x in L] == ['cgAgCenter', 'cgAgNotOn'], 'أين الزاوية؟: الفرجار على رأس الزاوية خطأ cgAgCenter، ونقطةٌ على الشعاع وحده خطأ cgAgNotOn', L)
+  st = await wk('tap', nn(st)); await tap('[data-spot="x1"]'); st = await wk('pick', nn(st)); f1 = await pg.evaluate("() => window.__item.found.slice()"); await opt('none'); L = await logs()
+  check('C34G', f1 == [1] and L[-1][3] == 'cgAgMissed', 'أين الزاوية؟: بعد التقاطع الأول «لا غيرها» خطأ cgAgMissed، والتقاطع باقٍ', [f1, L])
+  st = await wk('pick', nn(st)); await opt('more'); st = await wk('tap', nn(st)); await tap('[data-spot="x0"]'); st = await wk('pick', nn(st))
+  tri = await pg.evaluate("() => document.querySelectorAll('#stage svg polygon[opacity]').length"); await opt('none'); st = await wk('pick', nn(st)); await opt('in'); L = await logs()
+  check('C34G', tri == 2 and L[-1][3] == 'cgAgWhere', 'أين الزاوية؟: مثلثان مرسومان، و«بين الضلعين» خطأ cgAgWhere', [tri, L])
+  st = await wk('pick', nn(st)); await opt('out'); st = await wk('pick', nn(st)); await opt('one'); L = await logs()
+  check('C34G', L[-1][3] == 'cgAgSay1', 'أين الزاوية؟: «مثلثٌ واحد» وقد رُسم مثلثان خطأ cgAgSay1', L)
   st = await wk('pick', nn(st)); await opt('two'); r = await res(); check('C34G', r['res'] and r['res']['ok'], 'أين الزاوية؟: مثلثان فلا تكفي', r['res'])
+  # ---- أين الزاوية؟ (ASA): رأس الزاوية الثانية على الرأس الآخر خطأ cgAsaAt، و«نقطةٌ أخرى» لشعاعين خطأ cgAsaExtra، والضلع بين الزاويتين
+  spec = {'t': 'cgAngGame', 'cs': 'asa', 'p': 6, 'th': 50, 'th2': 60, 'mir': True}; await run('m4.u3.d2', spec); st = await wk('tap'); await tap('[data-spot="V"]'); L = await logs()
+  check('C34G', L[-1:] and L[-1][3] == 'cgAsaAt', 'أين الزاوية؟ (ASA): الزاوية الثانية عند رأس الأولى خطأ cgAsaAt', L)
+  st = await wk('tap', nn(st)); await tap('[data-spot="W"]'); st = await wk('tap', nn(st)); await tap('[data-spot="x0"]'); st = await wk('pick', nn(st)); await opt('more'); L = await logs()
+  check('C34G', L[-1][3] == 'cgAsaExtra', 'أين الزاوية؟ (ASA): الشعاعان يلتقيان مرةً أخرى خطأ cgAsaExtra', L)
+  st = await wk('pick', nn(st)); await opt('none'); st = await wk('pick', nn(st)); await opt('in'); st = await wk('pick', nn(st)); await opt('one'); r = await res()
+  check('C34G', r['res'] and r['res']['ok'], 'أين الزاوية؟ (ASA): الضلع بين الزاويتين ومثلثٌ واحد', r['res'])
+  # ---- أين الزاوية؟: المشتّتان على 52 وحدةً على الأقل من التقاطعات ومن بعضهما في الجولات الثلاث (المراجع B لدفعة U4/U3، 2 و4)
+  dd = await pg.evaluate("""() => LDATA['m4.u3.d2'].flow.filter(s => s.scene === 'motion').flatMap(s => s.items).map(sp => { const it = ITEM.cgAngGame.make(sp), G = cgAgGeo(it), S2 = cgAgSpots(it, G); let m = 1e9;
+    S2.forEach(([a, P], i) => S2.forEach(([b, Q], j) => { if (j > i) m = Math.min(m, Math.hypot(P[0] - Q[0], P[1] - Q[1])); })); return [S2.length, Math.round(m)]; })""")
+  check('C34G', all(n >= 3 and m >= 52 for n, m in dd), 'أين الزاوية؟: مرشّحات التقاطع متباعدة (≥ 52 وحدة) وفيها مشتّتٌ واحد على الأقل', dd)
   # ---- مكبّر الصور: الارتفاع بلا تكبير خطأ، والاستنتاج: الفرق معاملاً خطأ، والزيادة نفسها خطأ
   spec = {'t': 'enZoomGame', 'fig': 'rect', 'w': 3, 'h': 2, 'ks': [2, 3]}; await run('m4.u3.d3', spec); st = await wk('pick'); await opt('2'); st = await wk('gmStep', nn(st)); await press(1, 3); await done()
   st = await wk('gmStep', nn(st)); s1 = await pg.evaluate(step); await done(); L = await logs()
@@ -904,6 +920,46 @@ async def c34g(b):
   st = await wk('pick', nn(st)); cl = await pg.evaluate("() => (window.__clips || []).join(' ')"); await opt('eqRect'); L = await logs()
   check('C34G', n1 == 1 and 'gen.cg.qdDet.fewer' in cl and L[-1][3] == 'qdEqOnly', 'محقّق الرباعيات: القلب ليس محاولة، وبطاقتان حين تكفي واحدة تُقالان، و«متساويان فهو مستطيل» خطأ qdEqOnly', [n1, cl[-200:], L])
   st = await wk('pick', nn(st)); await opt('other'); r = await res(); check('C34G', r['res'] and r['res']['ok'], 'محقّق الرباعيات: لا يتناصفان', r['res'])
+  # ---- ادّعاءات الرسم، كلٌّ بفحصٍ وطفرة (المراجع B لدفعة U4/U3، 8)
+  EW = lambda t: float(''.join('0123456789'['٠١٢٣٤٥٦٧٨٩'.index(c)] if c in '٠١٢٣٤٥٦٧٨٩' else '.' if c == '٫' else c for c in (t or '') if c in '٠١٢٣٤٥٦٧٨٩٫.0123456789') or 'nan')
+  async def upto(stp):
+    st = await wk('x')
+    for _ in range(30):
+      if not st or st['res'] or await pg.evaluate(step) == stp: return st
+      await pg.evaluate("() => window.__auto && window.__auto.ok()"); st = await until(pg, lambda s2: s2['res'] or s2['err'] or (s2['auto'] and s2['auto']['n'] != nn(st)), 20000)
+    return st
+  fits = []
+  for sp in await pg.evaluate("() => LDATA['m4.u3.d1'].flow.filter(s => s.scene === 'motion').flatMap(s => s.items)"):
+    await run('m4.u3.d1', sp); await upto(2); fits.append(await pg.evaluate("() => window.__pcFit"))
+  check('C34G', len(fits) == 3 and all(f is not None and f < 1 for f in fits), 'القطع المتطابقة: رؤوس القطعة على رؤوس الأصل بعد النقل (< 1 وحدة) في الجولات الثلاث', fits)
+  await run('m4.u3.d2', {'t': 'cgAngGame', 'cs': 'sas', 'p': 7, 'L': 5, 'th': 50}); await upto(1)
+  ar = await pg.evaluate("""() => { const it = window.__item, G = cgAgGeo(it), p = document.querySelector('#stage svg path[data-arc]'); if (!p) return null; const n = p.getAttribute('d').match(/-?[0-9.]+/g).map(Number); let m = 0;
+    for (let i = 0; i + 1 < n.length; i += 2) m = Math.max(m, Math.abs(Math.hypot(n[i] - G.Cn[0], n[i + 1] - G.Cn[1]) - it.L * G.u)); return Math.round(m * 100) / 100; }""")
+  check('C34G', ar is not None and ar < .6, 'أين الزاوية؟: قوس الفرجار بطول الضلع المكتوب من نقطته', ar)
+  await run('m4.u3.d3', {'t': 'enZoomGame', 'fig': 'rect', 'w': 3, 'h': 2, 'ks': [2, 3]}); await upto(1); await press(1, 2); zw = await pg.evaluate("() => { const t = document.querySelector('#stage svg [data-zw]'); return [t && t.textContent, window.__gmN ? window.__gmN() : null]; }")
+  check('C34G', zw[0] is not None and EW(zw[0]) == zw[1], 'مكبّر الصور: العرض المكتوب هو عرض المكبَّر', zw)
+  await run('m4.u3.d3', {'t': 'enZoomGame', 'fig': 'rect', 'w': 3, 'h': 2, 'ks': [2, 3]}); st = await upto(9)
+  dg = await pg.evaluate("""() => { const it = window.__item, G = enZmGeo(it), V = enZmPts(G, it.kk * it.w, it.kk * it.h, it.fig)[2], l = document.querySelector('#stage svg line[data-diag="ok"]'); if (!l) return null;
+    const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)); return Math.round(Math.abs((x2 - x1) * (y1 - V[1]) - (x1 - V[0]) * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1) * 100) / 100; }""")
+  check('C34G', dg is not None and dg < 1, 'مكبّر الصور: القطر الأخضر من الركن يمرّ برأس المكبَّر', dg)
+  await run('m4.u4.d3', {'t': 'pyPumpGame', 'h': 24, 'x': 32, 'st': 4}); await upto(1); await press(0, 2)
+  pl = await pg.evaluate("() => { const t = [...document.querySelectorAll('#stage svg [data-len]')].find(e => e.getAttribute('data-len') !== 'ghost'); return [t && t.textContent, window.__gmN ? window.__gmN() : null]; }")
+  check('C34G', pl[0] is not None and abs(EW(pl[0]) - round(((24 ** 2 + (pl[1] * 4) ** 2) ** .5) * 10) / 10) < .01, 'المضخة: طول الأنبوب المكتوب هو الوتر', pl)
+  await run('m4.u4.d2', {'t': 'pyRightGame', 's': [21, 28, 35, 30], 'rk': 0}); st = await wk('tap')   # العود الخطأ: مثلث ٢٨ و٣٠ و٣٥ غير قائم، يُقرأ قبل سؤال الخطأ
+  an = await pg.evaluate("""async () => { document.querySelector('#stage svg [data-stick="0"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 8));
+    const pg = document.querySelector('#stage svg [data-tri] polygon'), d = document.querySelector('#stage svg [data-deg]'); if (!pg || !d) return null; const P = pg.getAttribute('points').trim().split(/[ ]+/).map(q => q.split(',').map(Number));
+    const [V, A, B] = P, a1 = Math.atan2(A[1] - V[1], A[0] - V[0]), a2 = Math.atan2(B[1] - V[1], B[0] - V[0]); let x = Math.abs(a1 - a2) * 180 / Math.PI; if (x > 180) x = 360 - x; return [Math.round(x), d.textContent]; }""")
+  check('C34G', an is not None and EW(an[1]) == an[0], 'القائم أم لا؟: القراءة المكتوبة هي زاوية المثلث المبنيّ', an)
+  tgs = await pg.evaluate("""async () => { hush(); CUR = LDATA['m4.u4.d2']; FLOW++; show('lesson'); const it = ITEM.pyRightGame.make({ t: 'pyRightGame', s: [30, 40, 50, 55], rk: 0 }); ITEM.pyRightGame.ask(it, 'practice', 3); await new Promise(r => setTimeout(r, 300));
+    const L = [...document.querySelectorAll('#stage svg [data-help] line')].map(l => Math.round(+l.getAttribute('y1'))); hush(); return [L, pyRtY(2)]; }""")
+  check('C34G', tgs and tgs[1] in tgs[0], 'القائم أم لا؟: الحلّ المشترك يعلّم وتر المثلث القائم (٥٠) لا أطول عود (٥٥ هو الزائد)', tgs)
+  await run('m4.u4.d1', {'t': 'pyGridGame', 'a': 3, 'b': 3, 'rk': 0}); st = await wk('gmStep'); await press(1, 3); await done(); ga = await pg.evaluate("() => { const t = document.querySelector('#stage svg [data-area]'); return t && [t.textContent, +t.getAttribute('data-area')]; }")
+  check('C34G', ga is not None and EW(ga[0]) == ga[1] ** 2, 'مربعات الشبكة: عدد المربّع المكتوب مربّع الضلع', ga)
+  await run('m4.u3.d5', {'t': 'qdDetGame', 'info': {'mid': True, 'eq': False, 'perp': True}, 'order': ['perp', 'eq', 'mid']}); st = await wk('tap')
+  q0 = await pg.evaluate("() => [...document.querySelectorAll('#stage svg [data-qdsk] text')].map(t => t.textContent).join('')"); await tap('[data-qd="perp"]')
+  q1 = await pg.evaluate("() => [...document.querySelectorAll('#stage svg [data-qdsk] text')].map(t => t.textContent).join('')"); await tap('[data-qd="eq"]'); await tap('[data-qd="mid"]')
+  q3 = await pg.evaluate("() => [...document.querySelectorAll('#stage svg [data-qdsk] text')].map(t => t.textContent).join('')")
+  check('C34G', '؟' in q0 and '؟' in q1 and '؟' not in q3, 'محقّق الرباعيات: الرسم رباعيٌّ مجهول حتى تكفي البطاقات، ثم المعيّن', [q0, q1, q3])
   # ---- الدروس السبعة: كل جولةٍ بأخطائها حتى الكشف
   for lid in ('m4.u4.d1', 'm4.u4.d2', 'm4.u4.d3', 'm4.u3.d1', 'm4.u3.d2', 'm4.u3.d3', 'm4.u3.d5'):
     for i in await pg.evaluate("(lid) => LDATA[lid].flow.map((s, i) => s.scene === 'motion' ? i : -1).filter(i => i >= 0)", lid):
@@ -1139,6 +1195,14 @@ async def x01g(b):
   await pg.evaluate("() => hush()"); await run('m4.u5.d1', {'t': 'c5Hunt', 'x': -3, 'y': 2, 'q': 'ht.01'}); st = await wk('tap')
   t = await dbl("#stage svg [role=button][data-ok=true]"); s3 = await state(); pl = await pg.evaluate("() => window.__axPlaced || 0")
   check('X01G', t and s3[0] == 1 and not s3[1] and pl == 0, 'صائد الكنز: لمستان على الربع تقدّمان خطوةً ولا تضعان نقطة', [s3, pl])
+  # أين الزاوية؟ (مثلثان): لمستان على التقاطع الأول لا تُسجَّل الثانية خطأً (المراجع B لدفعة U4/U3، 2)
+  await pg.evaluate("() => hush()"); await run('m4.u3.d2', {'t': 'cgAngGame', 'cs': 'ssa', 'p': 9, 'L': 7, 'th': 35}); st = await wk('tap'); await pg.evaluate("() => window.__auto.ok()"); st = await wk('tap', nn(st))
+  t = await dbl('#stage svg [data-spot="x0"]'); s4 = await state(); f4 = await pg.evaluate("() => window.__item.found.slice()")
+  check('X01G', t and s4[0] == 1 and not s4[1] and f4 == [0], 'أين الزاوية؟: لمستان على التقاطع الأول: تقاطعٌ واحد ولا خطأ', [s4, f4])
+  # محقّق الرباعيات: لمسةٌ على بطاقةٍ مقلوبة لا تقلب جارتها (B، 3)
+  await pg.evaluate("() => hush()"); await run('m4.u3.d5', {'t': 'qdDetGame', 'info': {'mid': True, 'eq': False, 'perp': True}, 'order': ['perp', 'eq', 'mid']}); st = await wk('tap')
+  t = await dbl('#stage svg [data-qd="perp"]'); await pg.wait_for_timeout(2000); t2 = await dbl('#stage svg [data-qd="perp"]'); q5 = await pg.evaluate("() => [JSON.stringify(window.__item.rev), window.__item.flips]")
+  check('X01G', t and t2 and q5 == ['{"perp":true}', 1], 'محقّق الرباعيات: لمساتٌ على البطاقة المقلوبة لا تقلب غيرها ولا تُحسب', q5)
   check('X01G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 async def main():

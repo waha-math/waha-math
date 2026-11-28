@@ -373,7 +373,7 @@ export const factOf = it => { const t = it.t;
   if (t === 'pyHyp') return `pyh|${[it.a, it.b].sort((x, y) => x - y)}`;
   /* ألعاب U3/U4 الحركية (D288 (2)) بمفاتيح بنودها: القطع المتطابقة كـ«أيّها يطابق؟»، والتكبير بالبعدين والمعامل، والقطران بخصائصها، والمربّعات والوتر والضلع */
   if (t === 'cgPieceGame') return `cgp|${cgS(it.orig)}|${it.cands.map(cgS).sort().join(' ')}`;
-  if (t === 'cgAngGame') return `cga|${it.cs}|${it.p}|${it.L}|${it.th}`;
+  if (t === 'cgAngGame') return it.cs === 'asa' ? `cga|asa|${it.p}|${it.th}|${it.th2}` : `cga|${it.cs}|${it.p}|${it.L}|${it.th}`;
   if (t === 'enZoomGame') return `end|${[it.w, it.h].sort((x, y) => x - y)}|${(it.ks || [it.k])[0]}`;
   if (t === 'qdDetGame') return `qdg|${['mid', 'eq', 'perp'].map(k => it.info[k] ? 1 : 0).join('')}`;
   if (t === 'pyGridGame') return it.mode === 'leg' ? `pysl|${it.a},${it.b}` : `pys|${[it.a, it.b].sort((x, y) => x - y)}`;
@@ -733,6 +733,10 @@ export function d240(lessons, code, MAKERS) {
     /* اللعبة الحركية: ما يراه الطفل في جولاتها (خطوات الكنز بأيّ مرآةٍ بدأ) لا يُقاس بعدها (المراجع A لدفعة ألعاب U9، 6) */
     motion: s => (s.items || []).flatMap(it => {   /* خطوات الجولة كلٌّ بمفتاح بندها (المراجع A لدفعة U6/U5، 6): ربع الكنز، ورأس القائمة، والمعادلة ونقطة القطع */
       if (it.t === 'c5Hunt') return [`c4q|${it.x},${it.y}`, `c4p|pt|${it.x},${it.y}`];
+      if (it.t === 'pyRightGame' || it.t === 'pyPumpGame') {   /* المثلث القائم بأدواره كلها: الوتر من الضلعين، وكل ضلعٍ من الوتر والآخر، وأهو قائم (المراجع A لدفعة U4/U3، 3: D253 بالمثلث لا بنوع البند) */
+        let T = null; if (it.t === 'pyPumpGame') T = [it.h, it.x, Math.round(Math.hypot(it.h, it.x))].sort((x, y) => x - y);
+        else for (let o = 0; o < 4 && !T; o++) { const U = it.s.filter((_, i) => i !== o).sort((x, y) => x - y); if (U[0] * U[0] + U[1] * U[1] === U[2] * U[2]) T = U; }
+        return T ? [`pyh|${T[0]},${T[1]}`, `pyl|${T[2]}|${T[0]}`, `pyl|${T[2]}|${T[1]}`, `pir|${T.join(',')}`] : []; }
       if (it.t === 'arCompGame' && it.then) return [`arc|${it.a}|supp`];
       if (it.t === 'prChainGame') return [`pfr|${it.pf}|${it.v || 0}|${it.rs}`];   /* والسبب المسؤول في الجولة */
       if (it.t === 'prFixGame') return it.miss.slice(1).map(n => `pfr|${it.pf}|${it.v || 0}|${n}`);

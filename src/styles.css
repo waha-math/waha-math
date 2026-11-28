@@ -339,6 +339,7 @@ html.lpause #confetti { visibility: hidden; }
   #talk { grid-template-columns: var(--tap) 1fr; gap: 6px; align-items: start; min-height: calc(var(--tap) * 2 + 4px); }
   #who { width: 49px; height: 56px; justify-self: center; }
   #bubble { height: auto; max-height: calc(1.5em * 7 + 12px); padding: 6px 10px; overflow: visible; }
+  #lesson.dense #bubble { padding: 6px 10px; }   /* الكثيف (الألعاب الحركية) كان يحجز 64 بكسلاً يساراً لزرّ «أعد» وهو بالعرض تحت المرشد: نصّ الفقاعة 107 بكسلات على 640×360 (Gate X-03 46125061486) */
   #say { max-height: calc(1.5em * 7); }
   #bubble .replay { left: auto; right: calc(-1 * var(--tap) - 6px); top: calc(var(--tap) + 4px); transform: none; }
   #bubble.saymore::before { right: 10px; left: 10px; }
