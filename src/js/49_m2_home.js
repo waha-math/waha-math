@@ -119,7 +119,7 @@ const HOME_SAY = {
     T(70, `${v.r} × ${v.c} × ${v.s} × ${v.s} = ${v.r * v.c * v.s * v.s} ${labelText('arCm2')}`, LENC.ink); T(118, `≈ ${decFmt(a1)} ${labelText('arM2')}`, DEC.ok); T(170, `${v.am} ${labelText('arM2')}`, DEC.frac);
     await S(Math.abs(a1 - v.am) <= Math.max(1, v.am * .1) ? 'gen.home.roomClose' : 'gen.home.roomFar'); },
   rugArea: async (r, v) => { const svg = homeStage(), A = v.l * v.w, T = (y, t, col) => { const e = el('text', { x: 180, y, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: col, direction: 'rtl' }, svg); e.textContent = t; };
-    T(90, `${v.l} × ${v.w} = ${A} ${labelText('arCm2')}`, LENC.ink); T(150, `= ${decFmt(Math.round(A / 100) / 100)} ${labelText('arM2')}`, DEC.ok); await S('gen.home.rugSay'); },
+    T(90, `${v.l} × ${v.w} = ${A} ${labelText('arCm2')}`, LENC.ink); T(150, `= ${decFmt(Math.round(A / 100) / 100)} ${labelText('arM2')}`, DEC.ok); await S('gen.home.rugAreaSay'); },
   treasureAgain: async (r, v) => S(v.found === 0 ? 'gen.home.trFound' : 'gen.home.trNot'),
   fanSay: async (r, v) => { await S(Math.abs(360 / v.n - v.ang) <= 5 ? 'gen.home.fanOk' : 'gen.home.fanNo'); if (v.ax != null) await S(v.ax === 1 ? 'gen.home.fanAxSay' : 'gen.home.fanAxOk'); },
   mirrorAgain: async (r, v) => S(v.hand === 1 ? 'gen.home.mirOk' : 'gen.home.mirNo'),
@@ -141,14 +141,14 @@ const HOME_SAY = {
   /* M4-U1 (المراجع A لبوابة M4-U1/U2، 13): الفرق المقبول درجتان كما في المرجع */
   tileSay: async (r, v) => S(Math.abs(v.a - v.b) <= 2 && Math.abs(v.a + v.c - 180) <= 2 ? 'gen.home.tileOk' : 'gen.home.tileFar'),
   railAgain: async (r, v) => S(v.co !== 180 - v.a ? 'gen.home.railCalc' : Math.abs(v.m - v.co) <= 2 ? 'gen.home.railOk' : 'gen.home.railFar'),
-  roomSay: async (r, v) => S(v.dw > v.db + v.bw ? 'gen.home.roomOdd' : v.x === v.db + v.bw - v.dw ? 'gen.home.roomOk' : 'gen.home.roomCalc'),
+  roomSay: async (r, v) => S(v.dw > v.db + v.bw ? 'gen.home.roomOdd' : v.x === v.db + v.bw - v.dw ? 'gen.home.roomDistOk' : 'gen.home.roomCalc'),   /* لا gen.home.roomOk: جملة مهمة بيت S2-U6 (المفاتيح المشتركة بين المولّدات، المراجع A لدفعة U2/U1، 17) */
   traySay: async (r, v) => S(v.sum === (v.n - 2) * 180 ? 'gen.home.trayOk' : 'gen.home.trayCalc'),
   sticksAgain: async (r, v) => { const L = [v.a, v.b, v.c].sort((x, y) => x - y), can = L[0] + L[1] > L[2], said = v.made === 0; return S(said !== can ? 'gen.home.stCheck' : can ? 'gen.home.stOk' : 'gen.home.stNot'); },
   framesSay: async (r, v) => { const [L1, W1] = [v.l1, v.w1].sort((x, y) => y - x), [L2, W2] = [v.l2, v.w2].sort((x, y) => y - x), r1 = L1 / L2, r2 = W1 / W2, sim = Math.abs(r1 - r2) <= .06 * Math.max(r1, r2);
     return S((v.sim === 0) !== sim ? 'gen.home.frCheck' : sim ? 'gen.home.frSimOk' : 'gen.home.frNotOk'); },
   aaaAgain: async (r, v) => S(v.cong === 1 && v.simq === 0 ? 'gen.home.aaaOk' : 'gen.home.aaaNo'),
   /* M4-U3 (المرجع): الباب وصورته؛ الطول بالسنتيمتر حقيقةً وبالملّيمتر في الصورة، والمعامل نسبة الطولين بوحدةٍ واحدة */
-  doorSay: async (r, v) => { const k1 = v.rl * 10 / v.pl, k2 = v.rw * 10 / v.pw; return S(Math.abs(k1 - k2) > .12 * Math.max(k1, k2) ? 'gen.home.doorFar' : Math.abs(v.k - k1) > Math.max(1, .1 * k1) ? 'gen.home.doorCalc' : 'gen.home.doorOk'); },
+  doorPhotoSay: async (r, v) => { const k1 = v.rl * 10 / v.pl, k2 = v.rw * 10 / v.pw; return S(Math.abs(k1 - k2) > .12 * Math.max(k1, k2) ? 'gen.home.doorPhotoFar' : Math.abs(v.k - k1) > Math.max(1, .1 * k1) ? 'gen.home.doorCalc' : 'gen.home.doorPhotoOk'); },
   /* M4-U4 (المرجع): حيلة البنّاء ٦٠ و٨٠ ← ١٠٠، ثم قطر الباب محسوباً ومقيساً */
   builderSay: async (r, v) => { await S(Math.abs(v.m - 100) <= 1 ? 'gen.home.cornerRight' : v.m > 100 ? 'gen.home.cornerWide' : 'gen.home.cornerNarrow'); const d = Math.hypot(v.dw, v.dh);
     return S(Math.abs(v.dc - d) > 2 ? 'gen.home.doorDCalc' : Math.abs(v.dm - v.dc) <= 3 ? 'gen.home.doorDOk' : 'gen.home.doorDFar'); },
@@ -161,7 +161,7 @@ const HOME_SAY = {
   cakeAgain: async (r, v) => { const a = 3.14 * (v.d / 2) ** 2 / 8; return S(Math.abs(v.p - 3.14 * v.d / 8) > 1 ? 'gen.home.cakeNo' : Math.abs(v.a - a) > Math.max(2, .05 * a) ? 'gen.home.cakeArea' : Math.abs(v.pm - v.p) <= Math.max(1, .02 * v.p) ? 'gen.home.cakeOk' : 'gen.home.cakeFar'); },
   /* M4-U7 كالمرجع (المراجع A لبوابة M4-U7/U8، 10): الكوب بالملّيلتر والفرق المقبول 3٪، والقِدر باللتر بعد سبعة أيام */
   cupMlSay: async (r, v) => { const c = 3.14 * (v.d / 2) ** 2 * v.h; return S(Math.abs(v.v - c) > Math.max(5, .03 * c) ? 'gen.home.cupCalc' : Math.abs(v.m - v.v) <= Math.max(5, .03 * v.v) ? 'gen.home.cupOk' : 'gen.home.cupFar'); },
-  potAgain: async (r, v) => { const c = 3.14 * (v.d / 2) ** 2 * v.h / 1000; return S(Math.abs(v.l - c) > Math.max(.6, .05 * c) ? 'gen.home.potCalc' : Math.abs(v.k - v.l) <= Math.max(1, .1 * v.l) ? 'gen.home.potOk' : 'gen.home.potFar'); },
+  potLitAgain: async (r, v) => { const c = 3.14 * (v.d / 2) ** 2 * v.h / 1000; return S(Math.abs(v.l - c) > Math.max(.6, .05 * c) ? 'gen.home.potCalc' : Math.abs(v.k - v.l) <= Math.max(1, .1 * v.l) ? 'gen.home.potLitOk' : 'gen.home.potFar'); },   /* لا potAgain: اسم S2-U9 في الكائن نفسه، فالأخير كان يمحوه */
   /* الارتفاع بالحساب، ويُقبل معه طول القامة إلى العين إن أضافه الطفل */
   /* M4-U8 كالمرجع: البعد في ظا الزاوية من الجدول (وما بين قيمه تقديراً) مع ارتفاع العين، بفرق 5٪؛ والمسح الثاني يقارب الأول بفرق 5٪ */
   lampSay: async (r, v) => S(homeTanOk(v.d, v.ang, (v.e || 0) / 100, v.h) ? 'gen.home.lampOk' : 'gen.home.lampCalc'),
@@ -169,7 +169,7 @@ const HOME_SAY = {
     return S(n && Math.abs(v.h2 - n.h) <= Math.max(.6, .05 * n.h) ? 'gen.home.lampSame' : 'gen.home.lampDiff'); },
   /* M4-U9 كالمرجع (المراجع A لبوابة M4-U9، 12): زوجا الصورتين، وتحويل الركن، والربع الثالث؛ والباب بعد سبعة أيام بفرق 3٪ في بُعد طرفه */
   mir3Say: async (r, v) => S(v.v !== 0 || v.corner !== 0 ? 'gen.home.mir3Read' : v.rule !== 0 ? 'gen.home.mir2Rule' : v.q3 !== 0 ? 'gen.home.mir3Q3' : 'gen.home.mir3Ok'),
-  doorAgain: async (r, v) => S(Math.abs(v.o - v.c) <= Math.max(2, .03 * v.c) ? 'gen.home.doorOk' : 'gen.home.doorFar'),
+  doorAgain: async (r, v) => S(Math.abs(v.o - v.c) <= Math.max(2, .03 * v.c) ? 'gen.home.doorHingeOk' : 'gen.home.doorHingeFar'),
   clockAgain: async (r, v) => { const svg = homeStage(); homeArt(svg, 'clock'); homeClock(svg, 6); await S(v.kind === 2 ? 'gen.home.sixOk' : 'gen.home.sixNo'); await S(v.q === 1 ? 'gen.home.quarterOk' : 'gen.home.quarterNo'); },
 };
 /* صورة ناتج مهمة البيت عبر «صيد الكاميرا» (المرجع: U7 السجادة والخيط، U8 الشريحتان؛ المراجع A لبوابتي U6/U7 (30) وU8/U9 (21)):

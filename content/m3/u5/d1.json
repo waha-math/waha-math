@@ -84,7 +84,7 @@
    "scene": "homeNums",
    "unit": "m3.u4",
    "art": "tile",
-   "ask": "gen.home.askRoom",
+   "ask": "gen.home.askTileRoom",
    "fields": [
     {
      "key": "s",

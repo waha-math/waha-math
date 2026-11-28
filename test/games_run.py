@@ -26,7 +26,8 @@
 import asyncio, json, os, re, sys
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
-FILE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'dist', 'واحة_الرياضيات.dev.html'))
+FILE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.environ.get('FILE') or os.path.join(HERE, '..', 'dist', 'واحة_الرياضيات.dev.html'))
+print('file: ' + os.path.relpath(FILE, os.path.join(HERE, '..')), flush=True)   # الملف المفحوص: وسيطاً أو FILE كبقية الفحوص (المراجع B لدفعة U2/U1، 14)
 ONLY = {x for x in os.environ.get('ONLY', '').split(',') if x}
 FAILS = []
 def on(k): return not ONLY or k in ONLY
@@ -772,24 +773,48 @@ async def c12g(b):
           await act('ok'); st = await wk(nn(st))
         r = st if st and st['res'] else await res()
         check('C12G', r['res'] and r['res']['ok'] and not r['res']['first'], '%s ج%d الخطوة %d: الجولة تتمّ صحيحةً بعد الخطأ' % (lid, ri + 1, S), r['res'])
-  # ---- القطع الذكية: ١+٢=٣ يساوي، و١+٢<٤ فجوة، ثم ٢ و٣ و٤ تلتقي، و«يساوي» في المقارنة خطأ
+  # ---- القطع الذكية (المراجع A لدفعة U2/U1، 11؛ والمراجع B، 1): يختار ثم يقارن قبل أن تقوم الأعواد، ثم تقوم فتصدّق التوقّع أو تكذّبه
+  EQ = "() => { const t = document.querySelector('#stage svg [data-ineq-eq]'); return t ? t.textContent : null; }"
+  STAND = "() => [...document.querySelectorAll('#stage svg circle')].filter(c => c.getAttribute('r') === '4.5').length"   # نقطتا طرفي الطويل لا تُرسمان إلا والأعواد قائمة
+  SELN = "() => [...document.querySelectorAll('#stage svg [data-stick] rect')].filter(r => r.getAttribute('stroke-width') === '3').length"
   sp = specs['m4.u2.d3'][0]; await run('m4.u2.d3', sp)
-  for i in (0, 1, 2): await tap('[data-stick="%d"]' % i)
-  await pg.wait_for_timeout(600); L = await logs(); check('C12G', L[-1:] and L[-1][3] == 'ineqEqual', 'القطع الذكية: ١ و٢ و٣ تتساوى فلا تلتقي، خطأ ineqEqual', L)
+  await tap('[data-stick="0"]'); await pg.wait_for_timeout(300); await tap('[data-stick="0"]'); await pg.wait_for_timeout(300); n1 = await pg.evaluate(SELN)
+  check('C12G', n1 == 1, 'القطع الذكية: لمستان على عودٍ واحد تختاران عوداً واحداً (X-01)', n1)
+  await tap('[data-stick="1"]'); await pg.wait_for_timeout(300); s0 = await pg.evaluate(step)
+  check('C12G', s0 == 0, 'القطع الذكية: بعد لمستين على عودٍ ولمسةٍ على آخر الاختيارُ عودان، والخطوة الأولى باقية (X-01)', s0)
+  await tap('[data-stick="2"]')
+  await pg.wait_for_timeout(400); s1 = await pg.evaluate(step); e1 = await pg.evaluate(EQ); nst = await pg.evaluate(STAND)
+  check('C12G', s1 == 1 and e1 and '؟' in e1 and nst == 0, 'القطع الذكية: المقارنة قبل أن تقوم الأعواد («١ + ٢ ؟ ٣» والأعواد ممدودة)', [s1, e1, nst])
+  await opt('eq'); await pg.wait_for_timeout(600); L = await logs(); s1 = await pg.evaluate(step); e1 = await pg.evaluate(EQ)
+  check('C12G', L[-1:] and L[-1][3] == 'ineqEqual' and s1 == 0, 'القطع الذكية: توقّع «يساوي» صحيح، فتقوم ١ و٢ و٣ خطّاً: خطأ الاختيار ineqEqual والخطوة الأولى', [L[-1:], s1])
   await wk()
   for i in (0, 1, 3): await tap('[data-stick="%d"]' % i)
-  await pg.wait_for_timeout(600); L = await logs(); check('C12G', L[-1:] and L[-1][3] == 'ineqGap', 'القطع الذكية: ١ و٢ و٤ تبقى بينها فجوة، خطأ ineqGap', L)
+  await pg.wait_for_timeout(400); await opt('gt'); await pg.wait_for_timeout(400); L = await logs(); s1 = await pg.evaluate(step)
+  check('C12G', L[-1:] and L[-1][3] == 'ineqCmp' and s1 == 1, 'القطع الذكية: ١ + ٢ «أكبر» من ٤ خطأ مقارنة ineqCmp، والخطوة باقية', [L[-1:], s1])
+  await wk(); await opt('lt'); await pg.wait_for_timeout(600); L = await logs(); s1 = await pg.evaluate(step)
+  check('C12G', L[-1:] and L[-1][3] == 'ineqGap' and s1 == 0, 'القطع الذكية: «أصغر» صحيح، فتبقى فجوة: خطأ الاختيار ineqGap', [L[-1:], s1])
   await wk()
   for i in (1, 2, 3): await tap('[data-stick="%d"]' % i)
-  await pg.wait_for_timeout(600); s1 = await pg.evaluate(step); await opt('eq'); L = await logs()
-  check('C12G', s1 == 1 and L[-1][3] == 'ineqEqual', 'القطع الذكية: ٢ و٣ و٤ تلتقي فالمقارنة، و«يساوي» خطأ ineqEqual', [s1, L])
-  await wk(); await opt('gt'); r = await res(); check('C12G', r['res'] and r['res']['ok'], 'القطع الذكية: المجموع أكبر', r['res'])
-  # ---- العودان المعلومان: العود الثالث ١١ يساوي مجموعهما، والحلّ المشترك يُبعد الأعواد التي لا تُغلقه إلا واحداً
-  sp = specs['m4.u2.d3'][2]; await run('m4.u2.d3', sp); await tap('[data-stick="5"]'); await pg.wait_for_timeout(600); L = await logs()
-  check('C12G', L[-1:] and L[-1][3] == 'ineqEqual', 'القطع الذكية (عودان معلومان): ١١ = ٤ + ٧ خطأ ineqEqual', L)
-  for _ in range(2): st = await wk(); await tap('[data-stick="5"]'); await pg.wait_for_timeout(500)
+  await pg.wait_for_timeout(400); await opt('eq'); await pg.wait_for_timeout(400); L = await logs()
+  check('C12G', L[-1:] and L[-1][3] == 'ineqEqual', 'القطع الذكية: ٢ + ٣ «يساوي» ٤ خطأ ineqEqual', L[-1:])
+  await wk(); await opt('gt'); r = await res(); e1 = await pg.evaluate(EQ)
+  mt = await pg.evaluate("() => { const L = [...document.querySelectorAll('#stage svg line')].map(l => [[+l.getAttribute('x1'), +l.getAttribute('y1')], [+l.getAttribute('x2'), +l.getAttribute('y2')]]).filter(([P, Q]) => Math.abs(P[1] - Q[1]) > 2); if (L.length < 2) return null; let d = 1e9; for (const P of L[0]) for (const Q of L[1]) d = Math.min(d, Math.hypot(P[0] - Q[0], P[1] - Q[1])); return d; }")
+  check('C12G', mt is not None and mt < 1, 'القطع الذكية: القصيران القائمان يلتقيان في نقطةٍ واحدة حين يُصنع المثلث', mt)
+  check('C12G', r['res'] and r['res']['ok'] and e1 and e1.replace(' ', '') in ('2+3>4', '٤<٣+٢'), 'القطع الذكية: «أكبر» فتلتقي، و«٢ + ٣ > ٤» مكتوبة تُقرأ من اليمين وعلامتها معها (الصواب يُري نتيجته)', [r['res'], e1])
+  # ---- العودان المعلومان ٥ و٩: ١٤ = ٥ + ٩ يُتوقَّع «يساوي» فيقوم خطّاً، والحلّ المشترك يُبعد ٣ و١٤ ويُبقي ٤ و٧
+  async def pick_cmp(sel, k):
+    for i in sel: await tap('[data-stick="%d"]' % i)
+    await pg.wait_for_timeout(400); await opt(k); await pg.wait_for_timeout(500)
+  sp = specs['m4.u2.d3'][1]; await run('m4.u2.d3', sp); await pick_cmp([5], 'eq'); L = await logs()
+  check('C12G', L[-1:] and L[-1][3] == 'ineqEqual', 'القطع الذكية (عودان معلومان): ١٤ = ٥ + ٩ خطأ ineqEqual', L)
+  for _ in range(2): st = await wk(); await pick_cmp([5], 'eq')
   st = await wk(); await pg.wait_for_timeout(300); dimd = await pg.evaluate("() => [...document.querySelectorAll('#stage svg [data-stick]')].filter(g => g.getAttribute('opacity') === '0.3').map(g => +g.dataset.stick)")
-  check('C12G', sorted(dimd) == [0, 5], 'القطع الذكية (عودان معلومان): الحلّ المشترك يُبعد ٢ و١١ ويُبقي ٣ و٥', dimd)
+  check('C12G', sorted(dimd) == [0, 5], 'القطع الذكية (عودان معلومان): الحلّ المشترك يُبعد ٣ و١٤ ويُبقي ٤ و٧', dimd)
+  # ---- أطول عودٍ ثالث لـ ٣ و٥: ٦ يُغلق وليس الأطول ineqNotMax، و٧ الأطول
+  sp = specs['m4.u2.d3'][2]; await run('m4.u2.d3', sp); await pick_cmp([3], 'gt'); L = await logs()
+  check('C12G', L[-1:] and L[-1][3] == 'ineqNotMax', 'القطع الذكية (الأطول): ٦ يُغلق وليس الأطول، خطأ ineqNotMax', L)
+  st = await wk(); await pick_cmp([4], 'gt'); r = await res()
+  check('C12G', r['res'] and r['res']['ok'], 'القطع الذكية (الأطول): ٧ أطول ثالثٍ يُغلق', r['res'])
   # ---- سلسلة السبب: النتيجة أولاً قفزٌ pfJump، والسبب «تبدوان متساويتين» خطأ pfLooks
   sp = specs['m4.u2.d1'][0]; await run('m4.u2.d1', sp); await tap('[data-step="2"]'); await pg.wait_for_timeout(600); L = await logs()
   check('C12G', L[-1:] and L[-1][3] == 'pfJump', 'سلسلة السبب: النتيجة أولاً خطأ pfJump', L)
@@ -809,6 +834,46 @@ async def c12g(b):
   await wk(); await num(720); r = await res(); check('C12G', r['res'] and r['res']['ok'], 'بنّاء المضلعات: سبعمئة وعشرون', r['res'])
   sp = specs['m4.u2.d4'][1]; await run('m4.u2.d4', sp); await press(1, 4); await done(); L = await logs(); s1 = await pg.evaluate(step)
   check('C12G', L[-1:] and L[-1][1] is False and s1 == 0, 'بنّاء المضلعات: مثلثٌ ناقص لا ينطبق على الإطار الثماني فلا تنتهي الخطوة', [L, s1])
+  # ---- ادّعاءات الرسم (المراجع B لدفعة U2/U1، 6): ما تقوله الجولة يُرى، ولكلٍّ طفرة
+  # أكمل الزاوية: ورقة الزاوية القائمة على الضلع في جولة المتمّمة
+  await run('m4.u1.d1', specs['m4.u1.d1'][0]); pap = await pg.evaluate("() => [...document.querySelectorAll('#stage svg polygon')].filter(p => (p.getAttribute('fill') || '').startsWith('rgba(255,236,170')).length")
+  check('C12G', pap >= 1, 'أكمل الزاوية: ورقة الزاوية القائمة مرسومةٌ على الضلع (cg.01)', pap)
+  # مرآة الرأس: «؟» بعد لمس المقابلة على منصّفها: الخضراء + ١٨٠ حول الرأس
+  st = await run('m4.u1.d2', specs['m4.u1.d2'][0]); await act('ok'); st = await wk(nn(st)); await act('ok'); st = await wk(nn(st))
+  qa = await pg.evaluate("""() => { const sv = document.querySelector('#stage svg'), V = [...sv.querySelectorAll('circle')].find(c => c.getAttribute('r') === '5'); if (!V) return null; const cx = +V.getAttribute('cx'), cy = +V.getAttribute('cy');
+    const ang = t => { const b = t.getBBox(); return Math.atan2(cy - (b.y + b.height / 2), b.x + b.width / 2 - cx) * 180 / Math.PI; };
+    const q = [...sv.querySelectorAll('text')].find(t => t.textContent.trim() === '؟'), g = [...sv.querySelectorAll('text')].find(t => /٥٠|50/.test(t.textContent)); if (!q || !g) return null; return ((ang(q) - ang(g)) % 360 + 360) % 360; }""")
+  check('C12G', qa is not None and abs(qa - 180) <= 20, 'مرآة الرأس: «؟» على المقابلة بالرأس (نصف دورةٍ من الخضراء حول الرأس)', qa)
+  await act('ok'); r = await res(); await pg.wait_for_timeout(200); hf = await pg.evaluate("() => { const h = document.querySelector('#stage svg [data-half]'); return h ? h.getAttribute('transform') : null; }")
+  check('C12G', r['res'] and r['res']['ok'] and hf and hf.startswith('rotate(180 '), 'مرآة الرأس: بعد الصواب تدور نسخة الخضراء نصف دورةٍ فتنطبق على مقابلتها', [r['res'], hf])
+  # سكّة القطار: في الثالثة السكّة السفلى مائلة بميلها (١٠°) والعليا أفقية
+  await run('m4.u1.d3', specs['m4.u1.d3'][2]); sl = await pg.evaluate("""() => [...document.querySelectorAll('#stage svg line')].map(l => { const x1 = +l.getAttribute('x1'), y1 = +l.getAttribute('y1'), x2 = +l.getAttribute('x2'), y2 = +l.getAttribute('y2'); return [Math.hypot(x2 - x1, y2 - y1), Math.abs(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI) % 180]; }).filter(([L]) => L > 200).map(([, a]) => Math.round(Math.min(a, 180 - a)))""")
+  check('C12G', 0 in sl and any(8 <= a <= 12 for a in sl), 'سكّة القطار (بلا توازٍ): السفلى مائلة ١٠° والعليا أفقية', sl)
+  # سكّة القطار: الحلّ المشترك في القياس شبحٌ بلا عدد (العدد للطفل)
+  st = await run('m4.u1.d3', specs['m4.u1.d3'][0]); await act('ok'); st = await wk(nn(st)); await act('ok'); st = await wk(nn(st))
+  for _ in range(3): await act('wrong'); st = await wk(nn(st))
+  await pg.wait_for_timeout(300); gh = await pg.evaluate("() => [[...document.querySelectorAll('#stage svg [data-help] *')].length, [...document.querySelectorAll('#stage svg [data-help] text')].filter(t => /[0-9٠-٩]/.test(t.textContent)).length]")
+  check('C12G', gh[0] > 0 and gh[1] == 0, 'سكّة القطار: الحلّ المشترك في القياس شبح الخضراء بلا عددها', gh)
+  # بنّاء المضلعات: الإطار المنقّط بعدد أضلاع الجولة، و«عدد الأضلاع» عدد رؤوس المبنيّ
+  for ri, n in ((0, 6), (1, 8)):
+    await run('m4.u2.d4', specs['m4.u2.d4'][ri])
+    fr = await pg.evaluate("""() => { const P = [...document.querySelectorAll('#stage svg polygon')], f = P.find(p => p.getAttribute('stroke-dasharray') === '7 6'), b = P.find(p => p.getAttribute('stroke') === '#24323a' && p.getAttribute('fill') === 'none');
+      const pts = p => p ? p.getAttribute('points').trim().split(/\\s+/).map(q => q.split(',').map(Number)) : [], FP = pts(f), on = pts(b).every((q, i) => FP[i] && Math.hypot(q[0] - FP[i][0], q[1] - FP[i][1]) < .5);   /* مروحةٌ من رأس الإطار: رؤوس المبنيّ أوّلُ رؤوس الإطار بترتيبها */
+      const cnt = p => p ? p.getAttribute('points').trim().split(/\\s+/).length : -1, lab = [...document.querySelectorAll('#stage svg text')].map(t => t.textContent).find(t => t.includes('الأَضْلَاعِ') || t.includes('الأضلاع')) || '';
+      return [cnt(f), cnt(b), on, +(lab.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/\\d+/) || [-1])[0]]; }""")
+    check('C12G', fr[0] == n and fr[1] == fr[3] and fr[1] >= 3 and fr[2], 'بنّاء المضلعات (%d): الإطار المنقّط %d رؤوس، و«عدد الأضلاع» = رؤوس المبنيّ، ورؤوسه على الإطار (مروحة)' % (n, n), fr)
+  # سلسلة السبب: الشارة على الخطوة الملموسة ترتيب لمسها؛ والنتيجة المُبعَدة في الحلّ المشترك ليست هدفاً
+  st = await run('m4.u2.d1', specs['m4.u2.d1'][0]); await tap('[data-step="0"]'); await pg.wait_for_timeout(300)
+  bd = await pg.evaluate("() => { const c = document.querySelector('#stage svg [data-step=\"0\"]'); return c ? [...c.querySelectorAll('text')].map(t => t.textContent.trim()).filter(t => /^[0-9٠-٩]$/.test(t)) : null; }")
+  check('C12G', bd == ['١'] or bd == ['1'], 'سلسلة السبب: شارة الخطوة الأولى «١» بعد لمسها', bd)
+  st = await run('m4.u2.d1', specs['m4.u2.d1'][0])
+  for _ in range(3): await tap('[data-step="1"]'); st = await wk(nn(st))
+  await pg.wait_for_timeout(300); ex = await pg.evaluate("() => { const c = document.querySelector('#stage svg [data-step=\"2\"]'); return c ? [c.getAttribute('opacity'), c.getAttribute('role')] : null; }")
+  check('C12G', ex and ex[0] == '0.35' and ex[1] is None, 'سلسلة السبب: في الحلّ المشترك النتيجة باهتةٌ وليست هدفاً', ex)
+  # أغلق البرهان: السبب المكتوب في كل سطرٍ مكتمل هو سببه
+  st = await run('m4.u2.d2', specs['m4.u2.d2'][1]); await opt('corr'); await pg.wait_for_timeout(300)
+  wy = await pg.evaluate("() => [[...document.querySelectorAll('#stage .pfrow .why')].map(w => w.textContent), labelText('pf.rs.corr')]")
+  check('C12G', wy and wy[0] and wy[1] in wy[0][0], 'أغلق البرهان: سبب الخطوة الأولى بعد ملئها «مسلّمة التناظر»', wy)
   # ---- الدروس السبعة: كل جولةٍ بأخطائها حتى الكشف
   for lid in LIDS:
     for i in await pg.evaluate("(lid) => LDATA[lid].flow.map((s, i) => s.scene === 'motion' ? i : -1).filter(i => i >= 0)", lid):
@@ -1003,9 +1068,9 @@ async def helpg(b):
 # الرسم ثابتٌ بين انتظارات الجولة في اللعبة الحركية نفسها (SCENES.motion): موضعه ومقياسه حين تتبدّل الأزرار تحته
 async def holdg(b):
   """المراجع B لدفعة ألعاب U8/U7، 4: نزل 24 بكسلاً وصعد 59 على iPhone SE، و80 مع تصغيرٍ على Pixel 5، بين خطوات الجولة"""
-  for vp in ((320, 568), (393, 727), (393, 851), (640, 360)):
+  for vp in ((320, 568), (393, 727), (393, 851), (640, 360), (360, 640)):   # و360×640 (Galaxy S5): قفزةٌ في الحلّ المشترك لـ«أغلق البرهان» (المراجع B لدفعة U2/U1، 4)
     ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    mix = vp == (393, 727)   # Pixel 5: بالأخطاء أيضاً لا بالطريق الصحيح وحده (المراجع B لدفعة U6/U5، 4)
+    mix = vp in ((393, 727), (360, 640))   # بالأخطاء أيضاً لا بالطريق الصحيح وحده (المراجع B لدفعة U6/U5، 4)
     await pg.goto('file://' + FILE + '#fast&seed=5'); await pg.wait_for_timeout(250)
     await pg.evaluate("""([kid]) => { localStorage.clear(); localStorage.setItem('hp_kids', JSON.stringify([kid])); localStorage.setItem('hp_kid', JSON.stringify(kid.id));
       localStorage.setItem('hp_settings:' + kid.id, JSON.stringify({ sessionMax: 0, muted: true })); localStorage.setItem('hp_prog:' + kid.id, JSON.stringify({ schema: 3, unlockAll: true })); }""", [KID])

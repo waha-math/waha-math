@@ -85,7 +85,7 @@
    "scene": "homeNums",
    "unit": "m4.u2",
    "art": "shapes",
-   "ask": "gen.home.askRoom",
+   "ask": "gen.home.askRoomDist",
    "fields": [
     {
      "key": "db",

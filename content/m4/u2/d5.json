@@ -444,7 +444,7 @@
     "of": "m4.u2.d4",
     "item": {
      "t": "polyReg",
-     "n": 10,
+     "n": 20,
      "ask": "in",
      "q": "gen.pf.q.reg.in"
     }

@@ -87,7 +87,7 @@
    "scene": "homeNums",
    "unit": "m4.u3",
    "art": "frame",
-   "ask": "gen.home.askDoor",
+   "ask": "gen.home.askDoorPhoto",
    "fields": [
     {
      "key": "rl",
@@ -138,7 +138,7 @@
    "lines": [
     "gen.home.back.m4u3"
    ],
-   "say": "doorSay"
+   "say": "doorPhotoSay"
   },
   {
    "s": "hook",

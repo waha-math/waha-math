@@ -77,7 +77,7 @@
    },
    {
     "id": "tree",
-    "name": "gen.ws.p.tree",
+    "name": "gen.ws.p.treeP",
     "slots": [
      {
       "k": "rect",

@@ -231,7 +231,7 @@ d2={"id":"m4.u5.d2","title":"المَسَافَةُ وَالمَيْلُ","icon"
  "mastery":{"concepts":{"C410":[dist((-4,2),(1,-1)), slope((-2,3),(2,1)), reason("ms.1",c4p(pts=[[-2,-1],[2,2]],seg=[[-2,-1],[2,2]],rr=True),["ms.1a","ms.1b","ms.1c"])]},
   "alt":{"C410":[dist((-3,1),(3,-1)), slope((-3,-1),(1,1)), reason("ms.x1",c4p(pts=[[-1,-2],[3,1]],seg=[[-1,-2],[3,1]],rr=True),["ms.x1a","ms.x1b","ms.x1c"])]},
   "recall":{"C410":{"scene":"lines","lines":["ms.recall"]}},
-  "remedial":{"C410":[tw(dist((1,-1),(4,3)),slope((0,0),(2,6)))]},
+  "remedial":{"C410":[tw(dist((-3,-2),(1,5)),slope((0,0),(2,6)))]},
   "mixed":{"lesson":"m4.u5.d1","concept":"C419","item":quad(-5,3)},
   "ok":"ms.ok"},
  "review":[dist((-2,-2),(3,2))|{"c":"C410"}, slope((-1,-1),(3,4))|{"c":"C410"}, slope((3,-4),(3,0))|{"c":"C410"}],

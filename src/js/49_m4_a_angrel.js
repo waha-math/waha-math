@@ -57,7 +57,7 @@ function arAdj(g, a, kind, o = {}) { const V = o.V || [180, 168], L = o.L || 120
   if (kind === 'comp') el('path', { d: `M${V[0] + 12} ${V[1]} L${V[0] + 12} ${V[1] - 12} L${V[0]} ${V[1] - 12}`, fill: 'none', stroke: AR.line, 'stroke-width': 1.6, opacity: .5 }, g);
   arArc(g, V, 0, a, { r: 40, col: AR.a, deg: a, dl: 18 }); const q = arArc(g, V, a, tot, o.showDeg != null ? { r: 30, col: AR.q, deg: o.showDeg, dl: 22 } : { r: 30, col: AR.q, lab: '؟', dl: 22 });
   el('circle', { cx: V[0], cy: V[1], r: 5, fill: ANG.v, stroke: '#fff', 'stroke-width': 2, 'pointer-events': 'none' }, g); return { V, q }; }
-ITEM.arComp = cpItem({ H: 236, tLine: 'gen.ar.together.comp', hint: 'gen.ar.hint.comp', rLine: 'gen.ar.reveal.comp', rSay: it => sayDeg(it.want), num: true, praise: 'praiseThink',
+ITEM.arComp = cpItem({ H: 236, tLine: 'gen.ar4.together.comp', hint: 'gen.ar4.hint.comp', rLine: 'gen.ar.reveal.comp', rSay: it => sayDeg(it.want), num: true, praise: 'praiseThink',
   sayQ: async it => { await sayDeg(it.a); await S(it.kind === 'comp' ? 'gen.ar.q.compEnd' : 'gen.ar.q.suppEnd', { append: true, sep: '، ' }); },
   make: s => { const tot = s.kind === 'comp' ? 90 : 180, want = tot - s.a, alt = s.kind === 'comp' ? 180 - s.a : Math.abs(90 - s.a);   /* المكمّلة من التسعين خطأً: الفرق بين الزاوية والقائمة (المراجع A لبوابة M4-U1/U2، 15) */ return { want, nums: [want, alt > 0 ? alt : s.a + 10, s.kind === 'comp' ? s.a : 360 - s.a].filter((v, i, A) => A.indexOf(v) === i), tag: 'ar-' + s.kind }; },
   draw(svg, item, tries) { const D = arAdj(svg, item.a, item.kind); if (tries >= 3) ciEq(helpG(svg), 180, 208, `${item.kind === 'comp' ? 90 : 180} − ${item.a} = ؟`, AR.hl, 18); return D; },

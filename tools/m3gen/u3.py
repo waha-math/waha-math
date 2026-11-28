@@ -61,7 +61,7 @@ HOME_U2={"s":"hook","scene":"homeNums","unit":"m3.u2","art":"window","ask":"gen.
    {"key":"d1","q":"gen.home.doorD1","min":50,"max":300,"val":220,"unit":"rulCm"},{"key":"d2","q":"gen.home.doorD2","min":50,"max":300,"val":220,"unit":"rulCm"},
    {"key":"v","q":"gen.home.doorQ","pick":[["rect","gen.home.doorRect"],["lean","gen.home.doorLean"]]}],"say":"doorSay","lines":["home.back"]}
 AGAIN_U2={"s":"hook","scene":"homeNums","unit":"m3.u2","art":"frame","again":[{"key":"f1","q":"gen.home.frameD1","min":10,"max":250,"val":60,"unit":"rulCm"},
-   {"key":"f2","q":"gen.home.frameD2","min":10,"max":250,"val":60,"unit":"rulCm"}],"askAgain":"gen.home.askFrame","sayAgain":"frameDiag","quiet":True,"lines":[]}
+   {"key":"f2","q":"gen.home.frameD2","min":10,"max":250,"val":60,"unit":"rulCm"}],"askAgain":"gen.home.askFrameDiag","sayAgain":"frameDiag","quiet":True,"lines":[]}
 L1={
  "home.back":"البَابُ الَّذِي {قِسْتَ|قِسْتِ} قُطْرَيْهِ مُسْتَطِيلٌ أَوْ مَائِلٌ قَلِيلًا. وَاليَوْمَ نَسْأَلُ: إِذَا مَالَ المُسْتَطِيلُ، كَيْفَ نَقِيسُ ارْتِفَاعَهُ؟",
  "bag.ask":"هَلْ {مَعَكَ|مَعَكِ} خَيْطٌ وَمِسْطَرَةٌ؟ أَمْ نَعْمَلُ عَلَى الشَّاشَةِ؟",
@@ -445,7 +445,7 @@ G={
  "gen.home.doorLean":"مَائِلٌ قَلِيلًا",
  "gen.home.doorOk":"{حُكْمُكَ|حُكْمُكِ} يُوَافِقُ القُطْرَيْنِ: فِي الأَشْيَاءِ الكَبِيرَةِ نَقْبَلُ فَرْقًا حَتَّى سَنْتِيمِتْرٍ وَاحِدٍ.",
  "gen.home.doorNo":"القُطْرَانِ يَقُولَانِ غَيْرَ {حُكْمِكَ|حُكْمِكِ}: نَقْبَلُ فَرْقًا حَتَّى سَنْتِيمِتْرٍ وَاحِدٍ، وَمَا زَادَ فَمَيْلٌ.",
- "gen.home.askFrame":"قَبْلَ أَيَّامٍ {قِسْتَ|قِسْتِ} قُطْرَيِ البَابِ. هَلْ {قِسْتَ|قِسْتِ} قُطْرَيْ بَابِ الثَّلَّاجَةِ أَوْ إِطَارِ صُورَةٍ؟",
+ "gen.home.askFrameDiag":"قَبْلَ أَيَّامٍ {قِسْتَ|قِسْتِ} قُطْرَيِ البَابِ. هَلْ {قِسْتَ|قِسْتِ} قُطْرَيْ بَابِ الثَّلَّاجَةِ أَوْ إِطَارِ صُورَةٍ؟",
  "gen.home.frameD1":"كَمْ سَنْتِيمِتْرًا القُطْرُ الأَوَّلُ؟",
  "gen.home.frameD2":"وَالقُطْرُ الثَّانِي؟",
  "gen.home.frameRect":"القُطْرَانِ مُتَسَاوِيَانِ تَقْرِيبًا: هُوَ مُسْتَطِيلٌ، {عَرَفْتَهُ|عَرَفْتِهِ} بِلَا قِيَاسِ زَوَايَاهُ.",

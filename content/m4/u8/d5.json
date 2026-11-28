@@ -103,8 +103,8 @@
      "unit": "homeLitres"
     }
    ],
-   "askAgain": "gen.home.askPot",
-   "sayAgain": "potAgain",
+   "askAgain": "gen.home.askPotLit",
+   "sayAgain": "potLitAgain",
    "quiet": true,
    "lines": []
   },

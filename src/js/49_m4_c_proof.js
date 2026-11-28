@@ -23,8 +23,9 @@ function pfAng(g, V, P, Q, o = {}) { let a1 = pfDir(V, P), a2 = pfDir(V, Q); if 
 const pfDot = (g, P) => el('circle', { cx: P[0], cy: P[1], r: 4.5, fill: ANG.v, stroke: '#fff', 'stroke-width': 2, 'pointer-events': 'none' }, g);
 
 /* ---------- الأشكال (ارتفاعها نحو 110 من y0)، ولكل برهان صور (v): حروف أخرى وشكل آخر، فبند التقييم مسألةٌ جديدة لا صورةُ ما رُئي (D240) ---------- */
-const PF_TRI = [{ L: ['أ', 'ب', 'ج'], P: [[170, 38], [84, 112], [290, 112]] }, { L: ['د', 'هـ', 'و'], P: [[250, 38], [60, 112], [300, 112]] }, { L: ['ل', 'م', 'ن'], P: [[110, 38], [70, 112], [296, 112]] }, { L: ['س', 'ص', 'ع'], P: [[206, 38], [46, 112], [272, 112]] }, { L: ['ف', 'ق', 'ر'], P: [[136, 38], [62, 112], [300, 112]] }];   /* الرأس الأعلى 38 لا 30: حرفه داخل الإطار (المراجعان لبوابة M4-U1/U2) */
-const PF_MK = { vert: [[40, [0, 1, 2]], [65, [1, 2, 3]], [110, [2, 3, 0]]], alt: [[3, 7, 6], [4, 8, 5], [2, 6, 7]], coint: [[3, 7, 5], [4, 8, 6]] }, PF_INEQ = [{ L: ['أ', 'ب', 'ج'], P: [[70, 104], [196, 38], [300, 104]] }, { L: ['د', 'هـ', 'و'], P: [[60, 100], [120, 40], [304, 100]] }, { L: ['س', 'ص', 'ع'], P: [[56, 106], [238, 44], [300, 106]] }]   /* صورة ثالثة للمتقابلتين وللتبادل وللمتباينة (المراجع A لبوابة M4-U1/U2، 2) */, PF_POLY = [5, 6, 7];
+const PF_TRI = [{ L: ['أ', 'ب', 'ج'], P: [[170, 38], [84, 112], [290, 112]] }, { L: ['د', 'هـ', 'و'], P: [[250, 38], [60, 112], [300, 112]] }, { L: ['ل', 'م', 'ن'], P: [[110, 38], [70, 112], [296, 112]] }, { L: ['س', 'ص', 'ع'], P: [[206, 38], [46, 112], [272, 112]] }, { L: ['ف', 'ق', 'ر'], P: [[136, 38], [62, 112], [300, 112]] },
+  { L: ['ح', 'ط', 'ي'], P: [[150, 38], [66, 112], [294, 112]] }, { L: ['ك', 'ش', 'ت'], P: [[232, 38], [54, 112], [302, 112]] }, { L: ['ث', 'خ', 'ز'], P: [[124, 38], [70, 112], [288, 112]] }];   /* v5–v7 لجولات «سلسلة السبب» وحدها: صورٌ لا يقيسها بند (المراجع A لدفعة U2/U1، 1) */   /* الرأس الأعلى 38 لا 30: حرفه داخل الإطار (المراجعان لبوابة M4-U1/U2) */
+const PF_MK = { vert: [[40, [0, 1, 2]], [65, [1, 2, 3]], [110, [2, 3, 0]], [75, [3, 0, 1]]], alt: [[3, 7, 6], [4, 8, 5], [2, 6, 7], [1, 5, 8]], coint: [[3, 7, 5], [4, 8, 6], [5, 1, 3]] }   /* الأخيرة في كلٍّ لجولات «أغلق البرهان» وحدها (المراجع A لدفعة U2/U1، 1 و3) */, PF_INEQ = [{ L: ['أ', 'ب', 'ج'], P: [[70, 104], [196, 38], [300, 104]] }, { L: ['د', 'هـ', 'و'], P: [[60, 100], [120, 40], [304, 100]] }, { L: ['س', 'ص', 'ع'], P: [[56, 106], [238, 44], [300, 106]] }]   /* صورة ثالثة للمتقابلتين وللتبادل وللمتباينة (المراجع A لبوابة M4-U1/U2، 2) */, PF_POLY = [5, 6, 7];
 const pfKey = (k, v, n) => `pf.${k}${v ? '.v' + v : ''}.${n + 1}`;
 /* متغيّرات الحروف لبراهين م4 التي ليس لها متغيّرات مرسومة (الرباعيات وفيثاغورس والدائرة والإنشاء): الشكل والخطوات بأسماء أخرى، فبند التقييم ليس مسألة المشهد
    نفسها (D240، المراجع B لبوابة M4-U1/U2، 14). الحرف يُبدَّل حين يكون اسماً قائماً وحده (أو بعد «وَ») لا حرفاً في كلمة */
@@ -98,7 +99,7 @@ const PF_DEP = k => k === 'tri' || k === 'poly' ? [[], [0], [0, 1]] : [[], [], [
 function pfFigGlow(m, fig) { let b = null; try { b = fig.getBBox(); } catch (e) {} if (!b || !b.width) return null;
   const vb = fig.ownerSVGElement && fig.ownerSVGElement.viewBox && fig.ownerSVGElement.viewBox.baseVal, H = vb && vb.height ? vb.height : 1e4, x0 = Math.max(24, b.x - 8), x1 = Math.min(336, b.x + b.width + 8), y0 = Math.max(18, b.y - 6), y1 = Math.min(H - 18, b.y + b.height + 6);   /* داخل الإطار الورقي (أسفله H − 14) */
   const r = 12; el('path', { d: `M${x0 + r} ${y0} H${x1 - r} A${r} ${r} 0 0 1 ${x1} ${y0 + r} V${y1 - r} A${r} ${r} 0 0 1 ${x1 - r} ${y1} H${x0 + r} A${r} ${r} 0 0 1 ${x0} ${y1 - r} V${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`,
-    fill: 'rgba(242,201,76,.10)', stroke: PF.hl, 'stroke-width': 2.4, 'stroke-dasharray': '7 5', 'pointer-events': 'none' }, m); return [x0, y0, x1, y1]; }
+    fill: 'rgba(242,201,76,.20)', stroke: 'none', 'pointer-events': 'none' }, m); return [x0, y0, x1, y1]; }   /* توهّجٌ بلا حدّ: الحدّ المنقّط كان يمرّ على حروف الرؤوس وأعداد الزوايا (المراجع B لدفعة U2/U1، 8) */
 /* المعطى والمطلوب: الخطوة الأولى الثابتة في البرهان المكتوب (D288 (1)، A26 لبوابة M4-U1/U2): سطران في بطاقةٍ منقّطة */
 const pfGivenLines = (k, v) => { const t = pfText(k, v, -1), i = t.indexOf('المَطْلُوبُ'); return i > 0 ? [t.slice(0, i).trim(), t.slice(i).trim()] : [t]; };
 function pfGiven(g, k, v, y) { el('rect', { x: 22, y, width: 316, height: 40, rx: 10, fill: PF.soft, stroke: PF.edge, 'stroke-width': 1.6, 'stroke-dasharray': '5 4', 'pointer-events': 'none' }, g);
@@ -136,6 +137,7 @@ ITEM.prChain = {
   praise: () => 'praiseThink', twin(item) { return item.twin || null; } };
 
 /* ================= ② أغلق البرهان (C408، C402، C411): pf، step (0..2)، cands [أسباب، الأول الصحيح] بطاقاتٍ مسموعة ================= */
+const PF_SELF = { vert: 'vert', alt: 'alt', coint: 'coint' }, pfErrOf = (pf, k) => k === PF_SELF[pf] || (k === 'sss' && /^(bisPf|pbPf)$/.test(pf)) ? 'pfCircular' : PF_ERR[k] || 'pfWrongRule';   /* السبب هو نتيجة البرهان نفسه: دَوْر (المراجع A لدفعة U2/U1، 6 (د)) */
 const PF_ERR = { measure: 'pfMeasure', measureS: 'pfMeasure', measureT: 'pfMeasure', looks: 'pfLooks', looksS: 'pfLooks', looksL: 'pfLooks', circ: 'pfCircular', conSmall: 'conOpen', conAny: 'conOpen' };   /* وفتحة الفرجار في خطوات الإنشاء (المراجع A لبوابة M4-U7/U8، 13) */   /* والقياس والنظر من جنس الخطوة: أضلاع، أو مثلثات، أو طول (المراجع A لبوابة M4-U3/U4، 9) */
 ITEM.prReason = {
   make(spec) { /*T*/if (TESTHOOK && spec.cands[0] !== PF_PROOFS[spec.pf].rs[spec.step]) testBug('prReason: السبب الأول ليس سبب الخطوة');/*/T*/ return { ...spec, want: spec.cands[0], tag: 'pf-reason-' + spec.pf }; },
@@ -143,7 +145,7 @@ ITEM.prReason = {
     const rows = pfRows(item.pf, v, item.step);   /* المعطى والخطوات الثلاث نصوصاً في الصفحة بخطٍّ يُقرأ على أضيق شاشة (D288 (1)؛ B-7 وB-11 لبوابتي U1/U2 وU3/U4) */
     if (tries >= 3) { await S('gen.pf.together.reason'); } else await S(item.q || 'gen.pf.q.reason');
     const cp = cardPick(item.cands.map((o, i) => ({ id: 'gen.pf.rs.' + o, k: o, ok: i === 0 })), { intro: item.q || 'gen.pf.q.reason', cls: item.cands.length <= 3 ? 'row3' : '' });   /* بالعرض: الأسباب الثلاثة في صفٍّ واحد، فيبقى للشكل ارتفاعه تحت الخطوات (X-03) */ const c = await cp.p; cp.done(); return { ans: c.k, ctx: { svg, cp, c, fig: g, rows } }; },
-  judge(item, k) { return k === item.cands[0] ? { ok: true } : { ok: false, err: k === 'sss' && /^(bisPf|pbPf)$/.test(item.pf) ? 'pfCircular' : PF_ERR[k] || 'pfWrongRule' }; },   /* SSS في برهاني المنصّف دائريّ (المراجع A لبوابة M4-U7/U8، 7) */
+  judge(item, k) { return k === item.cands[0] ? { ok: true } : { ok: false, err: pfErrOf(item.pf, k) }; },   /* SSS في برهاني المنصّف دائريّ (المراجع A لبوابة M4-U7/U8، 7) */
   onOk(item, r) { SFX.good(); r.ctx.cp.btns.find(b => b.dataset.k === r.ctx.c.k).classList.add('ok'); }, onWrong(item, r) { SFX.soft(); r.ctx.cp.btns.find(b => b.dataset.k === r.ctx.c.k).classList.add('no'); },
   async hint2(item, r) { if (r && r.ctx && r.ctx.svg) { const m = helpG(r.ctx.svg), dep = PF_DEP(item.pf)[item.step], R = r.ctx.rows;   /* المستوى الثاني: ما تعتمد عليه الخطوة مُعلَّماً (الشكل أو خطوةٌ قبلها)، والشكل يتوهّج في الرسم (المراجع B، 8) */
       if (r.ctx.fig) pfFigGlow(m, r.ctx.fig); if (R) { (dep.length ? dep.map(d => R.steps[d]) : [R.given]).forEach(e => e && e.classList.add('dep')); R.rule.hidden = false; } } await S('gen.pf.hint.reason'); }, async together() {},
@@ -154,11 +156,12 @@ ITEM.prReason = {
 const ineqOk = s => { const [a, b, c] = [...s].sort((x, y) => x - y); return a + b > c; };
 /* أعواد الطرفين على الأكبر: قوسان من طرفيه بطولي الآخرين؛ يلتقيان أم لا (meet: يُرسم المثلث) */
 function ineqSticks(g, s, o = {}) { const [a, b, c] = [...s].sort((x, y) => x - y), y = o.y ?? 186, u = Math.min(o.u || 26, 280 / c, (y - (o.top ?? 40)) / b),   /* والعودان القائمان داخل الإطار */ L = [180 - c * u / 2, y], Rr = [180 + c * u / 2, y];
-  geoLine(g, L[0], y, Rr[0], y, { color: PF.par, w: 5 }); pfLab(g, 180, y + 22, MS(String(c)), { fs: 15 });
+  const K = o.col || (x => x === c ? PF.par : x === b ? PF.a : PF.b);   /* col: لون كل عودٍ بطوله كما في قائمته (المراجع A لدفعة U2/U1، 18) */
+  geoLine(g, L[0], y, Rr[0], y, { color: K(c), w: 5 }); pfLab(g, 180, y + 22, MS(String(c)), { fs: 15 });
   const ok = a + b > c, xA = ok ? (c * c + b * b - a * a) / (2 * c) : null;   /* من الطرف الأيمن: b، ومن الأيسر: a */
-  if (ok && o.meet) { const h = Math.sqrt(Math.max(0, b * b - xA * xA)), P = [Rr[0] - xA * u, y - h * u]; geoLine(g, Rr[0], y, P[0], P[1], { color: PF.a, w: 5 }); geoLine(g, L[0], y, P[0], P[1], { color: PF.b, w: 5 });
+  if (ok && o.meet) { const h = Math.sqrt(Math.max(0, b * b - xA * xA)), P = [Rr[0] - xA * u, y - h * u]; geoLine(g, Rr[0], y, P[0], P[1], { color: K(b), w: 5 }); geoLine(g, L[0], y, P[0], P[1], { color: K(a), w: 5 });
     pfLab(g, (Rr[0] + P[0]) / 2 + 14, (y + P[1]) / 2, MS(String(b)), { fs: 15, anchor: 'start' }); pfLab(g, (L[0] + P[0]) / 2 - 14, (y + P[1]) / 2, MS(String(a)), { fs: 15, anchor: 'end' }); }
-  else { const ang = 90; const P = angP(Rr, 180 - ang, b * u), Q = angP(L, ang, a * u);   /* قائمان على الطرفين: لا يوحيان بالالتقاء */ geoLine(g, Rr[0], y, P[0], P[1], { color: PF.a, w: 5 }); geoLine(g, L[0], y, Q[0], Q[1], { color: PF.b, w: 5 });
+  else { const ang = 90; const P = angP(Rr, 180 - ang, b * u), Q = angP(L, ang, a * u);   /* قائمان على الطرفين: لا يوحيان بالالتقاء */ geoLine(g, Rr[0], y, P[0], P[1], { color: K(b), w: 5 }); geoLine(g, L[0], y, Q[0], Q[1], { color: K(a), w: 5 });
     pfLab(g, P[0] + 4, P[1] - 8, MS(String(b)), { fs: 15 }); pfLab(g, Q[0] - 4, Q[1] - 8, MS(String(a)), { fs: 15 });
     if (o.arcs) { const ag = o.arcsG || g; el('path', { d: angArc(Rr, b * u, 90, 180), fill: 'none', stroke: PF.a, 'stroke-width': 2, 'stroke-dasharray': '4 4', 'pointer-events': 'none' }, ag); el('path', { d: angArc(L, a * u, 0, 90), fill: 'none', stroke: PF.b, 'stroke-width': 2, 'stroke-dasharray': '4 4', 'pointer-events': 'none' }, ag); } }
   [L, Rr].forEach(P => pfDot(g, P)); return { ok, a, b, c }; }

@@ -83,7 +83,7 @@
      "unit": "rulCm"
     }
    ],
-   "askAgain": "gen.home.askFrame",
+   "askAgain": "gen.home.askFrameDiag",
    "sayAgain": "frameDiag",
    "quiet": true,
    "lines": []

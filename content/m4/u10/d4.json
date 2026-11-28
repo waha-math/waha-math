@@ -67,7 +67,7 @@
      "unit": "rulCm"
     }
    ],
-   "askAgain": "gen.home.askDoor",
+   "askAgain": "gen.home.askDoorHinge",
    "sayAgain": "doorAgain",
    "quiet": true,
    "lines": []

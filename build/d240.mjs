@@ -737,11 +737,13 @@ export function d240(lessons, code, MAKERS) {
         let T = null; if (it.t === 'pyPumpGame') T = [it.h, it.x, Math.round(Math.hypot(it.h, it.x))].sort((x, y) => x - y);
         else for (let o = 0; o < 4 && !T; o++) { const U = it.s.filter((_, i) => i !== o).sort((x, y) => x - y); if (U[0] * U[0] + U[1] * U[1] === U[2] * U[2]) T = U; }
         return T ? [`pyh|${T[0]},${T[1]}`, `pyl|${T[2]}|${T[0]}`, `pyl|${T[2]}|${T[1]}`, `pir|${T.join(',')}`] : []; }
-      if (it.t === 'arCompGame' && it.then) return [`arc|${it.a}|supp`];
-      if (it.t === 'prChainGame') return [`pfr|${it.pf}|${it.v || 0}|${it.rs}`];   /* والسبب المسؤول في الجولة */
-      if (it.t === 'prFixGame') return it.miss.slice(1).map(n => `pfr|${it.pf}|${it.v || 0}|${n}`);
-      if (it.t === 'polyGame') return it.sum ? [] : [`ptr|${it.n}`];   /* والمكمّلة في الجولة نفسها */
-      if (it.t === 'arVertGame' && it.all) return [arvK(it.want, 1, 2)];
+      /* ما يراه الطفل مكتوباً في الجولة لا ما يُسأل عنه وحده (المراجع A لدفعة U2/U1، 1 و2 و16): الزوج والصورة والمكمّلة، وأسباب البرهان كلها وصورته، ومجموع المضلع بأدواره */
+      if (it.t === 'arCompGame') { const one = (a, k) => { const b = (k === 'comp' ? 90 : 180) - a; return [`arc|${a}|${k}`, `arc|${b}|${k}`, `arp|${[a, b].sort((x, y) => x - y)}`, arpicK({ adj: [a, k] })]; };   /* والزوج من الجهتين: مكمّلة ٣٠ ومكمّلة ٦٠ مسألةٌ واحدة */ return [...one(it.a, it.k), ...(it.then ? one(it.a, 'supp') : [])]; }
+      if (it.t === 'prChainGame' || it.t === 'prFixGame') { const v = it.v || 0; return [0, 1, 2].map(n => `pfr|${it.pf}|${v}|${n}`).concat([`pfc|${it.pf}|${v}`, pfpicK({ fig: it.pf, v })]); }
+      if (it.t === 'ineqGame') { const S = it.s, n = S.length, out = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) { const T = [S[a], S[b], S[c]].sort((x, y) => x - y); if ((it.fixed || []).every(f => T.includes(f)) && T[0] + T[1] > T[2]) out.push(`iyn|${T}`); }   /* الثلاثية التي تلتقي أمام الطفل في كل جولة، والأطول لعودين */
+        return it.max ? [...out, `irg|${[...it.fixed].sort((x, y) => x - y)}|max`] : out; }
+      if (it.t === 'polyGame') { const n = it.sum ? it.sum / 180 + 2 : it.n; return [`ptr|${n}`, `psm|${n}`, `pbd|${(n - 2) * 180}`, `prg|${n}|in`, pfpicK({ poly: n }), pfpicK({ poly: n, diag: 1 })]; }
+      if (it.t === 'arVertGame' && it.all) return [arvK(it.want, 1, 2), `arc|${it.want}|supp`, `arp|${[it.want, 180 - it.want].sort((x, y) => x - y)}`];   /* والمجاورة تُحسب في الثالثة وحدها */
       if (it.t === 'enZoomGame') return (it.ks || []).slice(1).map(k => `end|${[it.w, it.h].sort((x, y) => x - y)}|${k}`);   /* المعامل الثاني في الجولة نفسها */
       if (it.t === 'c5Detect') return [`c4p|corner|${c4PP(it.a, it.b)}`];
       if (it.t === 'c5Line') return [...(it.pt ? [] : [`c4e|${it.m},${it.i0}`]), `c4p|int|${it.m},${it.i0}`];
@@ -1101,7 +1103,8 @@ export function d240(lessons, code, MAKERS) {
   for (const L of Object.values(lessons)) { const G = new Map();
     L.flow.forEach((st, i) => { if (st.scene !== 'motion') return; for (const it of st.items || []) { const f = fact(it); if (f && !G.has(f)) G.set(f, it.q || i); } for (const f of SCENE_FACTS.motion(st)) if (f && !G.has(f)) G.set(f, i); });
     if (!G.size) continue; const Pr = L.practice || {};
-    for (const [nm, arr] of [['التمرين العادي', Pr.normal || []], ['التحدّي', Pr.challenge || []]]) arr.forEach((v, j) => { const f = v && typeof v === 'object' ? fact(v) : null; if (f && G.has(f)) errors.push(`${L.id}: ${nm} [${j}] «${v.q}» مسألة جولةٍ في لعبة الدرس «${G.get(f)}» (${f})، واللعبة لا تعيد مسألةً من تمرين درسها (المراجع A لدفعة U6/U5، 7)`); }); }
+    const CH = L.chaos && L.chaos.item ? [L.chaos.item] : [], RM = Object.values((L.mastery || {}).remedial || {}).flat();   /* و«صحّح لفوضى» والعلاج بعد اللعبة أيضاً (المراجع A لدفعة U2/U1، 3 (د)) */
+    for (const [nm, arr] of [['التمرين العادي', Pr.normal || []], ['التحدّي', Pr.challenge || []], ['فوضى', CH], ['العلاج', RM]]) arr.forEach((v, j) => { const f = v && typeof v === 'object' ? fact(v) : null; if (f && G.has(f)) errors.push(`${L.id}: ${nm} [${j}] «${v.q}» مسألة جولةٍ في لعبة الدرس «${G.get(f)}» (${f})، واللعبة لا تعيد مسألةً من تمرين درسها (المراجع A لدفعة U6/U5، 7)`); }); }
   /* «ضع القطعة في مكانها على الخريطة» يُحفظ جوابه حلقةً بين حلقات بعينها (الفحص المستقل D: المراجعة كانت الإتقان بقطعة أخرى، بالحلقات الثلاث نفسها والجواب نفسه):
      فبند «ضع» في تقييم لا تتكرّر حلقة جوابه في بند «ضع» آخر من الوحدة، أيّاً كانت القطعة والحلقات الأخرى (الفحص المستقل E: غُيّرت حلقة واحدة
      وبقي الجواب في الحلقة نفسها على الشاشة، فيُحفظ مكاناً) */
