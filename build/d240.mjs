@@ -901,6 +901,7 @@ export function d240(lessons, code, MAKERS) {
       if (P.kind === 'train') return [`ord|tap|${P.k}`];
       if (P.kind === 'robot') return [`robot|${P.prog.join('')}|{}`]; if (P.kind === 'map') return P.lay.items.map(i => `map|put|${i.k}|${i.col},${i.row}`); return []; },
   };
+  SCENE_FACTS.items = s => s.stage === 'game' ? SCENE_FACTS.motion(s) : [];   /* بنود مشهد اللعبة (المحكمة): «والرباعي بأيّ ثلاثٍ من زواياه» يُحرس كالحركية (المراجع B لدفعة ألعاب S3-U0/U1، 7) */
   const STEP_FACTS = grp => { const out = []; const T = [];
     for (const s of grp) { if (!s || typeof s !== 'object') continue;
       if (Array.isArray(s.sentence)) { const [a, op, b] = s.sentence; const f = opFact(op, a, b); if (f) out.push(f); }
@@ -1116,7 +1117,7 @@ export function d240(lessons, code, MAKERS) {
         const both = [...mv].filter(k => mw.has(k)); if (both.length) errors.push(`${L.id}: توأما «${v.q}» و«${w.q}» مسألة واحدة (${b}) في ${PN[both[0]]}: يراها الطفل مرتين، والثانية تذكّر (الفحص المستقل E)`); } } }
   /* جولات اللعبة الحركية لا تعيد مسألةً من تمرين درسها (خطة ألعاب المرحلة 4؛ المراجع A لدفعة U6/U5، 7): مفاتيح الجولة وخطواتها مقابل بنود التمرين العادي والتحدّي */
   for (const L of Object.values(lessons)) { const G = new Map();
-    L.flow.forEach((st, i) => { if (st.scene !== 'motion') return; for (const it of st.items || []) { const f = fact(it); if (f && !G.has(f)) G.set(f, it.q || i); } for (const f of SCENE_FACTS.motion(st)) if (f && !G.has(f)) G.set(f, i); });
+    L.flow.forEach((st, i) => { if (st.s !== 'game' || !/^m[34]\./.test(L.id)) return; for (const it of (st.items || []).flatMap(x => [x, x && x.twin].filter(Boolean))) { const f = fact(it); if (f && !G.has(f)) G.set(f, it.q || i); } for (const f of SCENE_FACTS.motion(st)) if (f && !G.has(f)) G.set(f, i); });   /* وألعاب مشهد items في م3 وم4 (المحكمة والقاضي والمغامرة) بتوائمها (المراجع A لدفعة ألعاب S3-U0/U1، 5) */
     if (!G.size) continue; const Pr = L.practice || {};
     const CH = L.chaos && L.chaos.item ? [L.chaos.item] : [], RM = Object.values((L.mastery || {}).remedial || {}).flat();   /* و«صحّح لفوضى» والعلاج بعد اللعبة أيضاً (المراجع A لدفعة U2/U1، 3 (د)) */
     for (const [nm, arr] of [['التمرين العادي', Pr.normal || []], ['التحدّي', Pr.challenge || []], ['فوضى', CH], ['العلاج', RM]]) arr.forEach((v, j) => { const f = v && typeof v === 'object' ? fact(v) : null; if (f && G.has(f)) errors.push(`${L.id}: ${nm} [${j}] «${v.q}» مسألة جولةٍ في لعبة الدرس «${G.get(f)}» (${f})، واللعبة لا تعيد مسألةً من تمرين درسها (المراجع A لدفعة U6/U5، 7)`); }); }

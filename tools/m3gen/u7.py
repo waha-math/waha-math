@@ -272,7 +272,7 @@ d3={"id":"m3.u7.d3","title":"مِسَاحَةُ القُرْصِ","icon":["ciico
    "C307":[cc('area','r',6), dg(7), reason("ms.1",cip(disc=1),["ms.1a","ms.1b","ms.1c"])]},
   "alt":{"C307":[cc('area','d',16), dg(8), reason("ms.x1",cip(r=2,u='m',disc=1),["ms.x1a","ms.x1b","ms.x1c"])]},
   "recall":{"C307":{"scene":"lines","lines":["ms.recall"]}},
-  "remedial":{"C307":[tw(cc('area','r',4),cc('area','d',28))]},
+  "remedial":{"C307":[tw(cc('area','r',2),cc('area','d',28))]},   # لا يعيد جولة اللعبة (فحص ألعاب items، المراجع A لدفعة ألعاب S3-U0/U1، 5)
   "mixed":{"lesson":"m3.u7.d2","concept":"C306","item":cc('perim','d',16)},
   "ok":"ms.ok"},
  "review":[cc('area','r',8)|{"c":"C307"}, cc('area','d',22)|{"c":"C307"}, cc('rad','A',153.86)|{"c":"C307"}, cc('area','d',14)|{"c":"C307"}],

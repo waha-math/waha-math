@@ -31,7 +31,7 @@ function asMissPut(svg, item, G, i, start, o = {}) { const sw = G.cs[i].sw, col 
   return g; }
 ITEM.asMissGame = {
   make(spec) { const a = spec.right ? 90 : spec.a, c = 180 - a - spec.b; /*T*/if (TESTHOOK && (c <= 0 || [a, spec.b].some(v => v % 5))) testBug('asMissGame: زوايا غير صالحة');/*/T*/
-    const nums = rkPick(c, [[180 - a, 'sumForgot'], [180 - spec.b, 'sumForgot'], [a + spec.b, 'sumAdded'], [360 - a - spec.b, 'sum360']].filter(([v]) => v < 360), spec.rk ?? 0);
+    const P = [...(spec.right ? [[180 - spec.b, 'sumForgot'], [180 - a, 'sumForgot']] : [[180 - a, 'sumForgot'], [180 - spec.b, 'sumForgot']]),   /* القائمة: نسيانها أولاً (١٤٠ في الثالثة)، فهو خطأ الجولة */ [a + spec.b, 'sumAdded'], [360 - a - spec.b, 'sum360'], [c - 10, 'sumOff']].filter(([v]) => v < 360),   /* وأصغر من الجواب، فلا يكون أصغرَ الخيارات دائماً (B، 14) */ nums = rkPick(c, spec.d360 ? [P[3], ...P.slice(0, 3)] : P, spec.rk ?? 0);   /* d360: الطرح من 360 بين الخيارات (خطأ المرجع الأول؛ المراجع A لدفعة ألعاب S3-U0/U1، 14) */
     return { ...spec, step: 0, torn: [], want: c, nums, tag: 'as-miss' + (spec.right ? '-right' : '') }; },
   async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(262), G = asMissGeo(item), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected;
     const B = asMissBase(svg, item, G), ctx = { svg, G, B }; let start = 0;
@@ -61,20 +61,22 @@ ITEM.asMissGame = {
     const t = el('text', { x: 180, y: 240, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: DEC.ok, direction: 'ltr', 'data-mgok': 1 }, c.svg); t.textContent = `${G.a} + ${G.b} + ${G.c} = 180`; },
   onWrong() { SFX.soft(); },
   async hint2(item, r, err) { const c = r && r.ctx, [w, v] = String(r && r.ans || '').split('|'); if (c && c.svg && c.svg.isConnected) { const m = helpG(c.svg);
-      if (w === 'tear') ciRule(m, 180, 236, labelText('asTearKnown'), THINK_INK, 15);   /* المخفيّة ما نبحث عنه: نمزّق ما نعرف */
+      if (w === 'tear') { const G = c.G, { d1, sw } = G.cs[2], s0 = (item.torn || []).reduce((a, i) => a + G.cs[i].sw, 0), wd = wedgeAt(c.svg, sw, AS_R, '#3d3550'); wd.setAttribute('transform', `translate(${G.C[0]} ${G.C[1]}) rotate(${-d1})`); wd.dataset.help = 1;   /* المستوى الثاني حركة الأداة من موضع الخطأ: المخفيّة تُمزَّق إلى المستقيم بلا عدد، فلا شيء يُطرح، ثم تعود (المراجع A لدفعة ألعاب S3-U0/U1، 9) */
+        await wedgeMove(wd, [G.C, d1], [AS_P0, s0], 700); const q = el('text', { x: angP(AS_P0, s0 + sw / 2, AS_R + 16)[0], y: angP(AS_P0, s0 + sw / 2, AS_R + 16)[1] + 8, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: '#c8392d', 'data-help': 1 }, m); q.textContent = '؟'; await sleep(FAST ? 10 : 700); q.remove();
+        if (c.svg.isConnected) await wedgeMove(wd, [AS_P0, s0], [G.C, d1], 600); wd.remove(); ciRule(m, 180, 236, labelText('asTearKnown'), THINK_INK, 15); }
       else { const k = +v; el('path', { d: asWedgeD(AS_P0, c.start, Math.min(k, 359), c.start + k > 180 ? 30 : AS_R + 8), fill: 'rgba(154,95,8,.12)', stroke: THINK_INK, 'stroke-width': 2.4, 'stroke-dasharray': '5 4' }, m);   /* زاوية الطفل في الفجوة: تزيد عليها أو تنقص */
-        el('path', { d: angArc(AS_P0, AS_R + 22, 0, 180), fill: 'none', stroke: THINK_INK, 'stroke-width': 2, 'stroke-dasharray': '3 4' }, m); degText(m, AS_P0[0], 238, 180, { size: 16, color: THINK_INK }); } }   /* المستقيمة كلّها ١٨٠ */
+        el('path', { d: angArc(AS_P0, AS_R + 32, 0, 180), fill: 'none', stroke: THINK_INK, 'stroke-width': 2, 'stroke-dasharray': '3 4' }, m); degText(m, AS_P0[0] - AS_R - 54, AS_P0[1] - 8, 180, { size: 16, color: THINK_INK }); } }   /* المستقيمة كلّها ١٨٠: القوس فوق أعداد الممزّقة، والعدد عند طرفه الأيسر فوق المستقيم (B، 10) */
     await S(w === 'tear' ? 'gen.as.hint.mgTear' : 'gen.as.hint.mgGap'); },
   async together() {},
   async reveal(item, r) { const c = r && r.ctx, s0 = item.step; item.step = 2; if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help]').forEach(e => e.remove());
       if (s0 === 0) { let s = 0; c.svg.querySelectorAll('[data-torn]').forEach(e => e.remove()); [0, 1].forEach(i => { asMissPut(c.svg, item, c.G, i, s); s += c.G.cs[i].sw; }); }
-      else { if (c.gap) c.gap.remove(); asMissPut(c.svg, item, c.G, 2, c.start, { col: DEC.ok }); } }
+      else { if (c.gap) c.gap.remove(); asMissPut(c.svg, item, c.G, 2, c.start, { col: DEC.ok }); c.B.blot.remove(); const G = c.G, cg = el('g', { 'pointer-events': 'none' }, c.B.g), { d1, sw } = G.cs[2], rr = sw > 100 ? 20 : 26; el('path', { d: angArc(G.C, rr, d1, d1 + sw), fill: 'none', stroke: DEC.ok, 'stroke-width': 3.2 }, cg); const mm = angP(G.C, d1 + sw / 2, rr + 18); degText(alabG(cg, G.C, d1 + sw / 2), mm[0], mm[1] + 6, G.c, { size: 18, color: DEC.ok }); } }   /* كالصواب: البقعة تُرفع والعدد على الرأس (16) */
     if (s0 === 0) await S('gen.as.reveal.mgTear'); else { await S('gen.as.reveal.missing', { noGap: true }); await sayDeg(item.want); } },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
 
 /* ---------- د2 «محكمة الأشكال المنبعجة» (asCourt): degs زوايا الرباعي الأربع بترتيب رؤوسه، والرابعة مخفيّة ---------- */
-const AS_CBOX = [80, 22, 200, 146];
+const AS_SPOT = 76, AS_CBOX = [54, 24, 252, 162];   /* أعرض: الرباعي المقعّر يحدّه عرضه، ورؤوسه المتقاربة كانت دون 56 بكسلاً بين المراكز على SE (B، 3؛ 54 بعد التوسيع الأول) */
 function asCtArc(g, D, i, col, o = {}) { const V = D.P[i], N = D.P[(i + 1) % D.P.length], d1 = dirOf(V, N), sw = D.ang[i], r = sw > 180 ? 16 : 22, cg = el('g', { 'pointer-events': 'none', 'data-arc': i }, g);
   el('path', { d: `M${angP(V, d1, r)} A${r} ${r} 0 ${sw > 180 ? 1 : 0} 0 ${angP(V, d1 + sw, r)}`, fill: 'none', stroke: col, 'stroke-width': sw > 180 ? 4 : 3.2, 'stroke-dasharray': o.dash || null }, cg); return cg; }
 const asCtCol = sw => sw > 180 ? '#c8392d' : '#4f9a6a';
@@ -83,7 +85,7 @@ function asCtShow(item, c) { if (!(c && c.D && c.D.cs && c.D.cs[3] && c.svg && c
 ITEM.asCourt = {
   make(spec) { const pts = quadFromAngles(spec.degs); /*T*/if (TESTHOOK && (!pts || spec.degs.reduce((a, b) => a + b, 0) !== 360 || spec.degs.some(v => v % 5))) testBug('asCourt: رباعي لا يُرسم');/*/T*/
     const known = spec.degs.slice(0, 3), s = known.reduce((a, b) => a + b, 0), want = 360 - s, [a, b, c] = known, rx = spec.degs.findIndex(d => d > 180);
-    return { ...spec, pts, step: 0, known, want, rx, kind: rx >= 0 ? 'concave' : 'convex', nums: rankMix(want, [360 - a - b, 360 - b - c, 360 - a - c, s, 180 - s].filter(v => v > 0 && v < 360 && v % 5 === 0 && v !== want), 0, 355),
+    return { ...spec, pts, step: 0, known, want, rx, kind: rx >= 0 ? 'concave' : 'convex', nums: rkPick(want, [[180 - s, 'quad180'], [s, 'quadAdded'], [360 - a - b, 'quadForgot'], [360 - b - c, 'quadForgot'], [360 - a - c, 'quadForgot']].filter(([v]) => v < 360 && v % 5 === 0), spec.rk ?? 1).map(([v]) => v),   /* ثابتةٌ بالجولة لا عشوائية: حجز الأعداد تحت الرسم يُقاس بها نفسها، فلا يقفز الرسم حين تظهر (HOLDG 393×851) */
       ch: [['convex'], ['concave']], tag: 'as-court-' + (rx >= 0 ? 'concave' : 'convex') }; },
   async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(290), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected;
     const D = polyDraw(svg, item.pts, AS_CBOX, {}), ctx = { svg, D }, n = D.P.length;
@@ -92,9 +94,12 @@ ITEM.asCourt = {
       if (k !== item.kind) { live = false; return { ans: 'judge|' + k, ctx }; } item.step = 1; tapAnswered(); SFX.tick(); }
     if (item.step === 1) {   /* التعليل بالقوس: الرأس الذي قوسه الداخلي أكبر من نصف دورة، أو «لا يوجد» */
       const done = new Set(item.tried || []); done.forEach(i => asCtArc(svg, D, i, asCtCol(D.ang[i])));   /* ما لمسه من الرؤوس باقٍ بقوسه */
-      if (TG(1)) { const m = helpG(svg); for (let i = 0; i < n; i++) if (i !== item.rx) asCtArc(m, D, i, asCtCol(D.ang[i])); await S('gen.as.together.ctWhy'); } else gmQ('gen.as.q.ctWhy', isLive);   /* الحلّ المشترك: أقواس الرؤوس الأخرى، والأخير للطفل */
-      const pill = el('g', { 'data-none': 1 }, svg); el('rect', { x: 110, y: 184, width: 140, height: 38, rx: 19, fill: '#fffdf6', stroke: GEO.ink, 'stroke-width': 2 }, pill); const pt = el('text', { x: 180, y: 209, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: GEO.ink, direction: 'rtl', 'pointer-events': 'none' }, pill); pt.textContent = labelText('asNoReflex');
-      const spots = D.P.map((V, i) => { const N = D.P[(i + 1) % n], d1 = dirOf(V, N), sw = D.ang[i], P = angP(V, d1 + sw / 2, 3), t = el('g', { 'data-spot': i }, svg); el('circle', { cx: P[0], cy: P[1], r: 12, fill: 'none', stroke: GEO.ink, 'stroke-width': 2.4 }, t); return { g: t, k: String(i), label: labelText('asVertexSpot') + ' ' + MS(String(i + 1)) }; });
+      if (TG(1)) { const m = helpG(svg), skip = item.rx >= 0 ? item.rx : n - 1; for (let i = 0; i < n; i++) if (i !== skip) asCtArc(m, D, i, asCtCol(D.ang[i])); await S(item.rx >= 0 ? 'gen.as.together.ctWhy' : 'gen.as.together.ctWhyAll'); } else gmQ('gen.as.q.ctWhy', isLive);   /* الحلّ المشترك: أقواس الرؤوس الأخرى (وفي المحدّب ثلاثة)، والأخير للطفل (15 ج) */
+      const pill = el('g', { 'data-none': 1 }, svg); el('rect', { x: 110, y: 226, width: 140, height: 38, rx: 19, fill: '#fffdf6', stroke: GEO.ink, 'stroke-width': 2 }, pill); const pt = el('text', { x: 180, y: 251, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: GEO.ink, direction: 'rtl', 'pointer-events': 'none' }, pill); pt.textContent = labelText('asNoReflex');
+      const SP = D.P.map((V, i) => angP(V, dirOf(V, D.P[(i + 1) % n]) + D.ang[i] / 2, 3));
+      for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = SP[j][0] - SP[i][0], dy = SP[j][1] - SP[i][1], d = Math.hypot(dx, dy) || 1, e = (AS_SPOT - d) / 2; if (e > 0) { SP[i] = [SP[i][0] - dx / d * e, SP[i][1] - dy / d * e]; SP[j] = [SP[j][0] + dx / d * e, SP[j][1] + dy / d * e]; } }   /* رأسان متقاربان في رأس سهمٍ ضيّق: الحلقتان تتباعدان قليلاً على الخطّ بينهما حتى 56 بكسلاً بين المراكز (B، 3) */
+      SP.forEach(P => { P[1] = Math.max(P[1], 29); });   /* حلقة الرأس الأعلى داخل الإطار (y 14)، والرأس داخلها (Pixel 5 بالصرامة) */
+      const spots = SP.map((P, i) => { const t = el('g', { 'data-spot': i }, svg); el('circle', { cx: P[0], cy: P[1], r: 12, fill: 'none', stroke: GEO.ink, 'stroke-width': 2.4 }, t); return { g: t, k: String(i), label: labelText('asVertexSpot') + ' ' + MS(String(i + 1)) }; });
       const ok = item.rx >= 0 ? String(item.rx) : 'none', T = [...spots, { g: pill, k: 'none', label: labelText('asNoReflex') }];
       const k = await tapOne(T, { ok, pad: 56 }); spots.forEach(s => s.g.remove()); pill.remove(); tapAnswered();
       if (k !== 'none') { const i = +k; asCtArc(svg, D, i, asCtCol(D.ang[i])); (item.tried = item.tried || []).includes(i) || item.tried.push(i); SFX.tick(); }   /* اللمسة ترسم قوس الرأس: يُرى أكبر من نصف دورة أو أصغر */
@@ -106,13 +111,13 @@ ITEM.asCourt = {
   judge(item, a) { const [w, v] = String(a).split('|'); if (w === 'ok') return { ok: true };
     if (w === 'judge') return { ok: false, err: item.kind === 'concave' ? 'dentMissed' : 'dentFalse' };
     if (w === 'why') return { ok: false, err: v === 'none' ? 'dentNone' : item.rx >= 0 ? 'dentVertex' : 'dentPhantom' };
-    const s = item.known.reduce((x, y) => x + y, 0), k = +v; return { ok: false, err: k === 180 - s ? 'quad180' : k === s ? 'sumAdded' : 'quadForgot' }; },
+    const s = item.known.reduce((x, y) => x + y, 0), k = +v; return { ok: false, err: k === 180 - s ? 'quad180' : k === s ? 'quadAdded' : 'quadForgot' }; },   /* quadAdded: سؤالاه بالرباعي (4) */
   onOk(item, r) { SFX.good(); asCtShow(item, r && r.ctx); },   /* الصواب يُري نتيجته: الزاوية الرابعة مكتوبة */
   onWrong() { SFX.soft(); },
   async hint2(item, r, err) { const c = r && r.ctx, [w, v] = String(r && r.ans || '').split('|'); if (c && c.svg && c.svg.isConnected) {
-      if (w === 'judge') hintCard(c.svg, 180, 212, labelText('asHintConvex'));
-      else if (w === 'why') { const m = helpG(c.svg); if (v === 'none') { for (let i = 0; i < c.D.P.length; i++) asCtArc(m, c.D, i, THINK_INK, { dash: '4 3' }); ciRule(m, 180, 248, labelText('asAskBig'), THINK_INK, 15); }   /* «لا يوجد» في المقعّر: الأقواس كلها بلا لون، فيُرى الكبير */
-        else ciRule(m, 180, 248, labelText('asArcSmall'), THINK_INK, 15); }   /* قوس الرأس الذي لمسه مرسوم: أصغر من نصف دورة */
+      if (w === 'judge') { hintCard(c.svg, 180, 214, labelText('asHintConvex')); const m = helpG(c.svg); for (let i = 0; i < c.D.P.length && c.svg.isConnected; i++) { const a = asCtArc(m, c.D, i, THINK_INK); await sleep(FAST ? 10 : 450); a.remove(); } }   /* المستوى الثاني حركة: قوسٌ داخلي يمرّ على الرؤوس واحداً واحداً ثم يُمحى، والحلّ المشترك يبقيها (9 ب) */
+      else if (w === 'why') { const m = helpG(c.svg);         if (v === 'none') { const near = c.D.P.map((P, i) => [i, Math.hypot(P[0] - 180, P[1] - 245)]).filter(([i]) => i !== item.rx).sort((a, b) => a[1] - b[1])[0][0]; asCtArc(m, c.D, near, THINK_INK, { dash: '4 3' }); ciRule(m, 180, 204, labelText('asAskBig'), THINK_INK, 15); }   /* «لا يوجد» في المقعّر: قوس رأسٍ واحدٍ غير المنبعج (أقربها إلى «لا يوجد»)، والأقواس كلها للحلّ المشترك (11) */
+        else ciRule(m, 180, 204, labelText('asArcSmall'), THINK_INK, 15); }   /* قوس الرأس الذي لمسه مرسوم: أصغر من نصف دورة */
       else hintCard(c.svg, 180, 214, `${item.known.join(' + ')} + ؟ = 360`); }
     await S(w === 'judge' ? 'gen.as.hint.convex' : w === 'why' ? 'gen.as.hint.ctWhy' : 'gen.as.hint.quad'); },
   async together() {},

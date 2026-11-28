@@ -34,7 +34,7 @@ function specText(spec) { let t = ''; try { const o = {}; for (const k of Object
 let MOTION_ON = false, MOTION_UNDO = null;   /* MOTION_UNDO: تنظيف اللعبة الجارية، يستدعيه show() إن غادر الطفلُ اللعبةَ قبل نهايتها (gate لا ينتهي حين يتغيّر FLOW فلا يبلغ finally؛ المراجع B لدفعة U6/U5، 5) */
 function helpClear() { const sv = $('#stage svg'); if (sv) sv.querySelectorAll('[data-help]').forEach(n => n.remove()); HELP_CARRY = null; }
 function stepWatch(item) { let s = item.step; Object.defineProperty(item, 'step', { configurable: true, enumerable: true, get: () => s,
-  set: v => { if (typeof v === 'number' && v > s) { try { tapAnswered(); } catch (e) {} helpClear(); } s = v; } }); }
+  set: v => { if (typeof v === 'number' && v !== s) { if (v > s) try { tapAnswered(); } catch (e) {} helpClear(); } s = v; } }); }   /* والرجوع إلى خطوةٍ سابقة (السور يعود إلى الاختيار) يمحو مساعدة الخطوة التي تُركت أيضاً (المراجع B لدفعة ألعاب S3-U0/U1، 4) */
 async function runItem0(spec, mode, ctx) {
   const type = itemType(spec); const T = ITEM[type]; if (!T) throw new Error('نوع بند غير معروف: ' + type);
   const item = T.make(spec); item.itype = type; item.spec = spec;   // itype لا type: البند قد يكون شكلاً له type
@@ -47,10 +47,13 @@ async function runItem0(spec, mode, ctx) {
     if (help) armIdle(async () => { await S(T.idleLine ? T.idleLine(item) : 'gen.hint.look', { aside: true }); if (T.idle) await T.idle(item); else replayLine(); }, { first: firstTime('item:' + type) });
     /*T*/window.__itemTry = [mySeq, tries];/*/T*/   /* محاولة البند الجارية: سائق الفحص يعدّ الأخطاء بالمحاولات لا بخطوات السؤال (بندٌ بخطوتين «لا» ثم «لماذا» محاولة واحدة) */
     const t0 = Date.now(); NEUTRAL_ANS = mode === 'mastery' || mode === 'test'; let r; try { r = await T.ask(item, mode, stepped ? (lvMap[item.step] || 0) : tries); } finally { NEUTRAL_ANS = false; } disarmIdle();
-    const j = T.judge(item, r.ans); tries += r.slip ? 2 : 1;   /* خطأٌ في خطوةٍ داخل البند أُصلح قبل الجواب (بناء القصة): محاولة، فلا يُحسب من أول محاولة */
+    const j = T.judge(item, r.ans); tries += r.slip ? 2 : 1;
+    if (stepped) for (const k of Object.keys(lvMap)) if (+k > item.step) delete lvMap[k];   /* رجوعٌ إلى خطوةٍ سابقة: ما بعدها سؤالٌ جديد يبدأ سلّمه من أوّله (B، 13) */   /* خطأٌ في خطوةٍ داخل البند أُصلح قبل الجواب (بناء القصة): محاولة، فلا يُحسب من أول محاولة */
     logAttempt({ scene, mode, type, tag: item.tag, ans: r.ans, ok: j.ok, firstTry: tries === 1, try: tries, err: j.ok ? null : (j.err || 'generic'), ms: Date.now() - t0, spec: specText(spec) });
     if (j.ok) {
+      if (stepped) helpClear();   /* الصواب بعد المساعدة لا يكتب نتيجته فوقها (المراجع B لدفعة ألعاب S3-U0/U1، 1) */
       if (T.onOk && mode !== 'mastery' && mode !== 'test') await T.onOk(item, r, j);   // الإتقان والاختبار بلا إشارة صواب (A-01؛ والاختبار: القرار A-03، D266)
+      /*T*/if (window.__onOk) try { window.__onOk(item); } catch (e) {}/*/T*/   /* الفحص يرى المسرح بعد الصواب */
       if (mode === 'test') return { firstTry: tries === 1, ok: true, item };
       if (mode !== 'mastery') { await praiseFor(item, tries); if (j.alt && T.altLine) await S(T.altLine(item, r, j)); const why = T.reason && T.reason(item); if (why) await S(why); }
       else { await S('gen.ms.noted'); return { firstTry: tries === 1, ok: true, item }; }   // الإتقان: الجملة نفسها للصواب والخطأ، بلا تعليل يكشفه (A-01)

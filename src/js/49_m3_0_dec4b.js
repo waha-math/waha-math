@@ -26,7 +26,7 @@ const decRgIn = (item, mm) => item.form === 'dcm' ? [mm / 10, 'dcm'] : [mm, item
 ITEM.decRulGame = {
   make(spec) { const b = spec.want, c = Math.floor(b / 10), r = b % 10, form = spec.form || 'dcm';
     /*T*/if (TESTHOOK && (!r || b <= spec.lo * 10 || b >= spec.hi * 10)) testBug('decRulGame: الطول بلا ملّيمترات أو خارج نافذة المسطرة: ' + b);/*/T*/
-    const ch = form === 'dcm' ? [[[b, 'cmm'], 'ok'], [[r * 10 + c, 'cmm'], 'decConv'], [[b * 10, 'mm'], 'decPlace']]   /* «8.2» بالسنتيمتر والملّيمتر: المقلوب، والملّيمترات عشرة أضعاف */
+    const ch = form === 'dcm' ? [[[b, 'cmm'], 'ok'], [[[c, r * 10], 'cmp'], 'decZero'], [[b * 10, 'mm'], 'decPlace']]   /* «4.3» بالسنتيمتر والملّيمتر: «4 سم 30 مم» (خطأ المرجع «5.08» معكوساً: الرقم الثاني بعد الفاصلة ملّيمترات؛ المراجع A لدفعة ألعاب S3-U0/U1، 14)، والملّيمترات عشرة أضعاف */
       : [[[b / 10, 'dcm'], 'ok'], [[c + r / 100, 'dcm'], 'decZero'], [[b, 'cm'], 'decPlace']];   /* بالفاصلة: «8.02» (الملّيمتر جزءٌ من مئة)، و«82 سم» */
     return { ...spec, form, c, r, step: 0, ch: ch.map(x => x[0]), errs: Object.fromEntries(ch.slice(1).map(([v, e]) => [lenKey(v), e])), wantK: lenKey(ch[0][0]), tag: 'dec-rg-' + form }; },
   async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(250), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected;
@@ -34,7 +34,7 @@ ITEM.decRulGame = {
     if (item.step === 0) { let pos = item.lastPos ?? item.start ?? item.lo * 10; if (TG(0)) pos = item.c * 10;   /* بعد الخطأ يبقى المؤشّر حيث تركه الطفل، فالمساعدة تشير إلى موضعه */   /* الحلّ المشترك: المؤشّر عند السنتيمترات الكاملة، وأعشار ذلك السنتيمتر مرقّمة، والخطوة الأخيرة للطفل */
       P.put(pos); if (TG(0)) { const m = helpG(svg); el('rect', { x: R.X(item.c), y: R.y, width: R.pxcm, height: 20, fill: THINK_INK, opacity: .14 }, m); decRgHops(m, R, item.c * 10, item.c * 10 + 9, { numbers: true });
         if (item.form === 'mm') hintCard(svg, 180, 214, `${item.c * 10} ${U_('mm')} = ${item.c} ${U_('cm')}`); await S('gen.dec.together.rgPtr'); }
-      else { const f = async () => { await S(tries === 0 && item.q || 'gen.dec.q.rgPtr', { noGap: true }); if (isLive()) await S(lenLn(decRgV(item)), { append: true }); }; f(); REPLAY_HOOK = f; REPLAY_HOOK.live = isLive; }   /* السؤال ثم الطول المطلوب مسموعاً */
+      else { const live0 = () => isLive() && item.step === 0, f = async () => { await S(tries === 0 && item.q || 'gen.dec.q.rgPtr', { noGap: true }); if (live0()) await S(lenLn(decRgV(item)), { append: true }); }; f(); REPLAY_HOOK = f; REPLAY_HOOK.live = live0; }   /* الجواب أثناء القراءة لا يجرّ الطول إلى سؤال الكتابة (المراجع B لدفعة ألعاب S3-U0/U1، 6) */   /* السؤال ثم الطول المطلوب مسموعاً */
       const B = decStepBtns(() => pos, v => { pos = v; P.put(pos); }, item.lo * 10, item.hi * 10); /*T*/window.__decRgPos = () => pos;/*/T*/
       AUTO({ kind: 'decRg', ok: () => { pos = item.want; P.put(pos); rulDoneBtn().click(); }, wrong: () => { pos = item.want + (item.r === 9 ? -2 : 2); P.put(pos); rulDoneBtn().click(); } });
       await rulDone(() => { B.off(); REPLAY_HOOK = null; }); ctx.pos = pos; item.lastPos = pos;
@@ -45,7 +45,7 @@ ITEM.decRulGame = {
     else gmQ(item.form === 'dcm' ? 'gen.dec.q.rgCmm' : 'gen.dec.q.rgDcm', isLive);
     const k = await choosePick(shuffle(lenOpts(vals)), item.wantK); gmOff(); live = false; return { ans: k === item.wantK ? 'ok' : 'conv|' + k, ctx }; },
   judge(item, a) { const [w, v] = String(a).split('|'); if (w === 'ok') return { ok: true };
-    if (w === 'ptr') { const k = +v, d = Math.abs(k - item.want); return { ok: false, err: d % 10 === 0 ? 'decLineCm' : Math.floor(k / 10) !== item.c ? 'decLineInt' : 'decLineTenth' }; }
+    if (w === 'ptr') { const k = +v, d = Math.abs(k - item.want); return { ok: false, err: d % 10 === 0 ? 'decLineCm' : k < item.c * 10 ? 'decLineUnder' : Math.floor(k / 10) !== item.c ? 'decLineInt' : 'decLineTenth' }; }   /* لم يبلغ العدد الصحيح أو تجاوزه: سؤالان (المراجع A لدفعة ألعاب S3-U0/U1، 7) */
     return { ok: false, err: item.errs[v] || 'decConv' }; },
   onOk(item, r) { SFX.good(); const c = r && r.ctx; if (c && c.svg && c.svg.isConnected) { const t = el('text', { x: 180, y: 214, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: DEC.ok, direction: 'rtl', 'data-rgok': 1 }, c.svg); t.textContent = `${lenTxt(decRgV(item))} = ${lenTxt(item.ch[0])}`; } },   /* الصواب يُري نتيجته: الطولان متساويان تحت المسطرة */
   onWrong() { SFX.soft(); },
@@ -55,7 +55,8 @@ ITEM.decRulGame = {
       else { decRgHops(m, R, item.c * 10, item.want); hintCard(c.svg, 180, 214, `1 ${U_('mm')} = 0.1 ${U_('cm')}`); } }   /* كل قفزةٍ ملّيمترٌ وعُشر */
     await S(s === 0 ? 'gen.dec.hint.rgPtr' : 'gen.dec.hint.rgConv'); },
   async together() {},
-  async reveal(item, r) { const c = r && r.ctx, s0 = item.step; if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help]').forEach(e => e.remove()); c.P.put(item.want); }
+  async reveal(item, r) { const c = r && r.ctx, s0 = item.step; if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help]').forEach(e => e.remove()); c.P.put(item.want);
+      if (s0 === 1) { const t = el('text', { x: 180, y: 214, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 800, fill: DEC.ok, direction: 'rtl', 'data-rgok': 1 }, c.svg); t.textContent = `${lenTxt(decRgV(item))} = ${lenTxt(item.ch[0])}`; } }   /* الكشف كالصواب على المسرح (B، 18) */
     item.step = 2; if (s0 === 0) { await S('gen.dec.reveal.rgPtr', { noGap: true }); await S(lenLn(decRgV(item)), { append: true }); } else { await S('gen.dec.reveal.conv', { noGap: true }); await S(lenLn(item.ch[0]), { append: true }); } },
   praise: () => 'praiseMeasure', twin(item) { return item.twin || null; },
 };
@@ -77,9 +78,11 @@ function decFenceSubs(item) { const g = item.fence, f = item.fixed, w = g - f, g
   return rkPick(w, [[sub, 'decSubDigits'], [w + 10, 'decCarry'], [w - 10, 'decCalc'], [w + 100, 'decCalc']], item.rk ?? 1); }
 function decFenceDraw(svg, item, sel, o = {}) { svg.querySelectorAll('[data-built]').forEach(n => n.remove()); const g = el('g', { 'pointer-events': 'none', 'data-built': 1 }, svg), W = 280, x0 = 40, y = 70;
   const parts = [...(item.fixed ? [item.fixed] : []), ...sel.map(i => item.pieces[i])], sum = parts.reduce((a, b) => a + b, 0), kk = W / Math.max(item.fence, sum), gw = item.fence * kk;
-  const box = el('rect', { x: x0 + W - gw, y, width: gw, height: 22, rx: 4, fill: 'none', stroke: o.col || css('--ink') || LENC.ink, 'stroke-width': 2, 'stroke-dasharray': o.col ? null : '6 4' }, g);
+  const box = el('rect', { x: x0 + W - gw, y, width: gw, height: 22, rx: 4, fill: 'none', stroke: o.col || LENC.ink, 'stroke-width': 2, 'stroke-dasharray': o.col ? null : '6 4' }, g);
   for (const px of [x0 + W - gw, x0 + W]) el('rect', { x: px - 3, y: y - 10, width: 6, height: 42, rx: 2, fill: '#8a5a3a' }, g);   /* عمودا السور */
-  let x = x0 + W; parts.forEach((c, i) => { const w = c * kk; el('rect', { x: x - w, y: y + 2, width: w, height: 18, fill: i % 2 ? '#b9794e' : '#d39a66', stroke: '#8a5a3a', 'stroke-width': 1.5, 'data-piece': c, opacity: o.faint ? .45 : null }, g); x -= w; });
+  let x = x0 + W; parts.forEach((c, i) => { const w = c * kk; el('rect', { x: x - w, y: y + 2, width: w, height: 18, fill: i % 2 ? '#b9794e' : '#d39a66', stroke: '#8a5a3a', 'stroke-width': 1.5, 'data-piece': c, opacity: o.faint ? .45 : null }, g);
+    if (item.fixed && i === 0) { const t = el('text', { x: x - w / 2, y: y + 16, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff', stroke: '#6b4429', 'stroke-width': 3, 'paint-order': 'stroke', direction: 'rtl', 'data-fixlen': 1 }, g); t.textContent = lenTxt(DFM(c)); }   /* المعطى مكتوبٌ على القطعة المبنيّة (المراجع A لدفعة ألعاب S3-U0/U1، 1) */
+    x -= w; });
   if (o.gap && parts.length && sum !== item.fence) { const a = x0 + W - Math.min(sum, item.fence) * kk, b = x0 + W - Math.max(sum, item.fence) * kk; el('rect', { x: b, y: y - 4, width: a - b, height: 30, fill: sum < item.fence ? 'none' : 'rgba(200,57,45,.18)', stroke: '#c8392d', 'stroke-width': 2.4, 'stroke-dasharray': '4 3', 'data-gap': sum < item.fence ? 'short' : 'over', opacity: o.faint ? .6 : null }, g); }
   if (o.faint) g.dataset.faint = 1; return { g, box, sum }; }
 ITEM.decFenceGame = {
@@ -87,13 +90,14 @@ ITEM.decFenceGame = {
     /*T*/if (TESTHOOK && cnt !== 1) testBug('decFenceGame: ليس للسور قطعٌ وحيدة تُغلقه: ' + cnt);/*/T*/
     const it = { ...spec, step: 0, okMask, want: goal, tag: 'dec-fence' + (spec.fixed ? '-fix' : '') }; if (spec.fixed) { it.subs = decFenceSubs(it); it.ch = it.subs.map(([v]) => DFM(v)); } else it.ch = [DFM(goal), DFM(goal + 10), DFM(goal - 10)]; return it; },
   async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(250), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected, ctx = { svg };
-    const gl = el('text', { x: 180, y: 46, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: css('--ink') || LENC.ink, direction: 'rtl' }, svg); gl.textContent = labelText('lenGoal') + ' ' + lenTxt(DFM(item.fence));
+    const gl = el('text', { x: 180, y: 46, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: LENC.ink, direction: 'rtl' }, svg); gl.textContent = labelText('lenGoal') + ' ' + lenTxt(DFM(item.fence));
     const okIdx = item.pieces.map((c, i) => i).filter(i => item.okMask >> i & 1);
     const cards = item.pieces.map((c, i) => { const [x, y] = DF_XY(i), g = lenCard(svg, x, y, DFV(item, i), { w: 74, h: 70, fs: 14 }); g.querySelector('text').setAttribute('y', 0); g.dataset.pc = i; return g; });   /* الطول أعلى البطاقة، وتحته مكانٌ للسنتيمتر في المساعدة */
     const mark = (i, on) => { cards[i].querySelector('rect').setAttribute('fill', on ? '#f2d38a' : '#fffdf6'); cards[i].setAttribute('aria-pressed', String(on)); };
     if (item.fixed) { decFenceDraw(svg, item, []);
       if (item.step === 0) {   /* التركيب: كم بقي من السور؟ */
-        let subs = item.subs; if (TG(0)) { ciEq(helpG(svg), 180, 118, `${decFmt(item.fence / 100)} − ${decFmt(item.fixed / 100)} = ؟`, THINK_INK, 17); subs = subs.filter(([v, e]) => e !== 'decCalc'); await S('gen.dec.together.dfSub'); } else gmQ(tries === 0 ? item.q || 'gen.dec.q.dfSub' : 'gen.dec.q.dfSub', isLive);
+        let subs = item.subs; if (TG(0)) { ciEq(helpG(svg), 180, 118, `${item.fence} − ${item.fixed} = ؟ ${U_('cm')}`, THINK_INK, 17); subs = [subs[0], ...subs.slice(1).filter(([v]) => v !== item.want).slice(0, 1)]; await S('gen.dec.together.dfSub'); }   /* بالسنتيمتر كما يُسمع، ومشتّتٌ واحد (8) */
+        else { const f = async () => { if (tries === 0 && item.q) { await S(item.q, { noGap: true }); if (isLive()) await S(lenLn(DFM(item.fixed)), { append: true }); if (isLive()) await S('gen.dec.q.dfSub', { append: true }); } else await S('gen.dec.q.dfSub'); }; f(); REPLAY_HOOK = f; REPLAY_HOOK.live = isLive; }   /* طول القطعة المبنيّة مسموعاً مع السؤال (1) */
         const k = await choosePick(shuffle(lenOpts(subs.map(([v]) => DFM(v)))), lenKey(DFM(item.want))); gmOff(); if (k !== lenKey(DFM(item.want))) { live = false; return { ans: 'sub|' + k, ctx }; } item.step = 1; tapAnswered(); SFX.tick(); }
       const gx = 40 + (280 - item.fixed * 280 / item.fence) / 2, lt = el('text', { x: gx, y: 86, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: DEC.ok, direction: 'rtl', 'data-left': 1 }, svg); lt.textContent = labelText('lenLeft') + ' ' + lenTxt(DFM(item.want));   /* ما بقي مكتوبٌ في فراغ السور نفسه */
       if (TG(1)) { const m = helpG(svg); el('rect', { x: 40, y: 66, width: 280 - item.fixed * 280 / item.fence, height: 30, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.6, 'stroke-dasharray': '5 4' }, m); await S('gen.dec.together.dfPick'); } else gmQ('gen.dec.q.dfPick', isLive);
@@ -119,7 +123,7 @@ ITEM.decFenceGame = {
     const D = decFenceDraw(svg, item, sel, { gap: true }); live = false; await sleep(FAST ? 20 : 500);
     if (D.sum === item.fence) return { ans: 'ok', ctx }; item.step = 0; item.prevSel = sel.slice(); return { ans: 'sel|' + D.sum, ctx }; },   /* السور لم يُغلق: الاختيار من جديد، والقطع على السور تُري الفجوة أو الزيادة */
   judge(item, a) { const [w, v] = String(a).split('|'); if (w === 'ok') return { ok: true };
-    if (w === 'sel' || w === 'pick') return { ok: false, err: +v < item.fence ? 'decFenceShort' : 'decFenceOver' };
+    if (w === 'pick') return { ok: false, err: 'decPieceOff' }; if (w === 'sel') return { ok: false, err: +v < item.fence ? 'decFenceShort' : 'decFenceOver' };   /* قطعةٌ واحدة لما بقي: وسمها (6) */
     const L = w === 'sub' ? item.subs : item.sums || []; return { ok: false, err: (L.find(([x]) => lenKey(DFM(x)) === v) || [])[1] || 'decCalc' }; },
   onOk(item, r) { SFX.good(); const c = r && r.ctx; if (c && c.svg && c.svg.isConnected) { const parts = [...(item.fixed ? [item.fixed] : []), ...(c.sel || []).map(i => item.pieces[i])]; decFenceDraw(c.svg, item, c.sel || [], { col: DEC.ok });
       c.svg.querySelectorAll('[data-left]').forEach(n => n.remove()); const t = el('text', { x: 180, y: 124, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: DEC.ok, direction: 'ltr', 'data-dfok': 1 }, c.svg); t.textContent = `${parts.map(p => decFmt(p / 100)).join(' + ')} = ${decFmt(item.fence / 100)}`; } },   /* الصواب يُري نتيجته: السور مغلق، والجمع مكتوب */
@@ -130,8 +134,20 @@ ITEM.decFenceGame = {
       else (c.sel || []).forEach(i => dfConv(m, item, i)); }   /* كل قطعةٍ بالسنتيمتر */
     await S(w === 'sel' || w === 'pick' ? 'gen.dec.hint.dfSel' : w === 'sub' ? 'gen.dec.hint.dfSub' : 'gen.dec.hint.dfSum'); void s; },
   async together() {},
-  async reveal(item, r) { const c = r && r.ctx, s0 = item.step; if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help], [data-left]').forEach(e => e.remove()); const okIdx = item.pieces.map((x, i) => i).filter(i => item.okMask >> i & 1); decFenceDraw(c.svg, item, okIdx, { col: DEC.ok }); }
-    item.step = 3; await S(item.fixed && s0 === 0 ? 'gen.dec.reveal.dfLeft' : 'gen.dec.reveal.dfFence', { noGap: true }); await S(lenLn(DFM(item.fixed && s0 === 0 ? item.want : item.fence)), { append: true }); },
+  /* الكشف بالخطوة التي أُخفقت (المراجع A لدفعة ألعاب S3-U0/U1، 2): الاختيار ← القطع الصحيحة معلَّمةً والسور مغلقاً وجمعها؛ المجموع ← مجموع اختيار الطفل بالسنتيمتر ثم بالمتر، بلا القطع الصحيحة؛
+     ما بقي ← طوله في فراغ السور؛ والقطعة ← القطعة الصحيحة معلَّمةً */
+  async reveal(item, r) { const c = r && r.ctx, s0 = item.step, sv = c && c.svg && c.svg.isConnected ? c.svg : null, okIdx = item.pieces.map((x, i) => i).filter(i => item.okMask >> i & 1);
+    const mark = sel => sv && sv.querySelectorAll('[data-pc]').forEach(g => { const on = sel.includes(+g.dataset.pc); g.querySelector('rect').setAttribute('fill', on ? '#f2d38a' : '#fffdf6'); g.setAttribute('aria-pressed', String(on)); });
+    const eq = t => { const e = el('text', { x: 180, y: 124, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: DEC.ok, direction: 'ltr', 'data-dfok': 1 }, sv); e.textContent = t; };
+    if (sv) sv.querySelectorAll('[data-help], [data-left], [data-dfok]').forEach(e => e.remove());
+    item.step = 3;
+    if (!item.fixed && s0 === 1) { const sel = item.sel || [], T = sel.reduce((a, i) => a + item.pieces[i], 0); if (sv) { mark(sel); eq(`${sel.map(i => item.pieces[i]).join(' + ')} = ${T} ${U_('cm')} = ${decFmt(T / 100)} ${U_('m')}`); }
+      await S('gen.dec.reveal.dfSum', { noGap: true }); await S(lenLn(DFM(T)), { append: true }); return; }
+    if (item.fixed && s0 === 0) { if (sv) { const gx = 40 + (280 - item.fixed * 280 / item.fence) / 2, lt = el('text', { x: gx, y: 86, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: DEC.ok, direction: 'rtl', 'data-left': 1 }, sv); lt.textContent = labelText('lenLeft') + ' ' + lenTxt(DFM(item.want)); }
+      await S('gen.dec.reveal.dfLeft', { noGap: true }); await S(lenLn(DFM(item.want)), { append: true }); return; }
+    if (sv) { mark(okIdx); decFenceDraw(sv, item, okIdx, { col: DEC.ok }); eq(`${[...(item.fixed ? [item.fixed] : []), ...okIdx.map(i => item.pieces[i])].map(p => decFmt(p / 100)).join(' + ')} = ${decFmt(item.fence / 100)}`); }
+    if (item.fixed) { await S('gen.dec.reveal.dfPiece', { noGap: true }); await S(lenLn(DFV(item, okIdx[0])), { append: true }); return; }
+    await S('gen.dec.reveal.dfFence', { noGap: true }); await S(lenLn(DFM(item.fence)), { append: true }); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
 
@@ -139,15 +155,29 @@ ITEM.decFenceGame = {
    «صحّح ثم علّل» (fixWhy): مغامرات فوضى في م3 («ويصحّحها الطفل ويذكر السبب»): fix بندٌ يصحّح به خطأ فوضى، ثم why: [السبب الصحيح، مشتّتان] بمعرّفات جملها،
    وwq سؤال السبب، وwhyErr وسوم المشتّتين. والسلّم في كل خطوة: البند نفسه بدرجاته، ثم السبب بدرجاته (المستوى الثاني: ما اختاره الطفل معلَّم، والحلّ المشترك ببطاقتين)
    ===================================================================== */
+/* سطر «صحّح ثم علّل»: [ما قالته فوضى، الصحيح] نصّين من البند المصحَّح؛ claim وسم خطأ فوضى (من whyErr[0] إن غاب) */
+const FW_DEG = new Set(['quadMissing', 'reflexOf', 'isoAngle']);
+function fwCap(t, I, x, err0) { try { const bad = cands => cands.find(c => { const j = I.judge(x, c); return j && !j.ok && j.err === err0; });
+    if (t === 'decRuler') { const b = x.ch.find(v => x.errs[lenKey(v)] === err0) || x.ch[1]; return [lenTxt(b), lenTxt(x.ch[0])]; }
+    if (t === 'decConv') { const b = x.vals.find(v => x.errs[lenKey(v)] === err0) || x.vals[1]; return [`${lenTxt(x.v)} = ${lenTxt(b)}`, `${lenTxt(x.v)} = ${lenTxt(x.vals[0])}`]; }
+    if (t === 'decCmp') { const [hi, lo] = x.want === 'a' ? [x.a, x.b] : [x.b, x.a]; return [`${lenTxt(lo)} ${labelText('fwLonger')}`, `${lenTxt(hi)} ${labelText('fwLonger')}`]; }
+    if (t === 'quadMissing' && err0 === 'quad180') return [`${labelText('fwQuadSum')} 180`, `${labelText('fwQuadSum')} 360`];   /* فوضى قالت المجموع، لا الزاوية */
+    if (FW_DEG.has(t) && x.nums) { const b = t === 'reflexOf' ? x.deg : t === 'isoAngle' && err0 === 'isoAtApex' ? x.apex : bad(x.nums); return b == null ? null : [`${b} ${labelText('cpDeg')}`, `${x.want} ${labelText('cpDeg')}`]; }   /* ما تقوله فوضى (المنعكسة: «هي القراءة نفسها»)، لا من الخيارات المختارة عشوائياً */
+    if (I.cap) return I.cap(x, err0, bad); } catch (e) {} return null; }
+function fwStrip(cap) { const sv = newStage(96, { oasis: false, ground: 0 }), g = el('g', { 'pointer-events': 'none', 'data-fwcap': 1 }, sv); el('rect', { x: 20, y: 6, width: 320, height: 84, rx: 14, fill: '#fffdf6', stroke: css('--line'), 'stroke-width': 2 }, g);
+  [[labelText('fwChaos') + ' ' + cap[0], '#c8392d', 38], [labelText('fwRight') + ' ' + cap[1], ARC.ok, 72]].forEach(([s, col, y]) => { const t = el('text', { x: 180, y, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: col, direction: 'rtl' }, g); t.textContent = s;
+    let w = 0; try { w = t.getComputedTextLength(); } catch (e) {} if (w > 296) t.setAttribute('font-size', Math.max(12, 17 * 296 / w).toFixed(1)); });
+  return sv; }
 ITEM.fixWhy = {
   make(spec) { const t = itemType(spec.fix), I = ITEM[t], inner = I.make(spec.fix); inner.itype = t; inner.spec = spec.fix; return { ...spec, it: t, inner, step: 0, tag: inner.tag + '-why' }; },
   async ask(item, mode, tries) { const I = ITEM[item.it], t0 = item.step, TW = tries >= 3 && t0 === 1; item.__try = tries;
     if (item.step === 0) { const r = await I.ask(item.inner, mode, tries), j = I.judge(item.inner, r.ans); item.r0 = r; item.j0 = j; if (!j.ok) return { ans: 'fix|' + String(r.ans), ctx: r.ctx };
-      if (I.onOk) await I.onOk(item.inner, r, j); item.step = 1; tapAnswered(); await sleep(FAST ? 10 : 300); }
-    newStage(24, null).dataset.nodraw = 1;   /* السبب بطاقاتٌ طويلة ثلاث تحتاج المسرح كلّه (كـ«أقنعني بسببين»)، والتصحيح قيل قبلها */
+      tapAnswered(); if (I.onOk) await I.onOk(item.inner, r, j); item.step = 1; tapAnswered(); await sleep(FAST ? 10 : 300); }   /* الحارس قبل صواب البند الداخلي (B، 17) */
+    const cap = Array.isArray(item.cap) ? item.cap.map(k => labelText(k)) : fwCap(item.it, ITEM[item.it], item.inner, item.claim || (item.whyErr || [])[0]);   /* cap: تسميتان [ما قالته فوضى، الصحيح] لما لا يُحسب من البند (الأقطار والارتفاعات) */   /* خطأ فوضى ← التصحيح في سطرين أعلى المسرح، فيُختار السبب وهو يرى ما يعلّله (المراجع A لدفعة ألعاب S3-U0/U1، 12) */
+    if (cap) fwStrip(cap); else newStage(24, null).dataset.nodraw = 1;   /* بلا سطر: السبب بطاقاتٌ طويلة ثلاث تحتاج المسرح كلّه (كـ«أقنعني بسببين»)، والتصحيح قيل قبلها */
     const opts = item.why.map((id, i) => ({ id, k: 'w' + i, ok: i === 0 })).filter((o, i) => !(TW && i === 2)), wq = TW ? 'gen.why.together' : item.wq || 'gen.why.q';   /* الحلّ المشترك: بطاقتان، والاختيار للطفل */
     await S(wq); const cp = cardPick(opts, { intro: wq }); fitDense();
-    if (t0 === 1 && tries === 2 && item._no) for (const b of cp.btns) if (item._no.includes(b.dataset.k)) b.classList.add('no', 'tried');   /* المستوى الثاني: ما جُرِّب معلَّمٌ حتى يجيب */
+    const last = item._no && item._no[item._no.length - 1]; if (t0 === 1 && tries === 2 && last) for (const b of cp.btns) if (b.dataset.k === last) b.classList.add('no', 'tried');   /* المستوى الثاني: ما اختاره للتوّ وحده معلَّم، فلا يبقى الصحيح وحده سليماً (10) */
     const c = await cp.p; cp.done(); return { ans: c.ok ? 'ok' : 'why|' + c.k, ctx: { cp, c } }; },
   judge(item, a) { const [w, v] = String(a).split('|'); if (w === 'ok') return { ok: true }; if (w === 'fix') return item.j0;
     (item._no = item._no || []).push(v); return { ok: false, err: (item.whyErr || [])[+v.slice(1) - 1] || 'reasonWrong' }; },

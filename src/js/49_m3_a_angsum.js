@@ -133,12 +133,16 @@ const polyAng = pts => pts.map((V, i) => { const P = pts[(i + pts.length - 1) % 
 function quadFromAngles(degs) { const r = Math.PI / 180; for (const s2 of [1, .8, 1.2, .6, 1.5, .45]) { let h = 0; const A = [0, 0], B = [1, 0]; h += 180 - degs[1]; const C = [B[0] + s2 * Math.cos(h * r), B[1] + s2 * Math.sin(h * r)]; h += 180 - degs[2]; const u = [Math.cos(h * r), Math.sin(h * r)]; const h3 = h + 180 - degs[3], v = [Math.cos(h3 * r), Math.sin(h3 * r)];
     /* C + s3·u + s4·v = A */ const det = u[0] * v[1] - u[1] * v[0]; if (Math.abs(det) < 1e-6) continue; const rx = A[0] - C[0], ry = A[1] - C[1], s3 = (rx * v[1] - ry * v[0]) / det, s4 = (u[0] * ry - u[1] * rx) / det; if (s3 > .25 && s4 > .25) return [A, B, C, [C[0] + s3 * u[0], C[1] + s3 * u[1]]]; }
   return null; }
+/* اتجاهٌ من الرأس إلى نقطةٍ خارج الشكل وداخل إطار المسرح، أقرب ما يكون إلى المفضَّل (الخارج على المنصّف) */
+function polyOutDir(S2, V, pref, parent) { const sv = parent.ownerSVGElement || parent, vb = sv.viewBox && sv.viewBox.baseVal, H = vb && vb.height ? vb.height : 262, inF = P => P[0] > 34 && P[0] < 326 && P[1] > 26 && P[1] < H - 24;
+  const inside = P => { let c = false; for (let i = 0, j = S2.length - 1; i < S2.length; j = i++) { const a = S2[i], b = S2[j]; if ((a[1] > P[1]) !== (b[1] > P[1]) && P[0] < (b[0] - a[0]) * (P[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (const dd of [0, 25, -25, 50, -50, 75, -75, 100, -100]) { const a = pref + dd, P = angP(V, a, 24); if (inF(P) && !inside(P) && !inside(angP(V, a, 12))) return a; } return null; }
 function polyDraw(parent, pts, box, o = {}) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), [x0, y0, w, h] = box, k = Math.min(w / (Math.max(...xs) - Math.min(...xs)), h / (Math.max(...ys) - Math.min(...ys)));
   const ox = x0 + (w - (Math.max(...xs) - Math.min(...xs)) * k) / 2 - Math.min(...xs) * k, oy = y0 + (h - (Math.max(...ys) - Math.min(...ys)) * k) / 2 + Math.max(...ys) * k, S2 = pts.map(p => [ox + p[0] * k, oy - p[1] * k]);
   const g = el('g', {}, parent); el('polygon', { points: polyStr(S2), fill: o.fill || '#fdf7e8', stroke: GEO.ink, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g); const ang = polyAng(pts), cs = [];
   if (o.arcs) S2.forEach((V, i) => { const N = S2[(i + 1) % S2.length], d1 = dirOf(V, N), sw = ang[i], r = sw > 180 ? 16 : 22, big = sw > 180 ? 1 : 0, col = o.arcCol ? o.arcCol(i, sw) : POLY_COL[i % POLY_COL.length], cg = el('g', { 'pointer-events': 'none' }, g);
     el('path', { d: `M${angP(V, d1, r)} A${r} ${r} 0 ${big} 0 ${angP(V, d1 + sw, r)}`, fill: 'none', stroke: col, 'stroke-width': sw > 180 ? 4 : 3 }, cg);
-    const show = o.show ? o.show[i] : Math.round(sw / 5) * 5; if (o.labels) { const m = angP(V, d1 + sw / 2, r + (sw > 180 ? 16 : 18)), lg = alabG(cg, V, d1 + sw / 2); if (show == null) { const t = el('text', { x: m[0], y: m[1] + 7, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: col }, lg); t.textContent = '؟'; } else if (show !== false) degText(lg, m[0], m[1] + 6, show, { size: 19, color: col }); }
+    const show = o.show ? o.show[i] : Math.round(sw / 5) * 5; if (o.labels) { const out = sw < 45, oa = out ? polyOutDir(S2, V, d1 + sw / 2 + 180, parent) : null, m = out && oa != null ? angP(V, oa, 24) : angP(V, d1 + sw / 2, r + (sw > 180 ? 16 : 18)), lg = alabG(cg, V, out && oa != null ? oa : d1 + sw / 2);   /* الحادّة الضيّقة: التسمية خارج ضلعيها عند الرأس وداخل الإطار، فلا يقطعها ضلع (المراجع B لدفعة ألعاب S3-U0/U1، 11) */ if (show == null) { const t = el('text', { x: m[0], y: m[1] + 7, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: col }, lg); t.textContent = '؟'; } else if (show !== false) degText(lg, m[0], m[1] + 6, show, { size: 19, color: col }); }
     cs.push({ g: cg, V, d1, sw }); });
   return { g, P: S2, ang, cs }; }
 const isConvex = pts => polyAng(pts).every(a => a < 180);
@@ -189,7 +193,7 @@ ITEM.quadMissing = { ...numItem,
     if (tries >= 3) { const m = helpG(svg), t = el('text', { x: 180, y: 218, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: THINK_INK, direction: 'ltr' }, m); t.textContent = `360 − ${item.degs.join(' − ')} = ؟`; await S('gen.as.together.quad'); }
     else await S(item.q || 'gen.as.q.missing');
     const np = numberPick(shuffle(item.nums), item.want, { west: true, word: degw }); return { ans: await np.p, ctx: { svg, np, D } }; },
-  judge(item, k) { if (k === item.want) return { ok: true }; const s = item.degs.reduce((a, b) => a + b, 0); return { ok: false, err: k === 180 - s ? 'quad180' : k === s ? 'sumAdded' : 'quadForgot' }; },   /* quad180: طرحٌ من 180 بدل 360 */
+  judge(item, k) { if (k === item.want) return { ok: true }; const s = item.degs.reduce((a, b) => a + b, 0); return { ok: false, err: k === 180 - s ? 'quad180' : k === s ? 'quadAdded' : 'quadForgot' }; },   /* quad180: طرحٌ من 180 بدل 360؛ quadAdded: سؤالاه بالرباعي (المراجع A لدفعة ألعاب S3-U0/U1، 4) */
   async hint2(item, r) { if (r && r.ctx && r.ctx.svg) ciRule(helpG(r.ctx.svg), 180, [216, 30], `${item.degs.join(' + ')} + ؟ = 360`, THINK_INK, 16); await S('gen.as.hint.quad'); }   /* حيث لا تغطّي زاويةً مكتوبة */, async together() {},
   async reveal(item, r) { if (r && r.ctx && r.ctx.D) { const c = r.ctx.D.cs[3]; c.g.remove(); const cg = el('g', { 'pointer-events': 'none' }, r.ctx.D.g), r0 = c.sw > 180 ? 16 : 22;   /* الجواب مرسوماً مكان «؟» (المراجع B لبوابة S3-U0/U1، 12) */
       el('path', { d: `M${angP(c.V, c.d1, r0)} A${r0} ${r0} 0 ${c.sw > 180 ? 1 : 0} 0 ${angP(c.V, c.d1 + c.sw, r0)}`, fill: 'none', stroke: ARC.ok, 'stroke-width': 3.4 }, cg); const m = angP(c.V, c.d1 + c.sw / 2, r0 + 18); degText(alabG(cg, c.V, c.d1 + c.sw / 2), m[0], m[1] + 6, item.want, { size: 17, color: ARC.ok }); angDeclutter(r.ctx.svg); }
@@ -202,7 +206,7 @@ WRAP_ART.quadSum = svg => { const D = polyDraw(svg, quadFromAngles([85, 95, 110,
    د3: تعميق (لا مثلث مقعّر، ومنعكسة واحدة على الأكثر في الرباعي)، والتبليط بالمضلّعات المنتظمة (C339)
    ===================================================================== */
 /* ================= ⑤ ممكن أم مستحيل؟ (C301، C302، C161): cl عبارة من CLAIMS، ورسمها رمزٌ لا يكشف الجواب ================= */
-const CLAIMS = { tri2obt: ['tri', 0], tri2right: ['tri', 0], triConcave: ['tri', 0], quad2rfx: ['quad', 0], quad4obt: ['quad', 0], quad3r100: ['quad', 0], tri1obt: ['tri', 1], triRight: ['tri', 1], quad1rfx: ['quad', 1], quad3obt: ['quad', 1], quad4right: ['quad', 1] };
+const CLAIMS = { tri2obt: ['tri', 0], tri2right: ['tri', 0], triConcave: ['tri', 0], quad2rfx: ['quad', 0], quad4obt: ['quad', 0], quad3r100: ['quad', 0], tri1obt: ['tri', 1], triRight: ['tri', 1], quad1rfx: ['quad', 1], quad3obt: ['quad', 1], quad4right: ['quad', 1], triRightObt: ['tri', 0] };
 /* why: «قاضي الزوايا» (D288 (2)) يعلّل بعد الحكم: سببه الصحيح gen.as.why.<cl>، ومشتّتان بالحكم نفسه وسببٍ خطأ gen.as.whyx.<cl>.1 و.2 (المرجع: «ويعلّل الطفل») */
 const claimWhy = cl => ['gen.as.why.' + cl, 'gen.as.whyx.' + cl + '.1', 'gen.as.whyx.' + cl + '.2'];
 ITEM.claimJudge = {
@@ -228,13 +232,13 @@ ITEM.claimJudge = {
   async why(item, svg, tries, t0) { const TW = tries >= 3 && t0 === 1, q = TW ? 'gen.as.together.claimWhy' : 'gen.as.q.claimWhy';
     if (TW) { const m = helpG(svg), h = el('text', { x: 180, y: 94, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: THINK_INK, direction: 'rtl' }, m); h.textContent = labelText('asM.' + item.cl); }
     await S(q); const cp = cardPick(item.whyIds.map((id, i) => ({ id, k: 'w' + i, ok: i === 0 })).filter((o, i) => !(TW && i === 2)), { intro: q }); fitDense();
-    if (t0 === 1 && tries === 2 && item._no) for (const b of cp.btns) if (item._no.includes(b.dataset.k)) b.classList.add('no', 'tried');
+    const last = item._no && item._no[item._no.length - 1]; if (t0 === 1 && tries === 2 && last) for (const b of cp.btns) if (b.dataset.k === last) b.classList.add('no', 'tried');   /* ما اختاره للتوّ وحده (المراجع A لدفعة ألعاب S3-U0/U1، 10) */
     const c = await cp.p; cp.done(); return { ans: c.ok ? 'ok' : 'w|' + c.k, ctx: { svg, cp, c } }; },
   judge(item, k) { if (!item.why) return k === item.want ? { ok: true } : { ok: false, err: item.want === 'no' ? 'claimYes' : 'claimNo' };
     const [w, v] = String(k).split('|'); if (w === 'ok') return { ok: true }; if (w === 'j') return { ok: false, err: item.want === 'no' ? 'claimYes' : 'claimNo' }; (item._no = item._no || []).push(v); return { ok: false, err: 'claimWhy' }; },
   onOk(item, r) { SFX.good(); if (r && r.ctx && r.ctx.cp) { const b = r.ctx.cp.btns.find(x => x.dataset.k === r.ctx.c.k); if (b) b.classList.add('ok'); } },
   onWrong(item, r) { SFX.soft(); if (r && r.ctx && r.ctx.cp) { const b = r.ctx.cp.btns.find(x => x.dataset.k === r.ctx.c.k); if (b) b.classList.add('no'); } },
-  async hint2(item, r) { if (item.why && item.step === 1) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 92, labelText(item.pic === 'tri' ? 'asSum180' : 'asSum360'), { fs: 14 }); await S('gen.as.hint.claimWhy'); return; }
+  async hint2(item, r) { if (item.why && item.step === 1) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 97, labelText(item.pic === 'tri' ? 'asSum180' : 'asSum360'), { fs: 13 }); await S('gen.as.hint.claimWhy'); return; }   /* أبعد عن الحكم المكتوب (B، 15) */
     if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 212, labelText(item.pic === 'tri' ? 'asSum180' : 'asSum360')); await S('gen.as.hint.claim'); }, async together() {},
   async reveal(item, r) { if (item.why) { item.step = 2; if (r && r.ctx && r.ctx.cp) { const b = r.ctx.cp.btns.find(x => x.dataset.k === 'w0'); if (b) b.classList.add('ok'); } } await S('gen.as.why.' + item.cl); },
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },

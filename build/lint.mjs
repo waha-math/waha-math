@@ -1136,8 +1136,12 @@ export function lint(content, js) {
   // 4ج) في بند التعليل لا يكون الصحيح أطول الأسباب بفرق ظاهر (الفحص المستقل الثالث، ن3): طوله بلا تشكيل ≤ 1.2 × أطول المشتّتين؛
   //     وكذلك بطاقتا «أيّ أمر نفّذ الروبوت؟» و«أيّ وصف يناسب الطريق؟» (S1-U3): نصّهما ظاهر كأسباب التعليل، فلا يدلّ الطول على الصحيحة
   const bare = t => String(t || '').replace(/\{([^|{}]*)\|[^{}]*\}/g, '$1').replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s+/g, ' ').trim().length;
+  /* بطاقات السبب بأنواعها: reason وبطاقتا S1-U3 بـopts، و«صحّح ثم علّل» (fixWhy: why [الصحيح، مشتّتان])، و«قاضي الزوايا» بسببه (claimJudge بـwhy) — المراجع A لدفعة ألعاب S3-U0/U1، 3 */
+  const whyOf = v => !v || typeof v !== 'object' ? null : ['reason', 'robotWatch', 'routePick'].includes(v.t) && Array.isArray(v.opts) ? v.opts
+    : v.t === 'fixWhy' && Array.isArray(v.why) ? v.why.map((id, i) => ({ id, ok: i === 0 })) : v.t === 'claimJudge' && v.why && v.cl ? ['gen.as.why.' + v.cl, 'gen.as.whyx.' + v.cl + '.1', 'gen.as.whyx.' + v.cl + '.2'].map((id, i) => ({ id, ok: i === 0 })) : null;
   const walkWhy = (v, where, L) => { if (Array.isArray(v)) return v.forEach(x => walkWhy(x, where, L)); if (!v || typeof v !== 'object') return;
-    if (['reason', 'robotWatch', 'routePick'].includes(v.t) && Array.isArray(v.opts)) { const txt = id => (L.lines && L.lines[id]) || (content.gen.lines || {})[id] || ''; const ok = v.opts.filter(o => o.ok).map(o => bare(txt(o.id))), bad = v.opts.filter(o => !o.ok).map(o => bare(txt(o.id)));
+    const OP = whyOf(v); if (OP && v.t !== 'reason' && !['robotWatch', 'routePick'].includes(v.t)) v = { ...v, opts: OP, q: v.q || (v.fix && v.fix.q) || v.cl };
+    if (OP && Array.isArray(v.opts)) { const txt = id => (L.lines && L.lines[id]) || (content.gen.lines || {})[id] || ''; const ok = v.opts.filter(o => o.ok).map(o => bare(txt(o.id))), bad = v.opts.filter(o => !o.ok).map(o => bare(txt(o.id)));
       if (ok.length && bad.length && Math.max(...ok) > 1.2 * Math.max(...bad)) errors.push(`${where}: في بند ${v.t === 'reason' ? 'التعليل' : 'البطاقتين'} «${v.q}» الصحيح ${Math.max(...ok)} حرفاً وأطول المشتّتين ${Math.max(...bad)}: الطول قرينة`);
       /* والكلمة المطلقة («دائماً»، «أبداً»، «في كل مرة») في مشتّتٍ وحده قرينةٌ يُستبعد بها (المراجع A لبوابة S3-U6/U7، 16): خطأٌ في المراحل كلها */
       { const ABS = /^m4\./.test(where) ? /دائما|أبدا|في كل مرة|كل مرة|مهما|كيفما|أيا كان|(^|\s)و?(ب|ل)?(كل|أي) (نقطة|مستقيم|زاوية|درجة|قطعة|وتر)(?=$|[\s،.:؛])|في كل (شيء|خريطة|رسم|مثال|مسقط|علبة|صندوق|شكل|باب)|(^|\s)كل (شيء|باب|خريطة)|(^|\s)فقط(?=$|[\s،.:؛])|(^|\s)لا\s+\S+\s+إلا/ : /^m[23]\./.test(where) ? /دائما|أبدا|في كل مرة|كل مرة|مهما|كيفما|في كل (شيء|خريطة|رسم|مثال|مسقط|علبة|صندوق|شكل|باب)|(^|\s)كل (شيء|باب|خريطة)|(^|\s)فقط(?=$|[\s،.:؛])|(^|\s)لا\s+\S+\s+إلا/ : /دائما|أبدا|في كل مرة|كل مرة|مهما|في كل شيء|(^|\s)لا\s+\S+\s+إلا/, raw = id =>   /* و«مهما» و«في كل شيء» و«لا… إلا» (المراجع A لبوابة S3-U8/U9، 17) */ String(txt(id)).replace(/[\u064B-\u0652\u0670]/g, ''), okA = v.opts.filter(o => o.ok).some(o => ABS.test(raw(o.id))), badA = v.opts.filter(o => !o.ok && ABS.test(raw(o.id))).map(o => o.id);
@@ -1151,7 +1155,8 @@ export function lint(content, js) {
   { const plain = t => String(t || '').replace(/\{([^|{}]*)\|[^{}]*\}/g, '$1').replace(/[\u064B-\u0652\u0670]/g, '').trim();
     const ABS = /دائما|أبدا|تماما|(^|[\s،:؛])فقط(?=$|[\s،.:؛])|مهما|كيفما|(^|\s)يجب/, POL = t => (/^(نعم|لا)\s*[:،]/.exec(t) || [])[1] || null, WHY = t => /(^|[\s،:؛])لأن/.test(t);
     const walkP = (v, where, L) => { if (Array.isArray(v)) return v.forEach(x => walkP(x, where, L)); if (!v || typeof v !== 'object') return;
-      if (v.t === 'reason' && Array.isArray(v.opts)) { const txt = id => plain((L.lines && L.lines[id]) || (content.gen.lines || {})[id] || ''), T = v.opts.map(o => ({ ok: !!o.ok, t: txt(o.id) })), ok = T.filter(o => o.ok), bad = T.filter(o => !o.ok);
+      const OP = v.t === 'reason' ? v.opts : v.t === 'fixWhy' || v.t === 'claimJudge' ? whyOf(v) : null;
+      if (OP && Array.isArray(OP)) { const txt = id => plain((L.lines && L.lines[id]) || (content.gen.lines || {})[id] || ''), T = OP.map(o => ({ ok: !!o.ok, t: txt(o.id) })), ok = T.filter(o => o.ok), bad = T.filter(o => !o.ok); v = { ...v, q: v.q || (v.fix && v.fix.q) || v.cl };
         const P = T.map(o => POL(o.t)); if (P.every(Boolean) && ok.length === 1 && !bad.some(o => POL(o.t) === POL(ok[0].t))) errors.push(`${where}: في بند التعليل «${v.q}» الصحيح وحده «${POL(ok[0].t)}»: يُعرف بقطبه (4ج5 أ)`);
         const W = T.filter(o => WHY(o.t)).length; if (W && W < T.length) errors.push(`${where}: في بند التعليل «${v.q}» «لأنّ» في ${W} من ${T.length} بطاقات: في الثلاث أو في لا شيء (4ج5 ب)`);
         if (bad.some(o => ABS.test(o.t)) && !ok.some(o => ABS.test(o.t))) errors.push(`${where}: في بند التعليل «${v.q}» لفظ مطلق في المشتّتات وحدها (${bad.filter(o => ABS.test(o.t)).map(o => ABS.exec(o.t)[0]).join('، ')}) (4ج5 ج)`); }
@@ -1159,7 +1164,8 @@ export function lint(content, js) {
     for (const L of Object.values(lessons)) if (M3WHY.test(L.id)) walkP(L, L.id, L); }
   // 4ج6) في كل وحدة من م2: الصحيح أطول البطاقات وحده (أو أقصرها وحده) في ثلث بنود التعليل على الأكثر (D266 (6)؛ المراجع A لبوابة U8/U9، 17)
   { const U = {}; const walkU = (v, L) => { if (Array.isArray(v)) return v.forEach(x => walkU(x, L)); if (!v || typeof v !== 'object') return;
-      if (v.t === 'reason' && Array.isArray(v.opts) && v.opts.length > 2) { const txt = id => (L.lines && L.lines[id]) || (content.gen.lines || {})[id] || '', ok = v.opts.filter(o => o.ok).map(o => bare(txt(o.id))), bad = v.opts.filter(o => !o.ok).map(o => bare(txt(o.id)));
+      const OP = v.t === 'reason' ? v.opts : v.t === 'fixWhy' || v.t === 'claimJudge' ? whyOf(v) : null;
+      if (OP && Array.isArray(OP) && OP.length > 2) { const txt = id => (L.lines && L.lines[id]) || (content.gen.lines || {})[id] || '', ok = OP.filter(o => o.ok).map(o => bare(txt(o.id))), bad = OP.filter(o => !o.ok).map(o => bare(txt(o.id)));
         if (ok.length === 1 && bad.length) { const u = L.id.split('.').slice(0, 2).join('.'), r = U[u] = U[u] || { n: 0, long: 0, short: 0 }; r.n++; if (ok[0] > Math.max(...bad)) r.long++; if (ok[0] < Math.min(...bad)) r.short++; } }
       for (const [k, x] of Object.entries(v)) if (!['lines', 'labels'].includes(k)) walkU(x, L); };
     for (const L of Object.values(lessons)) if (M3WHY.test(L.id)) walkU(L, L);

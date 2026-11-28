@@ -5,10 +5,13 @@
 const SCENES = {};
 /* ---------- عامّة ---------- */
 /* بنود داخل الاكتشاف أو اللعبة: {items:[...], mode:'explore'|'practice', intro} */
-SCENES.items = async c => { introOnStage(c.intro); for (const it of c.items) await runItem(it, c.mode || 'explore', { scene: c.stage || 'explore' }); if (c.after) await S(c.after); };
+SCENES.items = async c => { const run = async () => { introOnStage(c.intro); for (const it of c.items) await runItem(it, c.mode || 'explore', { scene: c.stage || 'explore' }); if (c.after) await S(c.after); };
+  const hold = c.stage === 'game' && (c.items || []).some(it => { try { return MOTION_UI[itemType(it)]; } catch (e) { return false; } });   /* بنود مشهد اللعبة ذات الخطوات (المحكمة): حال اللعبة الحركية كلّه، فلا يقفز الرسم بين خطواتها، ولا يدخل الكثيفَ في منتصفها، ويزول حالها إن خرج الطفل (المراجع B لدفعة ألعاب S3-U0/U1، 8؛ HOLDG 393×851) */
+  return hold ? motionWrap(c, run) : run(); };
 /* لعبةٌ حركية (D288 (2)): جولاتها بنودٌ حركية بنمط التمرين، فلكلٍّ سلّم D240 والسجلّ بـ firstTry والفانوس و«أعد الجملة» وأخطاء السائقين، ومشهدها «game» (المراجعان A وB لدفعة ألعاب U9) */
-SCENES.motion = async c => { const un = bubbleHold3(), uh = motionHold(c); let off = false; const undo = () => { if (off) return; off = true; MOTION_ON = false; if (MOTION_UNDO === undo) MOTION_UNDO = null; un(); uh(); };
-  MOTION_UNDO = undo; MOTION_ON = true; try { introOnStage(c.intro); for (const it of c.items) await runItem(it, 'practice', { scene: 'game' }); if (c.after) await S(c.after); } finally { undo(); } };
+async function motionWrap(c, body) { const un = bubbleHold3(), uh = motionHold(c); let off = false; const undo = () => { if (off) return; off = true; MOTION_ON = false; if (MOTION_UNDO === undo) MOTION_UNDO = null; un(); uh(); };
+  MOTION_UNDO = undo; MOTION_ON = true; try { await body(); } finally { undo(); } }
+SCENES.motion = c => motionWrap(c, async () => { introOnStage(c.intro); for (const it of c.items) await runItem(it, 'practice', { scene: 'game' }); if (c.after) await S(c.after); });
 /* الشاشة «القصيرة» للعبة: القصيرة والضيّقة، وما دون 800 بكسل ارتفاعاً (Pixel 5 بـ 727 كان يدخل الكثيفَ في منتصف الجولة فيتغيّر مقياس الرسم 9–14٪، المراجع B لدفعة U6/U5، 4) */
 const motionShort = () => matchMedia('(max-height: 700px), (max-width: 380px)').matches || innerHeight < 800;
 /* وما تحت الرسم محجوزٌ بأعلى ما يظهر فيه في خطوات اللعبة (MOTION_UI، ويزيد إن ظهر أعلى منه)، فلا يقفز الرسم ولا يتغيّر مقياسه بين خطوات الجولة حين تتبدّل
@@ -19,7 +22,7 @@ const MOTION_UI = { c5Hunt: ['done'], c5Detect: ['done', 'nums', 'pick'], c5Line
   arCompGame: ['dq', 'ndeg', 'pick'], arVertGame: ['dq', 'ndeg'], arTrGame: ['dq', 'ndeg', 'pick'],
   cgPieceGame: ['dq', 'pick'], cgAngGame: ['pick'], enZoomGame: ['pick', 'dq'], qdDetGame: ['pick'], pyGridGame: ['dq', 'nums'], pyRightGame: ['nums'], pyPumpGame: ['nums', 'dq'],
   c8BisMake: ['pick', 'ndeg'], c8PbMake: ['pick', 'nums'], c8HypHunt: ['pick'], c9Trs: ['done'], c9Whl: ['dq'], c9DrA: ['dq', 'ndeg'],
-  decRulGame: ['dq4', 'pick'], decFenceGame: ['done', 'pick'], asMissGame: ['ndeg'] };   /* ndeg: أعدادٌ بكلمة الدرجات؛ dq4: أزرار المؤشّر الأربعة و«تمّ» (م3) */
+  decRulGame: ['dq4', 'pick'], decFenceGame: ['done', 'pick'], asMissGame: ['ndeg'], asCourt: ['pick', 'ndeg'] };   /* ndeg: أعدادٌ بكلمة الدرجات؛ dq4: أزرار المؤشّر الأربعة و«تمّ» (م3) */
 function motionHold(c) { const st = $('#stage'), LS = $('#lesson'); if (!st || typeof MutationObserver === 'undefined') return () => {};
   const short = motionShort(), oldAC = LS ? LS.style.alignContent : ''; if (!short && LS) LS.style.alignContent = 'start';   /* الشاشة الطويلة: الدرس كلّه في الوسط فيتحرّك مع كل زرّ؛ يبدأ من أعلاها، والحجز تحته كالقصيرة (خيارات «قائمة/حادّة» أعلى من زرّي التحريك فضغطت الرسم 16 بكسلاً على 393×851) */
   const dense = () => { if (short && LS && !LS.classList.contains('dense')) { LS.classList.add('dense'); if (typeof bubbleMore === 'function') bubbleMore(); } }; dense();   /* الشاشة القصيرة: اللعبة كلها بالتخطيط الكثيف (كان يُضاف حين تضغط الأعدادُ الرسمَ وحده فتتغيّر أحجامها بين الخطوات)، والحجز يُقاس به */
@@ -40,7 +43,7 @@ function motionHold(c) { const st = $('#stage'), LS = $('#lesson'); if (!st || t
   const fix = () => { if (!on) return; dense(); if (bar) { const bh = bar.getBoundingClientRect().height; if (bh > BH + .5) { BH = bh; bar.style.minHeight = BH + 'px'; } } const sv = st.querySelector(':scope > svg'); let sp = st.querySelector(':scope > .mhold'); if (!sv || sv === sv0) return;
     if (!sp) { sp = document.createElement('div'); sp.className = 'mhold'; sp.setAttribute('aria-hidden', 'true'); sp.style.flex = 'none'; sp.style.height = '0px'; st.appendChild(sp); }
     else if (sp.nextElementSibling) st.appendChild(sp);   /* آخر المسرح دائماً */
-    const below = st.getBoundingClientRect().bottom - sv.getBoundingClientRect().bottom - sp.getBoundingClientRect().height;
+    sp.style.height = '0px'; const below = st.getBoundingClientRect().bottom - sv.getBoundingClientRect().bottom;   /* ما تحت الرسم بلا الحجز: والحجز القديم قائمٌ مع الأزرار الجديدة كان يضغط الرسم فيُحسب ما ضاع منه «تحته» (المحكمة: نقص 29 بكسلاً عند ظهور الأعداد في كل جولة، HOLDG 393×851) */
     if (below > H + .5) H = below; sp.style.height = Math.max(0, H - below) + 'px';
     const b2 = sv.getBoundingClientRect().bottom; if (SB == null || b2 < SB - .5) SB = b2; else if (b2 > SB + .5) sp.style.height = (parseFloat(sp.style.height) + b2 - SB) + 'px'; };   /* وأسفل الرسم لا يعلو بين الجولتين حين تُرفع الخيارات (فجوات الصفّ): يبقى عند أدنى ما بلغه (المراجع B لدفعة U4/U3، 13) */   /* وأسفل الرسم لا يعلو بين الجولتين حين تُرفع الخيارات (فجوات الصفّ): يبقى عند أدنى ما بلغه (المراجع B لدفعة U4/U3، 13) */
   let SB = null; const mo = new MutationObserver(fix); mo.observe(st, { childList: true }); const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => requestAnimationFrame(fix)) : null;   /* في الإطار التالي: تغييرُ الحجز داخل الاستدعاء نفسه كان يُطلق «ResizeObserver loop» حين يطول المسرح بمحتواه (Pixel 5) */ if (ro) ro.observe(st); fix(); const onR = () => { SB = null; fix(); }; window.addEventListener('resize', onR);   /* والمسرح يطول حين يتغيّر ما حوله بلا تغيّر أبنائه (شريط المساعدة بين الجولتين) */

@@ -365,7 +365,7 @@ d4={"id":"m4.u6.d4","title":"القِطَاعُ وَطُولُ القَوْسِ"
   {"s":"explore","scene":"projTable","cols":["ciTbItem","ciTbRes"],"rows":[["ciTbPath","7.85"],["ciTbSector","19.63"]],"rowLab":True,"lastCol":True,"lines":["tb.01","tb.02"]},
   {"s":"practice"},{"s":"chaos"},{"s":"mastery"},{"s":"wrap"}],
  "practice":{"intro":"pr.intro",
-  "normal":[tw(sector('arc',90,'cm',r=5),sector('arc',180,'cm',C=20)), tw(sector('area',45,'cm',A=80),R(sector('area',120,'cm',A=150),200)), tw(sector('arc',60,'cm',C=42),R(sector('arc',270,'cm',C=40),45))],
+  "normal":[tw(sector('arc',90,'cm',r=4),sector('arc',180,'cm',C=20)), tw(sector('area',45,'cm',A=80),R(sector('area',120,'cm',A=150),200)), tw(sector('arc',60,'cm',C=42),R(sector('arc',270,'cm',C=40),45))],
   "challenge":[tw(reason("pr.r1",cip(k='arc',ang=90),["pr.r1a","pr.r1b","pr.r1c"]),sector('area',90,'cm',r=10)), tw(sector('arc',45,'cm',r=4),sector('area',180,'m',r=3))]},
  "chaos":{"kind":"scene","scene":"chaosItem","item":sector('arc',90,'cm',C=48),"find":"ch.find","after":"ch.after","right":"ch.right","wrong":"ch.wrong"},
  "mastery":{"concepts":{"C418":[R(sector('arc',120,'m',C=30),210), sector('area',90,'m',A=64), reason("ms.1",cip(k='arc',ang=150),["ms.1a","ms.1b","ms.1c"])]},

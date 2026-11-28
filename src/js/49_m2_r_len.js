@@ -9,15 +9,15 @@ const LENC = { tape: '#e8c24a', tapeEd: '#a67c1e', bar: '#3d7cc0', bar2: '#e07b3
 const LEN_U = ['mm', 'cm', 'm', 'km'], LEN_MM = { mm: 1, cm: 10, m: 1000, km: 1000000 }, LEN_LB = { mm: 'rulMm', cm: 'rulCm', m: 'lenM', km: 'lenKm' };
 /* القيمة بالمليمتر، ونصّها، وجملتها */
 /* وفي S3-U0 الطول العشري: [7.4، 'dcm'] «7.4 سم» و[2.35، 'dm'] «2.35 م»، و[74، 'cmm'] مركّباً «7 سم 4 ملم» (بالمليمتر) */
-const lenMM = v => v[1] === 'mc' ? v[0] * 10 : v[1] === 'pair' ? (v[0][0] * 100 + v[0][1]) * 10 : v[1] === 'dcm' ? Math.round(v[0] * 100) / 10 : v[1] === 'dm' ? Math.round(v[0] * 1000) : v[1] === 'cmm' ? v[0] : v[0] * LEN_MM[v[1]];
+const lenMM = v => v[1] === 'cmp' ? v[0][0] * 10 + v[0][1] : v[1] === 'mc' ? v[0] * 10 : v[1] === 'pair' ? (v[0][0] * 100 + v[0][1]) * 10 : v[1] === 'dcm' ? Math.round(v[0] * 100) / 10 : v[1] === 'dm' ? Math.round(v[0] * 1000) : v[1] === 'cmm' ? v[0] : v[0] * LEN_MM[v[1]];
 /* العدد العشري مكتوباً: بالنقطة مع أرقام المسطرة (D279: النصّ هنا بالنقطة، ومراقب المسرح يجعلها «٫» مع الأرقام المشرقية) */
 const decFmt = (n, min = 0) => { let t = String(n); if (min && !t.includes('.')) t += '.' + '0'.repeat(min); return t; };
 const decId = n => String(n).replace('.', '_');
 const mcTxt = (m, c) => (m ? `${m} ${labelText('lenM')}` : '') + (m && c ? ' ' : '') + (c || !m ? `${c} ${labelText('rulCm')}` : '');
 const cmmTxt = mm => { const c = Math.floor(mm / 10), r = mm % 10; return (c ? `${c} ${labelText('rulCm')}` : '') + (c && r ? ' ' : '') + (r || !c ? `${r} ${labelText('rulMm')}` : ''); };
-const lenTxt = v => v[1] === 'mc' ? mcTxt(Math.floor(v[0] / 100), v[0] % 100) : v[1] === 'pair' ? mcTxt(v[0][0], v[0][1]) : v[1] === 'dcm' ? `${decFmt(v[0], 1)} ${labelText('rulCm')}` : v[1] === 'dm' ? `${decFmt(v[0])} ${labelText('lenM')}` : v[1] === 'cmm' ? cmmTxt(v[0]) : `${v[0]} ${labelText(LEN_LB[v[1]])}`;
-const lenLn = v => v[1] === 'mc' ? `gen.len.mc.${Math.floor(v[0] / 100)}.${v[0] % 100}` : v[1] === 'pair' ? `gen.len.mc.${v[0][0]}.${v[0][1]}` : v[1] === 'cmm' ? `gen.len.cmm.${Math.floor(v[0] / 10)}.${v[0] % 10}` : v[1] === 'dcm' || v[1] === 'dm' ? `gen.len.${v[1]}.${decId(v[0])}` : `gen.len.${v[1]}.${v[0]}`;
-const lenKey = v => v[1] === 'pair' ? v[0].join('_') : String(v[0]) + v[1];
+const lenTxt = v => v[1] === 'cmp' ? `${v[0][0]} ${labelText('rulCm')} ${v[0][1]} ${labelText('rulMm')}` : v[1] === 'mc' ? mcTxt(Math.floor(v[0] / 100), v[0] % 100) : v[1] === 'pair' ? mcTxt(v[0][0], v[0][1]) : v[1] === 'dcm' ? `${decFmt(v[0], 1)} ${labelText('rulCm')}` : v[1] === 'dm' ? `${decFmt(v[0])} ${labelText('lenM')}` : v[1] === 'cmm' ? cmmTxt(v[0]) : `${v[0]} ${labelText(LEN_LB[v[1]])}`;
+const lenLn = v => v[1] === 'cmp' ? `gen.len.cmp.${v[0][0]}.${v[0][1]}` : v[1] === 'mc' ? `gen.len.mc.${Math.floor(v[0] / 100)}.${v[0] % 100}` : v[1] === 'pair' ? `gen.len.mc.${v[0][0]}.${v[0][1]}` : v[1] === 'cmm' ? `gen.len.cmm.${Math.floor(v[0] / 10)}.${v[0] % 10}` : v[1] === 'dcm' || v[1] === 'dm' ? `gen.len.${v[1]}.${decId(v[0])}` : `gen.len.${v[1]}.${v[0]}`;
+const lenKey = v => v[1] === 'pair' ? v[0].join('_') : v[1] === 'cmp' ? v[0].join('_') + 'cmp' : String(v[0]) + v[1];
 /* بطاقة طول على المسرح: نصّه بأرقام المسطرة */
 function lenCard(parent, x, y, v, o = {}) { const g = el('g', { transform: `translate(${x} ${y})`, 'data-len': lenKey(v) }, parent), w = o.w || 132, h = o.h || 56;
   el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 14, fill: o.fill || '#fffdf6', stroke: o.stroke || css('--line'), 'stroke-width': 2.5 }, g);

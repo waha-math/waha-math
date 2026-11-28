@@ -229,7 +229,7 @@
     "ang": 90,
     "u": "cm",
     "q": "gen.ci4.q.arc",
-    "r": 5,
+    "r": 4,
     "twin": {
      "t": "ci4Sector",
      "kind": "arc",

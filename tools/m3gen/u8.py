@@ -318,7 +318,7 @@ d4={"id":"m3.u8.d4","title":"مِسَاحَةُ السَّطْحِ","icon":["soi
   {"s":"practice"},{"s":"chaos"},{"s":"mastery"},{"s":"wrap"}],
  "practice":{"intro":"pr.intro",
   "normal":[tw(sa(2,2,2),sa(5,5,5)), tw(sa(5,2,2),sa(6,3,2)), tw(sa(4,1,3),sa(7,2,2))],
-  "challenge":[tw(reason("pr.r1",sop(box=[2,2,2],dims=1,f='2 × 2 = 4',bad=1),["pr.r1a","pr.r1b","pr.r1c"]),sa(6,6,6,'m')), tw(sa(8,3,2,'m'),sa(10,2,5)), tw(sa(4,4,4,'m'),sa(9,1,2))]},
+  "challenge":[tw(reason("pr.r1",sop(box=[2,2,2],dims=1,f='2 × 2 = 4',bad=1),["pr.r1a","pr.r1b","pr.r1c"]),sa(6,6,6,'m')), tw(sa(8,3,2,'m'),sa(10,2,5)), tw(sa(5,5,5,'m'),sa(9,1,2))]},   # لا يعيد جولة اللعبة (فحص ألعاب items)
  "chaos":{"kind":"scene","scene":"chaosItem","item":sa(7,7,7),"find":"ch.find","after":"ch.after","right":"ch.right","wrong":"ch.wrong"},
  "mastery":{"concepts":{"C321":[sa(6,5,2), sa(1,1,1,'m'), reason("ms.1",sop(box=[6,2,3],dims=1),["ms.1a","ms.1b","ms.1c"])]},
   "alt":{"C321":[sa(7,2,3), sa(5,4,1,'m'), reason("ms.x1",sop(box=[4,3,2],dims=1),["ms.x1a","ms.x1b","ms.x1c"])]},
