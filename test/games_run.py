@@ -1755,7 +1755,11 @@ async def c45g(b):
   st = await run('m3.u4.d1', F1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); bs = await ev("() => window.__item.bases"); st = await act(st, 'wrong'); L2 = await logs()
   hl = await help_('line'); kept = await ev("() => document.querySelectorAll('#stage svg [data-base]').length")
   check('C45G', L == ['trapLegFirst'] and L2[-1:] == ['trapAdjBases'] and bs and len(bs) == 1 and kept == 1 and hl >= 2, 'أراضي المزرعة: الساق قاعدةً أولى trapLegFirst، والساق بعد قاعدةٍ trapAdjBases، وما لُمس صحيحاً باقٍ، والمستوى الثاني الضلعان ممدودان', [L, L2, bs, kept, hl])
-  st = await to_step(st, 1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); cn = await help_('path[stroke="#c9a54a"]')
+  st = await to_step(st, 1); n0 = len(await logs())
+  for _ in range(4):   # خطآن مسجَّلان في الخطوة الثانية (بوابة ws45a: ضاع الثاني على المشغّل فلم يُرسم المستوى الثاني)
+    if len(await logs()) >= n0 + 2: break
+    st = await act(st, 'wrong'); await pg.wait_for_timeout(150)
+  L = await logs(); cn = await help_('path[stroke="#c9a54a"]')
   check('C45G', L[-1:] == ['trapSlant'] and cn == 3, 'أراضي المزرعة: الساق المائلة ارتفاعاً trapSlant، والمستوى الثاني ركن الورقة عند أقدام القطع الثلاث', [L, cn])
   st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = await ev("() => document.querySelectorAll('#stage svg [data-farmrv=\"1\"] line').length")
   check('C45G', rv == 1, 'أراضي المزرعة: كشف الارتفاع خطٌّ على المسرح', rv)

@@ -487,7 +487,8 @@ VIS = """() => { const svg = document.querySelector('#stage svg'), st = document
   /* وما يُسحب وهو في طبقةٍ من المسرح (الدمية داخل الصندوق): رأسه المرسوم له، لا لحلقةٍ فوقه (N-01) */
   const nest = [...svg.querySelectorAll('[data-thing][role=button]')].filter(g => g.parentNode !== svg && getComputedStyle(g).visibility !== 'hidden').filter(g => { const d = drawnBox(g); if (!d) return false;
     const e = document.elementFromPoint((d.l + d.r) / 2, d.t + .15 * (d.b - d.t)); return !(e && (e === g || g.contains(e))); }).length;
-  return { visH: nod ? 999 : Math.max(0, Math.round(bot - top)), offLive: live.length, offPick: picks.length, offSvg, nest, sayW: Math.round(sy.width),
+  const cap = svg.dataset.cap === '1', capOk = cap && r.height > 0 && bot - top >= r.height - 2;   /* سطر فوضى في خطوة السبب نصٌّ بارتفاعٍ ثابت لا رسم: يُرى كلّه (بوابة ws45a: X-03 بالعرض 70 بكسلاً) */
+  return { visH: nod || capOk ? 999 : Math.max(0, Math.round(bot - top)), offLive: live.length, offPick: picks.length, offSvg, nest, sayW: Math.round(sy.width),
     rpOut: !!out(rp) || rp.width < 50, rpHit: hit(sy, rp) || hit(wh, rp) }; }"""
 # مسبار تعارض اللمس من auto_run نفسه (D255: مركز كل هدف وحوافّه المرسومة تذهب إليه هو)، فيُقاس بالعرض كما يُقاس بالطول
 TAPS = re.search(r'^TAPS = """(.*?)"""', open(os.path.join(HERE, 'auto_run.py'), encoding='utf-8').read(), re.S | re.M).group(1)
