@@ -344,6 +344,9 @@ export const factOf = it => { const t = it.t;
   if (t === 'wrapperGame') return `soa|${sortD(it.dims)}`;
   if (t === 'fillBoxGame' || t === 'countBoxGame') return `vol|${sortD([it.w, it.d, it.h])}`;   /* S3-U9 الحركية: الصندوق نفسه حجمٌ واحد */
   if (t === 'smartGiftGame') return `vos|${it.boxes.map(sortD).sort().join(';')}`;
+  if (t === 'bandRecipeGame') return raqK([it.a, it.b], [it.c, it.b * it.c / it.a]);   /* S3-U10 الحركية: الوصفة والفرقة نسبتان متكافئتان، وقسم التركيب في SCENE_FACTS.motion */
+  if (t === 'lensGame') return `end|${sortD([it.a, it.b])}|${it.k}`;
+  if (t === 'cityMapGame') return it.mode === 'place' ? `scc|down|${it.real}|${it.k || 10}` : `scc|up|${(it.segs || [it.n]).reduce((x, y) => x + y, 0)}|${it.k || 10}`;
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
@@ -810,6 +813,9 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'edgeHunterGame') return [`soh|${it.what === 'verts' ? 'verts' : 'edges'}|${new Set(it.dims).size === 1 ? 'cube' : 'box'}`];   /* S3-U8: كم يختفي خلف المجسّم */
       if (it.t === 'foldKeyGame') return it.solid.endsWith('Pyr') ? [`soc|${it.solid}|faces|`] : [`nopp|${it.solid}|${it.solid === 'box' ? sortD(it.dims || [4, 2, 3]) : ''}|${it.mark ?? (it.solid === 'box' ? 'top' : 0)}`];   /* والوجه المقابل للمعلَّم، أو أوجه الهرم */
       if (it.t === 'smartGiftGame') return it.boxes.filter(b => b[0] * b[1] * b[2] === it.V).map(b => `vol|${sortD(b)}`);   /* S3-U9: كل علبةٍ تسع العدد حجمٌ يُحسب */
+      if (it.t === 'bandRecipeGame') { const g = (x, y) => y ? g(y, x % y) : x, u = g(it.a, it.c); return u !== it.a && u !== it.c ? [raqK([it.a, it.b], [u, it.b * u / it.a])] : []; }   /* S3-U10: والقسم الذي يبني الفرقة */
+      if (it.t === 'lensGame') { const A = it.fig === 'tri' ? it.a * it.b / 2 : it.a * it.b; return [`ena|${A}|${it.k}`]; }   /* ومساحة المكبَّر */
+      if (it.t === 'cityMapGame') return it.mode === 'place' ? [`scc|up|${it.real / (it.k || 10)}|${it.k || 10}`] : it.mode === 'road' ? [`scc|down|${it.n * (it.k || 10)}|${it.k || 10}`] : [];   /* والتحويل نفسه بالاتجاه الآخر */
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
