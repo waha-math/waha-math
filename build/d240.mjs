@@ -338,6 +338,12 @@ export const factOf = it => { const t = it.t;
   if (t === 'compassAimGame') return it.r ? `cd|r${it.r}` : `half|${it.d}`;   /* S3-U7 الحركية: الفتحة بمفتاح «اضبط الفرجار» */
   if (t === 'stringGame') return it.r ? `cc|perim|r|${it.r}` : `cs|perim|${it.d}|`;
   if (t === 'gardenGame') return `cc|perim|${it.r ? 'r' : 'd'}|${it.r || it.d}`;
+  if (t === 'edgeHunterGame') { const cube = it.dims[0] === it.dims[1] && it.dims[1] === it.dims[2]; return it.what === 'verts' ? `soc|${cube ? 'cube' : 'box'}|verts|${sortD(it.dims)}` : `seh|${sortD(it.dims)}`; }   /* S3-U8 الحركية: الصيد بمفتاح «صيد الأحرف»، والعدد الكلّيّ في SCENE_FACTS.motion */
+  if (t === 'mysteryBoxGame') return `sok|${sortD(it.dims)}|`;
+  if (t === 'foldKeyGame') return `snm|${it.solid}`;   /* المرجع: شبكة المجسّم المطلوب (كـsoNetMatch)، والخطوة الثانية في SCENE_FACTS.motion */
+  if (t === 'wrapperGame') return `soa|${sortD(it.dims)}`;
+  if (t === 'fillBoxGame' || t === 'countBoxGame') return `vol|${sortD([it.w, it.d, it.h])}`;   /* S3-U9 الحركية: الصندوق نفسه حجمٌ واحد */
+  if (t === 'smartGiftGame') return `vos|${it.boxes.map(sortD).sort().join(';')}`;
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
@@ -801,6 +807,9 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'compassAimGame') return it.r ? [`dbl|${it.r}`] : [];
       if (it.t === 'stringGame') return ciPerimFam(it.r || it.d / 2);   /* الدائرة بنصف قطرها لا بطريقة عرضها (المراجع A لدفعة U6/U7، 4) */
       if (it.t === 'gardenGame') { const R = it.r || it.d / 2, A = Math.round(3.14 * R * R * 100) / 100; return ciPerimFam(R).concat([`cc|area|r|${R}`, `cc|area|d|${2 * R}`, `dg|${R}`, `cc|rad|A|${A}`], it.d ? [`half|${it.d}`] : []); }
+      if (it.t === 'edgeHunterGame') { const cube = it.dims[0] === it.dims[1] && it.dims[1] === it.dims[2]; return it.what === 'verts' ? [] : [`soc|${cube ? 'cube' : 'box'}|edges|${sortD(it.dims)}`]; }   /* S3-U8: والأحرف كلّها بالمخفيّ */
+      if (it.t === 'foldKeyGame') return it.solid.endsWith('Pyr') ? [`soc|${it.solid}|faces|`] : [`nopp|${it.solid}|${it.solid === 'box' ? sortD(it.dims || [4, 2, 3]) : ''}|${it.mark ?? (it.solid === 'box' ? 'top' : 0)}`];   /* والوجه المقابل للمعلَّم، أو أوجه الهرم */
+      if (it.t === 'smartGiftGame') return it.boxes.filter(b => b[0] * b[1] * b[2] === it.V).map(b => `vol|${sortD(b)}`);   /* S3-U9: كل علبةٍ تسع العدد حجمٌ يُحسب */
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];

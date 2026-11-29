@@ -185,7 +185,7 @@ const soSA = it => 2 * (it.w * it.h + it.w * it.d + it.h * it.d);
 const soLine = (v, u) => `gen.so.v.${v}.${u}`;
 ITEM.soArea = cpItem({ H: 250, tLine: 'gen.so.together.sa', hint: it => it.w === it.h && it.h === it.d ? 'gen.so.hint.saC' : 'gen.so.hint.sa',   /* المكعب أوجهه كلها متساوية (المراجع A لبوابة S3-U8/U9، 29) */ rLine: 'gen.ci.reveal.calc', rSay: it => S(soLine(it.want, it.u + '2'), { append: true }), praise: 'praiseThink',
   make: s => ({ want: s.ch[0][0], tag: 'so-area' + (s.wrap ? '-wrap' : '') + (s.w === s.h && s.h === s.d ? '-cube' : '') }),
-  draw(svg, item, tries) { soBox(svg, item.w, item.h, item.d, { dims: true, u: item.u, s: soFit(item.w, item.h, item.d, 210, 130), cy: 112 });
+  draw(svg, item, tries) { soBox(svg, item.w, item.h, item.d, { dims: true, u: item.u, s: soFit(item.w, item.h, item.d, 210, 118), cy: 104 });   /* أعلى قليلاً: القاعدة تحتها لا تغطّي البعد السفلي */
     if (tries >= 3) ciEq(helpG(svg), 180, 232, `2 × (${item.w} × ${item.h} + ${item.w} × ${item.d} + ${item.h} × ${item.d}) = ؟`, SO.hl, 15); return {}; },
   h2: async (item, ctx) => { ciRule(helpG(ctx.svg), 180, 230, labelText('soRule.sa'), SO.hl, 14); await sleep(FAST ? 10 : 250); },
   show: async (item, ctx) => { if (ctx && ctx.svg) { ctx.svg.querySelectorAll('[data-help]').forEach(n => n.remove()); ciEq(helpG(ctx.svg), 180, 232, `2 × (${item.w * item.h} + ${item.w * item.d} + ${item.h * item.d}) = ${soSA(item)}`, SO.ok, 16); } },
