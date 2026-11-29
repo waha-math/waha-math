@@ -1,0 +1,216 @@
+/* =====================================================================
+   S3-U10 «النسبة والتكبير ومقياس الرسم»: الألعاب الحركية (D288 (2)، خطة ألعاب المرحلتين 3 و4)
+   د1 «وصفة الفرقة» (bandRecipeGame): الوصفة جدولٌ «أعضاء : تمر»؛ يضيف دفعاتٍ من الأعضاء حتى تمتلئ أماكن الفرقة، أو يقسم الوصفة أقساماً متساوية، ثم يحسب التمر
+   د2 «عدسة المكبّر» (lensGame): يضبط معامل العدسة فيكبر الشكل من ركنه وأطواله مكتوبة، حتى يملأ الإطار، ثم مساحته؛ والثالثة: المعامل من المساحة المطلوبة، ثم كم نسخةً تغطّيه
+   د3 «خريطة المدينة» (cityMapGame): بمقياس ١ سم : ١٠ م، يضع المبنى على الخريطة أو يقيس الطريق بالمسطرة، ثم الوحدة أو الطول الحقيقي
+   ===================================================================== */
+
+/* ---------- د1 «وصفة الفرقة»: a b (الوصفة: أعضاء وتمر)، c أعضاء الفرقة الجديدة ---------- */
+const RB = { slot: '#8fa6b4', over: SO.bad, frame: '#b9a46e' }, RB_GAP = 10, RB_Y = 156, RB_YT = 108, RB_YD = 200;
+const rbGcd = (x, y) => y ? rbGcd(y, x % y) : x;
+function rbPerson(g, x, y, col, dash) { const o = dash ? { fill: 'none', stroke: col, 'stroke-width': 1.6, 'stroke-dasharray': '3 2' } : { fill: col, stroke: 'none' };
+  el('circle', { cx: x, cy: y - 9, r: 4.6, ...o }, g); el('path', { d: `M${x - 6} ${y + 7} Q${x} ${y - 7} ${x + 6} ${y + 7} Z`, ...o }, g); }
+function rbDate(g, x, y, dash) { el('ellipse', { cx: x, cy: y, rx: 4, ry: 6.2, fill: dash ? 'none' : '#8a4b1f', stroke: dash ? THINK_INK : '#5a2e10', 'stroke-width': 1.4, 'stroke-dasharray': dash ? '3 2' : null }, g); }
+/* صفٌّ من اليمين بمجموعاتٍ أحجامها sizes، بينها فراغ؛ s ثابتةٌ في البند فلا يتحرّك الصفّ وهو يُضبط */
+function rbXs(sizes, s) { const X = []; let x = 324 - s / 2; sizes.forEach((z, j) => { for (let i = 0; i < z; i++) { X.push(x); x -= s; } x -= RB_GAP; }); return X; }
+const rbS = (n, groups) => Math.min(17, (300 - RB_GAP * Math.max(groups - 1, 0)) / n);
+const rbSizes = (n, z) => Array.from({ length: Math.ceil(n / z) }, (v, j) => Math.min(z, n - j * z));
+const rbSplit = (a, n) => Array.from({ length: n }, (v, j) => Math.floor(a / n) + (j < a % n ? 1 : 0));
+/* إطار مجموعةٍ من i0 إلى i1 (حول الشخص ومكانه) */
+function rbFrame(g, X, i0, i1, s, y, col, dash) { const xr = X[i0] + s / 2 + 2, xl = X[i1] - s / 2 - 2; return el('rect', { x: xl, y: y - 21, width: xr - xl, height: 33, rx: 8, fill: 'none', stroke: col, 'stroke-width': dash ? 2.4 : 1.6, 'stroke-dasharray': dash ? '6 4' : null }, g); }
+/* التمر تحت المجموعة من i0 إلى i1 */
+function rbDates(g, X, i0, i1, d, dash) { const xr = X[i0], xl = X[i1], w = Math.min(11, Math.max(xr - xl, 10) / Math.max(d - 1, 1)), mid = (xr + xl) / 2; for (let i = 0; i < d; i++) rbDate(g, mid + (i - (d - 1) / 2) * w, RB_YD, dash); }
+/* الجدول: صفّا «أعضاء الفرقة» و«حبّات التمر» من اليمين، وعمودٌ لكل نسبة؛ null خانةٌ ناقصة */
+function rbTable(g, cols) { const hw = 96, cw = 46, x1 = 334, y0 = 22, rh = 26;
+  [0, 1].forEach(r => { const y = y0 + r * rh; el('rect', { x: x1 - hw, y, width: hw, height: rh, fill: r ? '#fdf1e2' : '#e8f1fb', stroke: RA.ink, 'stroke-width': 1.4 }, g);
+    const t = el('text', { x: x1 - 6, y: y + 18, 'text-anchor': 'start', 'font-size': 12.5, 'font-weight': 800, fill: r ? RA.b : RA.a, direction: 'rtl' }, g); t.textContent = raLab('band', r ? 'b' : 'a'); });
+  const cells = cols.map((c, i) => { const xr = x1 - hw - i * cw; return [0, 1].map(r => { const y = y0 + r * rh, miss = c[r] == null;
+    el('rect', { x: xr - cw, y, width: cw, height: rh, fill: miss ? '#fff6d8' : '#fff', stroke: RA.ink, 'stroke-width': 1.4 }, g);
+    const t = el('text', { x: xr - cw / 2, y: y + 19, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: miss ? RA.hl : r ? RA.b : RA.a, 'data-rbcell': `${i}.${r}` }, g); t.textContent = miss ? '؟' : MS(String(c[r])); return t; }); });
+  return { cells, cx: i => x1 - hw - (i + .5) * cw, y0, rh }; }
+function rbCount(svg, key, n) { svg.querySelectorAll('[data-rbcnt]').forEach(e => e.remove()); const t = el('text', { x: 180, y: 240, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: RA.a, direction: 'rtl', 'pointer-events': 'none', 'data-rbcnt': n }, svg); t.textContent = `${labelText(key)} ${MS(String(n))}`; return t; }
+/* الفرقة الجديدة كما تُبنى: K مجموعة من z، وتمر d تحت كلٍّ منها (dash: مقطّعاً) */
+function rbBand(g, K, z, d, o = {}) { const sizes = Array(K).fill(z), s = rbS(K * z, K), X = rbXs(sizes, s); let i0 = 0;
+  sizes.forEach((q, j) => { rbFrame(g, X, i0, i0 + q - 1, s, RB_Y, RB.frame); for (let i = i0; i < i0 + q; i++) rbPerson(g, X[i], RB_Y, RA.a); if (d != null && (o.dates ?? true) && !(o.skipLast && j === K - 1)) rbDates(g, X, i0, i0 + q - 1, d); else if (o.skipLast && j === K - 1) rbDates(g, X, i0, i0 + q - 1, d, true); i0 += q; });
+  return { X, s }; }
+ITEM.bandRecipeGame = {
+  make(spec) { const { a, b, c } = spec, ans = b * c / a; let steps, g = 1, u = a, k = 1;
+    if (c > a && c % a === 0) { steps = ['batch', 'qty']; k = c / a; }
+    else if (c < a && a % c === 0) { steps = ['split', 'qty']; g = a / c; u = c; }
+    else { u = rbGcd(a, c); g = a / u; k = c / u; steps = ['unit', 'batch', 'qty']; }   /* التركيب: القسم الذي يبني الفرقة دفعاتٍ كاملة، ثم الدفعات */
+    const ub = b / g, ch = [[ans, 'ok'], [b + (c - a), 'raAdd'], steps[0] === 'unit' ? [b * k, 'raSkipDiv'] : [b, 'raOneSide']];
+    /*T*/if (TESTHOOK && (!Number.isInteger(ans) || !Number.isInteger(ub) || new Set(ch.map(x => x[0])).size < 3 || ch.some(x => x[0] <= 0))) testBug('bandRecipeGame: تمرٌ بكسر أو خيارٌ مكرّر');/*/T*/
+    return { ...spec, ans, steps, g, u, k, ub, ch, step: 0, tag: 'band-' + steps[0] }; },
+  async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(262), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected, liveAt = st => () => isLive() && item.step === st;
+    const { a, b, c } = item, st = item.steps[item.step], unitDone = item.steps[0] === 'unit' && item.step > 0, ctx = { svg, st };
+    const cols = [[a, b], ...(unitDone ? [[item.u, item.ub]] : []), [c, null]], T = rbTable(el('g', { 'pointer-events': 'none', 'data-rbtab': 1 }, svg), cols); ctx.T = T; ctx.ci = cols.length - 1;
+    const host = el('g', { 'pointer-events': 'none', 'data-rbrow': 1 }, svg);
+    if (st === 'batch') { const z = item.u, want = item.k, hi = want + 1, N = Math.max(hi * z, c), s = rbS(N, Math.ceil(N / z)), X = rbXs(rbSizes(N, z), s); Object.assign(ctx, { X, s, z });
+      const redraw = n => { host.innerHTML = ''; for (let i = 0; i < c; i++) rbPerson(host, X[i], RB_Y, RB.slot, true);   /* أماكن الفرقة الجديدة */
+        for (let j = 0; j < n; j++) rbFrame(host, X, j * z, j * z + z - 1, s, RB_Y, RB.frame); for (let i = 0; i < n * z; i++) rbPerson(host, X[i], RB_Y, i < c ? RA.a : RB.over); rbCount(svg, 'rbNow', n * z); item.bNow = n; };
+      let n0 = item.bNow ?? 1; if (TG(item.step)) { n0 = want - 1; rbFrame(helpG(svg), X, n0 * z, n0 * z + z - 1, s, RB_Y, THINK_INK, true); await S('gen.rb.together.batch'); }   /* الحلّ المشترك: دفعةٌ واحدة باقية، مكانها محاط */
+      else gmQ(item.step === 0 && tries === 0 && item.q || 'gen.rb.q.batch', liveAt(item.step));
+      const n = await gmStep(item, n0, 1, hi, want, ['rbLess', 'rbMore'], redraw); gmOff(); live = false;
+      if (n !== want) return { ans: 'batch|' + n, ctx }; item.step++; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 300); return ITEM.bandRecipeGame.ask(item, mode, 0); }
+    if (st === 'split' || st === 'unit') { const want = item.g, hi = Math.min(st === 'unit' ? 4 : 6, a), s = rbS(a, hi), sT = rbS(c, 1), XT = rbXs([c], sT), top = el('g', { 'pointer-events': 'none', 'data-rbtarget': 1 }, svg); Object.assign(ctx, { XT, sT });
+      for (let i = 0; i < c; i++) rbPerson(top, XT[i], RB_YT, RB.slot, true);   /* أماكن الفرقة الجديدة فوق، والوصفة كلّها تحت */
+      const redraw = n => { host.innerHTML = ''; const sz = rbSplit(a, n), X = rbXs(sz, s), even = sz.every(q => q === sz[0]); let i0 = 0;
+        sz.forEach(q => { rbFrame(host, X, i0, i0 + q - 1, s, RB_Y, even ? RB.frame : RB.over); htLab(host, [(X[i0] + X[i0 + q - 1]) / 2, RB_Y - 30], MS(String(q)), even ? RA.ink : RB.over, 14); for (let i = i0; i < i0 + q; i++) rbPerson(host, X[i], RB_Y, RA.a); i0 += q; });
+        rbCount(svg, 'rbParts', n); item.gNow = n; ctx.X = X; };
+      let n0 = item.gNow ?? 1; if (TG(item.step)) { n0 = want - 1; const m = helpG(svg), X = rbXs(rbSplit(a, want), s); rbFrame(m, X, 0, a / want - 1, s, RB_Y, THINK_INK, true); await S(st === 'unit' ? 'gen.rb.together.unit' : 'gen.rb.together.split'); }   /* الحلّ المشترك: القسم المطلوب محاطٌ في الوصفة */
+      else gmQ(item.step === 0 && tries === 0 && item.q || (st === 'unit' ? 'gen.rb.q.unit' : 'gen.rb.q.split'), liveAt(item.step));
+      const n = await gmStep(item, n0, 1, hi, want, ['rbFewer', 'rbMoreParts'], redraw); gmOff(); live = false;
+      if (n !== want) return { ans: st + '|' + n, ctx }; item.step++; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 300); return ITEM.bandRecipeGame.ask(item, mode, 0); }
+    /* التمر: الفرقة الجديدة مبنيّةً، وتمرها مخفيّ حتى يُجاب */
+    const K = item.steps.includes('batch') ? item.k : 1, z = K === 1 ? c : item.u, B = rbBand(host, K, z, null); Object.assign(ctx, B, { K, z });
+    if (TG(item.step)) { const m = helpG(svg); if (K > 1) rbBand(m, K, z, item.ub, { skipLast: true });   /* الحلّ المشترك: تمر الدفعات إلا آخرها */
+      else { const X = rbXs([item.b], rbS(item.b, 1)); for (let i = 0; i < item.b; i++) rbDate(m, X[i], RB_YD, true); ciEq(m, 180, 236, `${MS(String(item.b))} ÷ ${MS(String(item.g))} = ؟`, THINK_INK, 15); }   /* أو تمر الوصفة كلّه والقسمة مكتوبةً بلا ناتجها */
+      await S(K > 1 ? 'gen.rb.together.qty' : 'gen.rb.together.qtyDiv'); }
+    else gmQ(item.step === 0 && tries === 0 && item.q || 'gen.rb.q.qty', liveAt(item.step));
+    const np = numberPick(shuffle(item.ch.map(([v]) => v)), item.ans), v = +(await np.p); gmOff(); live = false;
+    const cell = T.cells[ctx.ci][1]; cell.textContent = MS(String(v)); cell.setAttribute('fill', v === item.ans ? RA.ok : SO.bad); cell.setAttribute('data-rbguess', v);
+    if (v !== item.ans) return { ans: 'qty|' + v, ctx };
+    const dg = el('g', { 'pointer-events': 'none', 'data-rbdates': 1 }, svg); let i0 = 0; for (let j = 0; j < K; j++) { rbDates(dg, B.X, i0, i0 + z - 1, item.ub); i0 += z; SFX.tick(); await sleep(FAST ? 4 : 240); }   /* التمر يوضع دفعةً دفعة: أيساوي الحساب؟ */
+    item.step = item.steps.length; return { ans: 'ok', ctx }; },
+  judge(item, s) { if (s === 'ok') return { ok: true }; const [w, v] = String(s).split('|');
+    if (w === 'batch') return { ok: false, err: +v < item.k ? 'rbBatchShort' : 'rbBatchOver' };
+    if (w === 'split') return { ok: false, err: 'rbSplitOff' }; if (w === 'unit') return { ok: false, err: 'rbUnitOff' };
+    return { ok: false, err: (item.ch.find(([x]) => x === +v) || [])[1] || 'raOff' }; },
+  onOk(item, r) { SFX.good(); const c = r && r.ctx; if (c && c.svg && c.svg.isConnected) ciEq(el('g', { 'pointer-events': 'none', 'data-rbok': 1 }, c.svg), 180, 96, `${MS(String(item.a))} : ${MS(String(item.b))} = ${MS(String(item.c))} : ${MS(String(item.ans))}`, RA.ok, 15); },   /* النسبتان متكافئتان مكتوبتين */
+  onWrong() { SFX.soft(); },
+  async hint2(item, r) { const c = r && r.ctx, [w, v] = String(r && r.ans || '').split('|'); if (c && c.svg && c.svg.isConnected) { const m = helpG(c.svg);
+      if (w === 'batch') { const n = +v; if (n < item.k) rbFrame(m, c.X, n * c.z, n * c.z + c.z - 1, c.s, RB_Y, THINK_INK, true);   /* دفعةٌ أخرى مكانها هنا */
+        else geoLine(m, c.X[item.c] + c.s / 2, RB_Y - 22, c.X[item.c] + c.s / 2, RB_Y + 14, { color: THINK_INK, w: 3, dash: '5 4' }); }   /* آخر أماكن الفرقة: ما بعده زائد */
+      else if (w === 'split' || w === 'unit') { const q = Math.ceil(item.a / +v), X = c.XT; for (let i0 = 0; i0 < item.c; i0 += q) rbFrame(m, X, i0, Math.min(i0 + q, item.c) - 1, c.sT, RB_YT, THINK_INK, true); }   /* قسمه على أماكن الفرقة: أيملؤها أقساماً كاملة؟ */
+      else { const T = c.T, x0 = T.cx(0), x1 = T.cx(c.ci), y = T.y0 + 2 * T.rh + 14; if (item.steps[0] === 'unit') { const xu = T.cx(1); ciEq(m, (xu + x1) / 2, y + 4, `× ${MS(String(item.k))}`, THINK_INK, 15); geoLine(m, xu - 10, y - 8, x1 + 12, y - 8, { color: THINK_INK, w: 2.4 }); geoArrow(m, x1 + 12, y - 8, 180, THINK_INK, 6); }
+        else { ciEq(m, (x0 + x1) / 2, y + 4, `${item.c > item.a ? '×' : '÷'} ${MS(String(item.c > item.a ? item.k : item.g))}`, THINK_INK, 15); geoLine(m, x0 - 10, y - 8, x1 + 12, y - 8, { color: THINK_INK, w: 2.4 }); geoArrow(m, x1 + 12, y - 8, 180, THINK_INK, 6); } } }   /* ما فُعل بالأعضاء مكتوبٌ تحت الجدول: يُفعل بالتمر */
+    await S('gen.rb.hint.' + (w === 'unit' ? 'split' : w || 'qty')); },
+  async together() {},
+  async reveal(item, r) { const c = r && r.ctx, st = c && c.st || 'qty'; item.step = item.steps.length;   /* الكشف بالخطوة التي أُخفقت: الدفعات، أو الأقسام، أو التمر */
+    if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help],[data-rbrow],[data-rbcnt],[data-rbdates]').forEach(e => e.remove()); const g = el('g', { 'pointer-events': 'none', 'data-rbrv': st }, c.svg);
+      if (st === 'batch') { rbBand(g, item.k, item.u, null); rbCount(c.svg, 'rbNow', item.c); }
+      else if (st === 'split' || st === 'unit') { const sz = rbSplit(item.a, item.g), X = rbXs(sz, rbS(item.a, item.g)); let i0 = 0; sz.forEach(q => { rbFrame(g, X, i0, i0 + q - 1, rbS(item.a, item.g), RB_Y, RA.ok); htLab(g, [(X[i0] + X[i0 + q - 1]) / 2, RB_Y - 30], MS(String(q)), RA.ok, 14); for (let i = i0; i < i0 + q; i++) rbPerson(g, X[i], RB_Y, RA.a); i0 += q; }); rbCount(c.svg, 'rbParts', item.g); }
+      else { c.svg.querySelectorAll('[data-rbtarget]').forEach(e => e.remove()); const K = item.steps.includes('batch') ? item.k : 1; rbBand(g, K, K === 1 ? item.c : item.u, item.ub); const cell = c.T && c.T.cells[c.ci][1]; if (cell) { cell.textContent = MS(String(item.ans)); cell.setAttribute('fill', RA.ok); } } }
+    if (st === 'batch') { await S('gen.rb.reveal.batch', { noGap: true }); await S(numw(item.k), { num: true, append: true }); }
+    else if (st === 'split' || st === 'unit') { await S('gen.rb.reveal.split', { noGap: true }); await S(numw(item.g), { num: true, append: true }); }
+    else { await S('gen.rb.reveal', { noGap: true }); await S(numw(item.ans), { num: true, append: true }); } },
+  praise: () => 'praiseThink', twin(item) { return item.twin || null; },
+};
+
+/* ---------- د2 «عدسة المكبّر»: fig rect|tri، a b، k؛ byArea: المساحة المطلوبة مكتوبةً بدل الإطار ---------- */
+const LN_TOP = 40;
+ITEM.lensGame = {
+  make(spec) { const { fig, a, b, k } = spec, A0 = enAreaOf(fig, a, b), byArea = !!spec.byArea, steps = ['k', byArea ? 'copies' : 'area'];
+    const ch = byArea ? [[k * k, 'ok'], [k * k * k, 'enCopiesCube'], [k * a, 'enCopiesSide']] : [[k * k * A0, 'ok'], [k * A0, 'enAreaK'], k === 2 ? [8 * A0, 'enAreaCube'] : [2 * k * A0, 'enAreaOff']];
+    /*T*/if (TESTHOOK && (a * k > 12 || b * k > 7 || new Set(ch.map(x => x[0])).size < 3)) testBug('lensGame: المكبَّر خارج الشبكة أو خيارٌ مكرّر');/*/T*/
+    return { ...spec, A0, byArea, steps, ch, step: 0, tag: 'lens-' + (byArea ? 'area' : fig) }; },
+  async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(262), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected, liveAt = st => () => isLive() && item.step === st;
+    const { fig, a, b, k } = item, Pl = enPlane(svg, 262, 12, 7, LN_TOP), st = item.steps[item.step], ctx = { svg, Pl, st };
+    if (!item.byArea) enShape(el('g', { 'pointer-events': 'none', 'data-lensframe': 1 }, svg), Pl, fig, 0, 0, a * k, b * k, { fill: 'none', stroke: RA.hl, dash: '8 5', w: 3, right: false });   /* الإطار: حيث يجب أن ينتهي المكبَّر */
+    else htLab(el('g', { 'pointer-events': 'none', 'data-lenstarget': 1 }, svg), [236, 32], `${labelText('enTargetA')} ${MS(String(k * k * item.A0))}`, RA.hl, 16);
+    const host = el('g', { 'pointer-events': 'none', 'data-lensshape': 1 }, svg); let badge = null;
+    const redraw = n => { host.innerHTML = ''; enShape(host, Pl, fig, 0, 0, a * n, b * n, { fill: RA.big, op: .6, dims: true }); enShape(host, Pl, fig, 0, 0, a, b, { fill: RA.old, op: .95, right: false }); if (badge) badge.remove(); badge = enBadge(svg, MS(String(n)), 66, 36); badge.setAttribute('data-lensk', n); item.kNow = n; };
+    if (st === 'k') { const want = k; let n0 = item.kNow ?? 1; if (TG(0)) { n0 = want - 1; const m = helpG(svg); if (!item.byArea) enShape(m, Pl, fig, 0, 0, a * k, b * k, { fill: 'none', stroke: THINK_INK, dash: '8 5', w: 4, right: false }); else ciEq(m, 236, 58, `${MS(String((want - 1) * a))} × ${MS(String((want - 1) * b))} = ${MS(String((want - 1) ** 2 * item.A0))}`, THINK_INK, 14); await S(item.byArea ? 'gen.lens.together.kA' : 'gen.lens.together.k'); }   /* الحلّ المشترك: على خطوةٍ من المعامل */
+      else gmQ(tries === 0 && item.q || (item.byArea ? 'gen.lens.q.kA' : 'gen.lens.q.k'), liveAt(0));
+      const n = await gmStep(item, n0, 1, 3, want, ['enLensLess', 'enLensMore'], redraw); gmOff(); live = false;
+      if (n !== want) return { ans: 'k|' + n, ctx }; item.step = 1; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 300); return ITEM.lensGame.ask(item, mode, 0); }
+    redraw(k);
+    if (TG(1)) { const m = helpG(svg), Tt = enTiles(m, Pl, fig, 0, 0, a, b, k); Tt[Tt.length - 1].setAttribute('fill-opacity', 0); Tt[Tt.length - 1].setAttribute('stroke-dasharray', '4 3'); Tt.slice(0, -1).forEach((t, i) => { const bb = t.getBBox(); htLab(m, [bb.x + bb.width / 2, bb.y + bb.height / 2 - 4], MS(String(st === 'area' ? item.A0 : i + 1)), RA.ink, 12); }); await S(st === 'area' ? 'gen.lens.together.area' : 'gen.lens.together.copies'); }   /* الحلّ المشترك: النسخ إلا آخرها */
+    else gmQ(st === 'area' ? 'gen.lens.q.area' : 'gen.lens.q.copies', liveAt(1));
+    const np = numberPick(shuffle(item.ch.map(([v]) => v)), item.ch[0][0]), v = +(await np.p); gmOff(); live = false;
+    if (v !== item.ch[0][0]) { htLab(svg, [180, 240], MS(String(v)), SO.bad, 18).setAttribute('data-lensguess', v); return { ans: st + '|' + v, ctx }; }
+    const tg = el('g', { 'pointer-events': 'none', 'data-lenstiles': 1 }, svg); await enTileShow(tg, Pl, fig, 0, 0, a, b, k, null);   /* النسخ تملأ المكبَّر واحدةً واحدة */
+    htLab(tg, [180, 240], st === 'area' ? `${labelText('enAreaIs')} ${MS(String(item.ch[0][0]))}` : `${labelText('enCopiesIs')} ${MS(String(k * k))}`, RA.ok, 17);
+    item.step = 2; return { ans: 'ok', ctx }; },
+  judge(item, s) { if (s === 'ok') return { ok: true }; const [w, v] = String(s).split('|');
+    if (w === 'k') return { ok: false, err: item.byArea ? 'enLensArea' : +v < item.k ? 'enLensShort' : 'enLensOver' };
+    return { ok: false, err: (item.ch.find(([x]) => x === +v) || [])[1] || 'enAreaOff' }; },
+  onOk() { SFX.good(); },
+  onWrong() { SFX.soft(); },
+  async hint2(item, r) { const c = r && r.ctx, [w, v] = String(r && r.ans || '').split('|'); if (c && c.svg && c.svg.isConnected) { const m = helpG(c.svg), Pl = c.Pl, { fig, a, b, k } = item;
+      if (w === 'k' && item.byArea) { const n = +v; enTiles(m, Pl, fig, 0, 0, a, b, n).forEach(t => { t.setAttribute('fill', 'none'); t.setAttribute('stroke', THINK_INK); t.setAttribute('stroke-dasharray', '4 3'); }); ciEq(m, 180, 236, `${MS(String(n * a))} × ${MS(String(n * b))} = ${MS(String(n * n * item.A0))}`, THINK_INK, 15); }   /* مساحة ما اختاره مرسومةً بنسخها ومحسوبة: أهي المطلوبة؟ */
+      else if (w === 'k') { const n = +v; if (n < k) for (let i = n; i < k; i++) { const [X0, Y0] = Pl.P(i * a, 0), [X1] = Pl.P((i + 1) * a, 0); geoLine(m, X0 + 2, Y0 - 5, X1 - 2, Y0 - 5, { color: THINK_INK, w: 4, dash: '6 4' }); geoLine(m, X1, Y0 - 12, X1, Y0 + 2, { color: THINK_INK, w: 2.4 }); }   /* ما بقي من ضلع الإطار بطول ضلع الأصل */
+        else { const [X1, Y0] = Pl.P(k * a, 0); geoLine(m, X1, Y0 + 4, X1, Pl.P(0, Math.min(7, n * b))[1] - 4, { color: THINK_INK, w: 3, dash: '6 4' }); } }   /* حافّة الإطار: ما بعدها خارجه */
+      else enTiles(m, Pl, fig, 0, 0, a, b, k).filter((t, i) => fig === 'tri' ? i < 2 * k - 1 : i < k).forEach(t => { t.setAttribute('fill', 'none'); t.setAttribute('stroke', THINK_INK); t.setAttribute('stroke-width', 2.2); t.setAttribute('stroke-dasharray', '5 3'); }); }   /* صفٌّ من نسخ الأصل على الضلع السفلي: كم صفّاً مثله؟ */
+    await S('gen.lens.hint.' + (w === 'k' && item.byArea ? 'kA' : w)); },
+  async together() {},
+  async reveal(item, r) { const c = r && r.ctx, st = c && c.st || 'area'; item.step = 2;   /* الكشف بالخطوة التي أُخفقت: المعامل، أو النسخ ومساحتها */
+    if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help],[data-lensguess],[data-lensshape]').forEach(e => e.remove()); const g = el('g', { 'pointer-events': 'none', 'data-lensrv': st }, c.svg);
+      enShape(g, c.Pl, item.fig, 0, 0, item.a * item.k, item.b * item.k, { fill: RA.big, op: .6, dims: true }); enShape(g, c.Pl, item.fig, 0, 0, item.a, item.b, { fill: RA.old, op: .95, right: false }); c.svg.querySelectorAll('[data-lensk]').forEach(e => e.remove()); enBadge(c.svg, MS(String(item.k)), 66, 36);
+      if (st !== 'k') { enTiles(g, c.Pl, item.fig, 0, 0, item.a, item.b, item.k); htLab(g, [180, 240], item.byArea ? `${labelText('enCopiesIs')} ${MS(String(item.k * item.k))}` : `${labelText('enAreaIs')} ${MS(String(item.ch[0][0]))}`, RA.ok, 17); } }
+    if (st === 'k') { await S('gen.lens.reveal.k', { noGap: true }); await S(numw(item.k), { num: true, append: true }); return; }
+    await S(item.byArea ? 'gen.lens.reveal.copies' : 'gen.lens.reveal.area', { noGap: true }); await S(item.byArea ? numw(item.k * item.k) : `gen.en.sq.${item.ch[0][0]}`, { num: !!item.byArea, append: true }); },
+  praise: () => 'praiseThink', twin(item) { return item.twin || null; },
+};
+
+/* ---------- د3 «خريطة المدينة»: k أمتار السنتيمتر؛ place: real (م) وbld؛ road: n (سم)؛ route: segs [سم، سم] ---------- */
+const CM_X0 = 36, CM_U = 24, CM_BLD = { bakery: '#d9822b', mosque: '#2f9d6b', school: '#2f7fc1', park: '#5aa02c' };
+function cmBld(g, x, y, kind) { const col = CM_BLD[kind] || RA.a, b = el('g', { 'pointer-events': 'none', 'data-cmbld': kind }, g);
+  if (kind === 'mosque') { el('rect', { x: x - 9, y: y - 15, width: 18, height: 15, fill: '#fff', stroke: col, 'stroke-width': 2 }, b); el('path', { d: `M${x - 9} ${y - 15} A9 9 0 0 1 ${x + 9} ${y - 15} Z`, fill: col }, b); el('rect', { x: x + 11, y: y - 27, width: 4, height: 27, fill: col }, b); }
+  else { el('rect', { x: x - 10, y: y - 15, width: 20, height: 15, fill: '#fff', stroke: col, 'stroke-width': 2 }, b); el('path', { d: `M${x - 13} ${y - 14} L${x} ${y - 26} L${x + 13} ${y - 14} Z`, fill: col }, b); el('rect', { x: x - 3, y: y - 8, width: 6, height: 8, fill: col }, b); }
+  return b; }
+function cmGate(g, y) { geoLine(g, CM_X0, y - 24, CM_X0, y + 8, { color: RA.ink, w: 3 }); el('path', { d: `M${CM_X0} ${y - 24} L${CM_X0 + 13} ${y - 19} L${CM_X0} ${y - 14} Z`, fill: SO.bad }, g); }
+function cmRoad(g, y, n, x0 = CM_X0) { el('rect', { x: x0, y: y - 8, width: n * CM_U, height: 16, rx: 3, fill: '#a7a197', stroke: '#6d675e', 'stroke-width': 1.6 }, g); if (n > .4) geoLine(g, x0 + 4, y, x0 + n * CM_U - 4, y, { color: '#fff', w: 2, dash: '8 6' }); }
+function cmMap(g, y0, y1) { el('rect', { x: CM_X0 - 14, y: y0, width: 12 * CM_U + 28, height: y1 - y0, rx: 8, fill: '#fbf7ea', stroke: RA.grid, 'stroke-width': 1.4 }, g); for (let i = 0; i <= 12; i++) geoLine(g, CM_X0 + i * CM_U, y0 + 3, CM_X0 + i * CM_U, y1 - 3, { color: '#ece3cb', w: 1 }); }
+function cmMark(g, y, m) { const x = CM_X0 + m * CM_U; el('path', { d: `M${x - 7} ${y - 12} L${x + 7} ${y - 12} L${x} ${y - 1} Z`, fill: RA.hl, stroke: '#8a6a1a', 'stroke-width': 1.2 }, g); }
+const cmLab = (svg, y, txt, col = RA.a) => { const t = el('text', { x: 180, y, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: col, direction: 'rtl', 'pointer-events': 'none', 'data-cmlab': 1 }, svg); t.textContent = txt; return t; };
+const cmTxt = (v, u) => `${MS(String(v))} ${labelText(u === 'm' ? 'lenM' : 'rulCm')}`;
+/* الصفوف: الطريق، ثم مسطرته تحته */
+const CM_ROWS = { place: [118], road: [118], route: [92, 174] }, CM_LY = { place: 212, road: 212, route: 242 };
+ITEM.cityMapGame = {
+  make(spec) { const k = spec.k || 10, mode = spec.mode, base = { ...spec, k, step: 0, tag: 'cmap-' + mode };
+    if (mode === 'place') { const want = spec.real / k; /*T*/if (TESTHOOK && (!Number.isInteger(want) || want > 12)) testBug('cityMapGame: المبنى خارج الخريطة');/*/T*/ return { ...base, want, steps: ['place', 'unit'], opts: [[`${spec.real}|m`, 'ok'], [`${spec.real}|cm`, 'scUnit'], [`${want}|m`, 'scNoScale']] }; }
+    const segs = mode === 'road' ? [spec.n] : spec.segs, S0 = segs.reduce((x, y) => x + y, 0);
+    /*T*/if (TESTHOOK && segs.some(n => n > 12)) testBug('cityMapGame: طريقٌ أطول من المسطرة');/*/T*/
+    return { ...base, segs, sum: S0, steps: [...segs.map((n, i) => 'm' + i), 'real'], opts: mode === 'road' ? [[`${S0 * k}|m`, 'ok'], [`${S0 + k}|m`, 'scAdd'], [`${S0 * k}|cm`, 'scUnit']] : [[`${S0 * k}|m`, 'ok'], [`${segs[0] * k + segs[1]}|m`, 'scOneSeg'], [`${S0 * k}|cm`, 'scUnit']] }; },
+  async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(262), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected, liveAt = st => () => isLive() && item.step === st;
+    const { k } = item, st = item.steps[item.step], rows = CM_ROWS[item.mode], ctx = { svg, st, rows }, base = el('g', { 'pointer-events': 'none' }, svg);
+    scBadge(base, 180, 32, k); cmMap(base, rows[0] - 34, rows[rows.length - 1] + 56);
+    const host = el('g', { 'pointer-events': 'none', 'data-cmhost': 1 }, svg);
+    if (item.mode === 'place') { const y = rows[0]; cmRoad(base, y, 12); cmGate(base, y); scRuler(base, y + 16, 12, CM_X0, CM_U); cmLab(base, 70, `${labelText('cmFromGate')} ${cmTxt(item.real, 'm')}`, RA.ink);
+      const redraw = n => { host.innerHTML = ''; cmBld(host, CM_X0 + n * CM_U, y - 9, item.bld || 'bakery'); geoLine(host, CM_X0 + n * CM_U, y - 6, CM_X0 + n * CM_U, y + 16, { color: RA.hl, w: 2, dash: '3 3' }); svg.querySelectorAll('[data-cmcnt]').forEach(e => e.remove()); cmLab(svg, 212, `${labelText('scOnPaper')}: ${cmTxt(n, 'cm')}`).setAttribute('data-cmcnt', n); item.pNow = n; };
+      if (st === 'place') { let n0 = item.pNow ?? 0; if (TG(0)) { n0 = item.want - 1; scPerCm(helpG(svg), y - 22, item.want - 1, k, CM_X0, CM_U); await S('gen.cm.together.place'); }   /* الحلّ المشترك: أمتار كل سنتيمترٍ مكتوبةٌ إلا الأخير */
+        else gmQ(tries === 0 && item.q || 'gen.cm.q.place', liveAt(0));
+        const n = await gmStep(item, n0, 0, 12, item.want, ['cmNear', 'cmFar'], redraw); gmOff(); live = false;
+        if (n !== item.want) return { ans: 'place|' + n, ctx }; item.step = 1; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 300); return ITEM.cityMapGame.ask(item, mode, 0); }
+      redraw(item.want); svg.querySelectorAll('[data-cmcnt]').forEach(e => e.remove()); cmLab(svg, 212, `${cmTxt(item.want, 'cm')} ${labelText('scOnPaper')} = ؟`);
+      const opts = item.opts.filter(o => !(TG(1) && o[1] === 'scNoScale')); if (TG(1)) { scPerCm(helpG(svg), y - 22, item.want, k, CM_X0, CM_U); await S('gen.cm.together.unit'); } else gmQ('gen.cm.q.unit', liveAt(1));   /* الحلّ المشترك: الأمتار فوق السنتيمترات، وخياران */
+      const key = await choosePick(shuffle(opts.map(([x]) => { const [v, u] = x.split('|'); return [x, cmTxt(+v, u), null, scLine$(+v, u)]; })), item.opts[0][0], { bad: item.opts[1][0] }); gmOff(); live = false;
+      if (key !== item.opts[0][0]) return { ans: 'unit|' + key, ctx }; item.step = 2; return { ans: 'ok', ctx }; }
+    /* الطريق أو الطريقان: كلٌّ بمسطرته، والسهم يقيس */
+    item.segs.forEach((n, i) => { const y = rows[i]; cmRoad(base, y, n); if (i === 0) cmGate(base, y); else cmBld(base, CM_X0 - 2, y - 9, 'bakery'); cmBld(base, CM_X0 + n * CM_U, y - 9, i === item.segs.length - 1 ? 'mosque' : 'bakery'); scRuler(base, y + 16, 12, CM_X0, CM_U); });
+    const done = item.steps.slice(0, item.step).filter(s => s[0] === 'm').map(s => +s.slice(1)); done.forEach(i => cmMark(base, rows[i] + 16, item.segs[i]));
+    if (st[0] === 'm') { const i = +st.slice(1), y = rows[i], want = item.segs[i];
+      const redraw = n => { host.innerHTML = ''; cmMark(host, y + 16, n); geoLine(host, CM_X0 + n * CM_U, y - 8, CM_X0 + n * CM_U, y + 5, { color: RA.hl, w: 2, dash: '3 3' }); svg.querySelectorAll('[data-cmcnt]').forEach(e => e.remove()); cmLab(svg, CM_LY[item.mode], `${labelText('scOnPaper')}: ${cmTxt(n, 'cm')}`).setAttribute('data-cmcnt', n); item.mNow = n; };
+      let n0 = item.mNow ?? 0; if (TG(item.step)) { const m = helpG(svg); n0 = want - 1; geoLine(m, CM_X0 + want * CM_U, y - 10, CM_X0 + want * CM_U, y + 16, { color: THINK_INK, w: 3, dash: '5 3' }); await S('gen.cm.together.measure'); }   /* الحلّ المشترك: آخر الطريق موصولٌ بالمسطرة، والسهم قبله بسنتيمتر */
+      else gmQ(item.step === 0 && tries === 0 && item.q || (i ? 'gen.cm.q.measure2' : 'gen.cm.q.measure'), liveAt(item.step));
+      const n = await gmStep(item, n0, 0, 12, want, ['scLess', 'scMore'], redraw); gmOff(); live = false; item.mNow = null;
+      if (n !== want) { item.mNow = n; return { ans: 'm|' + n + '|' + i, ctx }; } item.step++; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 300); return ITEM.cityMapGame.ask(item, mode, 0); }
+    cmLab(svg, CM_LY[item.mode], item.segs.length > 1 ? `${cmTxt(item.segs[0], 'cm')} + ${cmTxt(item.segs[1], 'cm')} ${labelText('scOnPaper')}` : `${cmTxt(item.sum, 'cm')} ${labelText('scOnPaper')}`);
+    if (TG(item.step)) { const m = helpG(svg); item.segs.forEach((n, i) => scPerCm(m, rows[i] - 22, n, k, CM_X0, CM_U)); ciEq(m, 290, 36, `${MS(String(item.sum))} × ${MS(String(k))} = ؟`, THINK_INK, 14); await S('gen.cm.together.real'); }   /* الحلّ المشترك: أمتار كل سنتيمترٍ، والضرب مكتوباً بلا ناتجه */
+    else gmQ(item.segs.length > 1 ? 'gen.cm.q.realR' : 'gen.cm.q.real', liveAt(item.step));
+    const key = await choosePick(shuffle(item.opts.map(([x]) => { const [v, u] = x.split('|'); return [x, cmTxt(+v, u), null, scLine$(+v, u)]; })), item.opts[0][0], { bad: item.opts[1][0] }); gmOff(); live = false;
+    if (key !== item.opts[0][0]) return { ans: 'real|' + key, ctx }; item.step = item.steps.length; return { ans: 'ok', ctx }; },
+  judge(item, s) { if (s === 'ok') return { ok: true }; const [w, v, x] = String(s).split('|');
+    if (w === 'place') return { ok: false, err: +v < item.want ? 'scPlaceShort' : 'scPlaceOver' };
+    if (w === 'm') return { ok: false, err: +v < item.segs[+x] ? 'scMeasShort' : 'scMeasOver' };
+    return { ok: false, err: (item.opts.find(([o]) => o === v + '|' + x) || [])[1] || 'scOff' }; },
+  onOk(item, r) { SFX.good(); const c = r && r.ctx; if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-cmlab]').forEach(e => { if (+e.getAttribute('y') > 150) e.remove(); });
+      const [v, u] = item.opts[0][0].split('|'), paper = item.mode === 'place' ? item.want : item.sum; cmLab(c.svg, CM_LY[item.mode], `${cmTxt(paper, 'cm')} ${labelText('scOnPaper')} = ${cmTxt(+v, u)} ${labelText('scReal')}`, RA.ok).setAttribute('data-cmok', 1); } },   /* الطولان بوحدتيهما */
+  onWrong() { SFX.soft(); },
+  async hint2(item, r) { const c = r && r.ctx, [w, v, x] = String(r && r.ans || '').split('|'); if (c && c.svg && c.svg.isConnected) { const m = helpG(c.svg), rows = c.rows, k = item.k;
+      if (w === 'place') scPerCm(m, rows[0] - 22, Math.max(+v, 1), k, CM_X0, CM_U);   /* أمتار كل سنتيمترٍ حتى حيث وضعه: كم صارت؟ */
+      else if (w === 'unit') { scPerCm(m, rows[0] - 22, item.want, k, CM_X0, CM_U); el('rect', { x: 118, y: 15, width: 124, height: 34, rx: 10, fill: 'none', stroke: THINK_INK, 'stroke-width': 3, 'stroke-dasharray': '6 4' }, m); }   /* المقياس محاط، وأمتار السنتيمترات فوقها */
+      else if (w === 'm') { const i = +x, y = rows[i], X = CM_X0 + item.segs[i] * CM_U; geoLine(m, X, y - 10, X, y + 30, { color: THINK_INK, w: 3, dash: '5 3' }); }   /* من آخر الطريق إلى المسطرة */
+      else item.segs.forEach((n, i) => scPerCm(m, rows[i] - 22, n, k, CM_X0, CM_U)); }   /* أمتار كل سنتيمترٍ من الطريق */
+    await S('gen.cm.hint.' + (w === 'm' ? 'measure' : w)); },
+  async together() {},
+  async reveal(item, r) { const c = r && r.ctx, st = c && c.st || 'real', meas = st[0] === 'm' && st !== 'm', i = meas ? +st.slice(1) : 0; item.step = item.steps.length;   /* الكشف بالخطوة التي أُخفقت: الموضع، أو القياس، أو الطول الحقيقي */
+    if (c && c.svg && c.svg.isConnected) { c.svg.querySelectorAll('[data-help],[data-cmhost]').forEach(e => e.remove()); c.svg.querySelectorAll('[data-cmlab]').forEach(e => { if (+e.getAttribute('y') > 150) e.remove(); }); const g = el('g', { 'pointer-events': 'none', 'data-cmrv': st }, c.svg);
+      if (item.mode === 'place') cmBld(g, CM_X0 + item.want * CM_U, c.rows[0] - 9, item.bld || 'bakery'); else item.segs.forEach((n, j) => { if (!meas || j <= i) cmMark(g, c.rows[j] + 16, n); });
+      const [v, u] = item.opts[0][0].split('|'), paper = item.mode === 'place' ? item.want : item.sum;
+      cmLab(g, CM_LY[item.mode], st === 'place' || meas ? `${labelText('scOnPaper')}: ${cmTxt(st === 'place' ? item.want : item.segs[i], 'cm')}` : `${cmTxt(paper, 'cm')} ${labelText('scOnPaper')} = ${cmTxt(+v, u)} ${labelText('scReal')}`, RA.ok); }
+    if (st === 'place' || meas) { await S('gen.cm.reveal.paper', { noGap: true }); await S(scLine$(st === 'place' ? item.want : item.segs[i], 'cm'), { append: true }); return; }
+    const [v, u] = item.opts[0][0].split('|'); await S('gen.cm.reveal', { noGap: true }); await S(scLine$(+v, u), { append: true }); },
+  praise: () => 'praiseThink', twin(item) { return item.twin || null; },
+};
