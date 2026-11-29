@@ -12,7 +12,7 @@ window.addEventListener('click', e => { if (FAST || !e.isTrusted || !e.detail) r
 /* الإتقان بلا إشارة صواب أو خطأ (مراجعة الخصم A-01: علامةُ الخطأ وصوته و«حسناً» بعده مقابل التعليل بعد الصواب كانت تُعلِم الطفل أين أخطأ،
    فيقلب أجوبته في الدورة الثانية التي تعيد البنود نفسها): الخيار المختار يُعلَّم بعلامةٍ واحدة للحالين */
 /* NEUTRAL_ANS معرّف في 00_core.js (تقرؤه نغمات 10_speech.js قبل هذا الملف) */
-const tapAnswered = () => { if (performance.now() - TAP_DOWN < 1500) ANS_DOWN = TAP_DOWN; };
+const tapAnswered = () => { if (performance.now() - TAP_DOWN < 1500) ANS_DOWN = TAP_DOWN; lastLine = null; REPLAY_HOOK = null; };   /* خطوةٌ أُجيبت: «أعد الجملة» لا يعيد سؤالها أثناء الانتقال (المراجع B لدفعة U6/U7، 12) */
 /* الزرّ الكبير يُخفى حين لا فعل له (M2)، ولا يبقى معطّلاً بعنوان مضلِّل */
 function setGo(label, onClick) { go.innerHTML = `<span>${esc(G(label))}</span>${ICON.play}`; go.onclick = onClick; go.disabled = false; go.classList.remove('idle'); }
 function lockGo() { go.disabled = true; go.onclick = null; go.classList.add('idle'); }
@@ -138,7 +138,7 @@ function choosePick(options, okKey, opt = {}) {
   const r = gate(new Promise(res => btns.forEach(b => b.onclick = () => { if (box.dataset.done) return; box.dataset.done = 1; AUTO_CLEAR(); hush();
     b.classList.add(NEUTRAL_ANS ? 'chosen' : okKey == null || (Array.isArray(okKey) ? okKey.includes(b.dataset.k) : b.dataset.k === okKey) ? 'ok' : 'no'); SFX.tick(); res(b.dataset.k); })))
     .then(k => { psleep(FAST ? 30 : 700).then(() => box.remove()); return k; });
-  if (options.every(o => o[3])) readChoices(options.map((o, i) => ({ line: lineOf(o[3]), el: btns[i] })), { host: box });
+  if (options.every(o => o[3])) readChoices(options.map((o, i) => ({ line: lineOf(o[3]), el: btns[i] })), { host: box, ...(opt.intro ? { intro: opt.intro } : {}) });   /* opt.intro: السؤال بتتمّته حين تُقال التتمّة بعد إنشاء الخيارين */
   return r;
 }
 /* بطاقات مسموعة: يقرأ المرشد كل بطاقة وهو يضيئها، ويمكن الإجابة قبل انتهاء القراءة (م1: الطفل قد لا يقرأ).

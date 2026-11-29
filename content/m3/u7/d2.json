@@ -143,15 +143,15 @@
    "items": [
     {
      "t": "stringGame",
-     "d": 8
+     "d": 15
     },
     {
      "t": "stringGame",
-     "d": 5
+     "d": 17
     },
     {
      "t": "stringGame",
-     "r": 7
+     "r": 9.5
     }
    ],
    "after": "gm.end"

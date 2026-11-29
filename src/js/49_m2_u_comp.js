@@ -171,12 +171,12 @@ ITEM.radDia = cpItem({ h2: async (item, ctx) => { const m = helpG(ctx.svg), C = 
 /* ================= ⑩ ارسم الدائرة بالفرجار (C237، إنتاج): r أو d؛ يضبط الطفل الفتحة على المسطرة ثم «تمّ» فيدور القلم ================= */
 ITEM.compassDraw = {
   make(spec) { return { ...spec, want: spec.r || spec.d / 2, tag: 'compass-draw' + (spec.d ? '-dia' : '') }; },
-  async ask(item, mode, tries) { const svg = cpStage(272), C = [96, 146], tool = el('g', {}, svg), R = rulerAt(svg, { x: C[0], y: 156, pxcm: CM, from: 0, to: 11, mm: false }); let v = 1;
+  async ask(item, mode, tries) { const svg = cpStage(292), C = [96, 146], tool = el('g', {}, svg), R = rulerAt(svg, { x: C[0], y: 156, pxcm: CM, from: 0, to: 11, mm: false }); let v = 1;
     const lab = el('text', { x: 180, y: 38, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: CPC.ink, direction: 'rtl' }, svg); lab.textContent = item.r ? `${labelText('cpPart.radius')}: ${item.r} ${labelText('rulCm')}` : `${labelText('cpPart.diameter')}: ${item.d} ${labelText('rulCm')}`;
     const draw = () => { tool.innerHTML = ''; cpCompassAt(tool, [R.X(0), 154], [R.X(v), 154]); const t = el('text', { x: 180, y: 232, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: CPC.arc, direction: 'rtl' }, tool); t.textContent = NEUTRAL_ANS ? '' : `${labelText('cpOpen')} ${v} ${labelText('rulCm')}`; /*T*/window.__cdV = v; window.__cdWant = item.want;/*/T*/ if (reg) reg(); };
     let reg = null; draw();
     const btns = svgSteppers(svg, [[44, 232], [316, 232]], d => { v = Math.max(1, Math.min(10, v + d)); SFX.tick(); draw(); }, { key: 'cd', labels: ['cpClose', 'cpOpenMore'] });
-    if (tries >= 3) { const m = helpG(svg); if (item.d) hintCard(svg, 180, 74, `${item.d} ÷ 2 = ؟`);   /* تحت سطر المعطى لا عليه (RUNGG، مغامرة S3-U7) */   /* القطر مقسوماً بلا علامة الفتحة على المسطرة: آخر خطوة للطفل (B-6) */
+    if (tries >= 3) { const m = helpG(svg); if (item.d) hintCard(svg, 180, 258, `${item.d} ÷ 2 = ؟`);   /* تحت سطر المعطى لا عليه (RUNGG، مغامرة S3-U7) */   /* القطر مقسوماً بلا علامة الفتحة على المسطرة: آخر خطوة للطفل (B-6) */
       else { const x = R.X(item.r); el('path', { d: `M${x} 168 l-7 12 h14 Z`, fill: THINK_INK }, m); el('circle', { cx: x, cy: 156, r: 9, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.4, 'stroke-dasharray': '3 3' }, m); } }   /* نصف القطر: علامة عدده على المسطرة، وفتح الفرجار إليها للطفل (المراجع B لبوابة S3-U6/U7، 6) */
     await S(tries >= 3 ? 'gen.cp.together.cd' : item.q, { noGap: true }); await sayLen(item.r || item.d, 'cm');
     const t = item.want, tap = b => b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -186,7 +186,7 @@ ITEM.compassDraw = {
     return { ans: v, ctx: { svg: s2, K } }; },
   judge(item, v) { return v === item.want ? { ok: true } : { ok: false, err: item.d && v === item.d ? 'openIsDia' : 'openOff' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 74, labelText('cpH.open')); await S(item.d ? 'gen.cp.hint.cdDia' : 'gen.cp.hint.cd'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 258, labelText('cpH.open')); await S(item.d ? 'gen.cp.hint.cdDia' : 'gen.cp.hint.cd'); },   /* أسفل المسرح: لا على الفرجار ولا على سطر المعطى (المراجع B لدفعة U6/U7، 9)؛ والمسرح أطول ليبقى في الإطار على iPhone SE */ async together() {},
   async reveal(item, r) { const m = helpG(r.ctx.svg); await drawCircleAnim(m, [180, 146], item.want * r.ctx.K, CPC.ok); await S('gen.cp.reveal.cd', { noGap: true }); await sayLen(item.want, 'cm'); },
   praise: () => 'praiseMeasure', twin(item) { return item.twin || null; },
 };
@@ -257,7 +257,7 @@ ITEM.consOrder = {
 /* ================= ⑮ السداسي بالفرجار (C241، إنتاج): r نصف قطر الدائرة؛ يضبط الطفل الفتحة ثم يعلّم ستّ نقاط ================= */
 ITEM.hexStep = {
   make(spec) { return { ...spec, want: spec.r, tag: 'hex-step' }; },
-  async ask(item, mode, tries) { const svg = cpStage(276), C = [180, 148], K = Math.min(CM, 92 / item.r), R = item.r * K, g = el('g', {}, svg), tool = el('g', {}, svg); let v = Math.max(1, item.r - 2);   /* المقياس يصغر مع نصف القطر الكبير فتبقى الدائرة في المسرح */
+  async ask(item, mode, tries) { const svg = cpStage(296), C = [180, 148], K = Math.min(CM, 92 / item.r), R = item.r * K, g = el('g', {}, svg), tool = el('g', {}, svg); let v = Math.max(1, item.r - 2);   /* المقياس يصغر مع نصف القطر الكبير فتبقى الدائرة في المسرح */
     el('circle', { cx: C[0], cy: C[1], r: R, fill: 'none', stroke: CPC.ink, 'stroke-width': 3 }, g); el('circle', { cx: C[0], cy: C[1], r: 3.5, fill: CPC.ink }, g); const P0 = [C[0] + R, C[1]]; el('circle', { cx: P0[0], cy: P0[1], r: 5, fill: CPC.bad }, g);
     const lab = el('text', { x: 180, y: 36, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: CPC.ink, direction: 'rtl' }, svg);
     const draw = () => { tool.innerHTML = ''; const a = 2 * Math.asin(Math.min(1, v / (2 * item.r))), Q = [C[0] + R * Math.cos(a), C[1] - R * Math.sin(a)]; cpCompassAt(tool, P0, Q); lab.textContent = NEUTRAL_ANS ? `${labelText('cpPart.radius')} ${item.r} ${labelText('rulCm')}` : `${labelText('cpPart.radius')} ${item.r} · ${labelText('cpOpen')} ${v} ${labelText('rulCm')}`;   /* في الإتقان والاختبار لا تُكتب الفتحة: الخطوات السادسة تعود إلى البداية أو لا تعود، كما على الورق (المراجع A لبوابة U8/U9، 12) */ /*T*/window.__hxV = v; window.__hxWant = item.r;/*/T*/ if (reg) reg(); };
@@ -273,7 +273,7 @@ ITEM.hexStep = {
     return { ans: v, ctx: { svg } }; },
   judge(item, v) { return v === item.r ? { ok: true } : { ok: false, err: 'hexOpen' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 74, labelText('cpH.open')); await S('gen.cp.hint.hex'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 262, labelText('cpH.open')); await S('gen.cp.hint.hex'); },   /* تحت الدائرة وفي الإطار */ async together() {},
   async reveal(item) { await S('gen.cp.reveal.hex', { noGap: true }); await sayLen(item.r, 'cm'); },
   praise: () => 'praiseNewWay', twin(item) { return item.twin || null; },
 };

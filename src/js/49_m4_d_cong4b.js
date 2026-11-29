@@ -10,7 +10,7 @@ const gmOff = () => document.querySelectorAll('#stage .choices').forEach(x => x.
 const gmIco = plus => `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" style="vertical-align:middle"><path d="${plus ? 'M3 8.5h5.5V3h3v5.5H17v3h-5.5V17h-3v-5.5H3z' : 'M3 8.5h14v3H3z'}" fill="currentColor"/></svg>`;
 /* زرّا ضبطٍ و«تمّ»: n من lo إلى hi، والهدف في item.stepN (للّمس الحقيقي، __gmN)، وAUTO بنوع gmStep؛ atLeast: «تمّ» لا يُقبل قبل أول ضغطة فوق lo */
 async function gmStep(item, n0, lo, hi, want, labels, redraw, o = {}) { let n = n0; redraw(n); item.stepN = want;
-  const St = dqSteps(labels, d => { const v = Math.max(lo, Math.min(hi, n + d)); if (v === n) return false; n = v; redraw(n); return true; }, { vert: !!o.vert, icons: o.icons });
+  const St = dqSteps(labels, d => { const v = Math.max(lo, Math.min(hi, n + d)); if (v === n) return false; n = v; redraw(n); return true; }, { vert: !!o.vert, icons: o.icons, iconOnly: o.iconOnly });
   /*T*/window.__gmN = () => n;/*/T*/
   AUTO({ kind: 'gmStep', ok: () => { n = want; redraw(n); rulDoneBtn().click(); }, wrong: () => { n = want > lo + (o.atLeast ? 1 : 0) ? want - 1 : want + 1; redraw(n); rulDoneBtn().click(); } });
   await rulDone(() => { St.off(); REPLAY_HOOK = null; }, o.atLeast ? () => n > lo : null); hush(); return n; }

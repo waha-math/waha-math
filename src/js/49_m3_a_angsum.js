@@ -223,9 +223,11 @@ ITEM.claimJudge = {
     const t = el('text', { x: 180, y: 158, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: GEO.ink, direction: 'rtl' }, g); t.textContent = labelText('asC.' + item.cl);
     {
       if (TG(0)) { const m = helpG(svg), h = el('text', { x: 180, y: 214, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: THINK_INK, direction: 'rtl' }, m); h.textContent = labelText('asM.' + item.cl); await S('gen.as.together.claim'); }   /* الحلّ المشترك: أصغر ما تكون عليه زوايا العبارة، خطوةٌ بعد المستوى الثاني (المراجع A لبوابة S3-U0/U1، 23) */
-      else if (item.why) { const live = () => svg.isConnected && item.step === 0, f = async () => { await S(tries === 0 && item.q || 'gen.as.q.claim', { noGap: true }); if (live()) await S('gen.as.c.' + item.cl, { append: true }); }; f(); REPLAY_HOOK = f; REPLAY_HOOK.live = live; }
+      else if (item.why) { const live = () => svg.isConnected && item.step === 0, f = async () => { await S(tries === 0 && item.q || 'gen.as.q.claim', { noGap: true }); if (live()) await S('gen.as.c.' + item.cl, { append: true }); }; f(); }
       else { await S(item.q || 'gen.as.q.claim', { noGap: true }); await S('gen.as.c.' + item.cl, { append: true }); }
-      const k = await choosePick([['yes', labelText('asPossible'), PICKICON.yes, 'gen.as.possible'], ['no', labelText('asImpossible'), PICKICON.no, 'gen.as.impossible']], item.want);
+      /* «أعد الجملة» يعيد السؤال بجزأيه ثم الخيارين: في خطوة الحكم تُقال التتمّة بعد إنشاء الخيارين، فتُمرَّر صراحةً (replay_m3، Gate g01c) */
+      const qId = item.why ? (tries === 0 && item.q || 'gen.as.q.claim') : (item.q || 'gen.as.q.claim'), qIntro = TG(0) ? null : [[...lineOf(qId), { noGap: true }], [...lineOf('gen.as.c.' + item.cl), { append: true }]];
+      const k = await choosePick([['yes', labelText('asPossible'), PICKICON.yes, 'gen.as.possible'], ['no', labelText('asImpossible'), PICKICON.no, 'gen.as.impossible']], item.want, qIntro ? { intro: qIntro } : {});
       if (!item.why) return { ans: k, ctx: { svg } }; gmOff(); if (k !== item.want) return { ans: 'j|' + k, ctx: { svg } }; item.step = 1; tapAnswered(); SFX.tick(); await sleep(FAST ? 10 : 400); }
     return ITEM.claimJudge.why(item, compact(), tries, t0); },   /* الحكم باقٍ مكتوباً في خطوة السبب */
   /* الخطوة الثانية: لماذا؟ بطاقات الأسباب بالحكم نفسه، والصحيح سببه؛ والحلّ المشترك: المجموع مكتوباً، وبطاقتان */

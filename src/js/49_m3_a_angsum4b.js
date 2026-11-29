@@ -36,7 +36,7 @@ ITEM.asMissGame = {
   async ask(item, mode, tries) { item.__try = tries; const svg = m3Stage(262), G = asMissGeo(item), t0 = item.step, TG = k => tries >= 3 && t0 === k; let live = true; const isLive = () => live && svg.isConnected;
     const B = asMissBase(svg, item, G), ctx = { svg, G, B }; let start = 0;
     const tear = async (i, anim) => { B.K[i].setAttribute('opacity', .25); const sw = G.cs[i].sw;
-      if (anim) { const w = wedgeAt(svg, sw, AS_R, TRI_COL[i]), V = i ? G.B : G.A; w.setAttribute('transform', `translate(${V[0]} ${V[1]}) rotate(${-G.cs[i].d1})`); await wedgeMove(w, [V, G.cs[i].d1], [AS_P0, start], 700); w.remove(); }
+      if (anim) { const w = wedgeAt(svg, sw, AS_R, TRI_COL[i]), V = i ? G.B : G.A; w.setAttribute('data-step', 'tear'); w.setAttribute('transform', `translate(${V[0]} ${V[1]}) rotate(${-G.cs[i].d1})`); await wedgeMove(w, [V, G.cs[i].d1], [AS_P0, start], 700); w.remove(); }
       asMissPut(svg, item, G, i, start); start += sw; SFX.tick(); };
     for (const i of item.torn) await tear(i, false);   /* ما مُزِّق باقٍ على المستقيم بعد الخطأ */
     if (item.step === 0) { if (TG(0) && !item.torn.length) { item.torn.push(0); await tear(0, true); }   /* الحلّ المشترك: الأولى ممزّقة، والثانية للطفل */

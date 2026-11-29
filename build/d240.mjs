@@ -126,6 +126,7 @@ const c8gcd = (a, b) => b ? c8gcd(b, a % b) : a;
 const c8rK = (a, b, c, fn, flip) => { const g = c8gcd(c8gcd(a, b), c), o = flip ? a : b, j = flip ? b : a, [p, q] = { sin: [o, c], cos: [j, c], tan: [o, j] }[fn], k = c8gcd(p, q); return `c8r|${[a / g, b / g].sort((x, y) => x - y)}|${c / g}|${p / k}/${q / k}`; };
 const c4dK = (a, b) => `c4d|${[Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])].sort((x, y) => x - y)}`, c4gcd = (x, y) => y ? c4gcd(y, x % y) : Math.abs(x);
 const c4sK = (a, b) => { let dx = b[0] - a[0], dy = b[1] - a[1]; if (!dx) return `c4s|none|${Math.abs(dy)}`; if (!dy) return `c4s|0|${Math.abs(dx)}`; if (dx < 0) { dx = -dx; dy = -dy; } const g = c4gcd(Math.abs(dy), dx); return `c4s|${dy / g}/${dx / g}|${dx},${dy}`; };
+const ciPerimFam = R => [`cc|perim|r|${R}`, `cc|perim|d|${2 * R}`, `cs|perim|${2 * R}|`, `cc|dia|C|${Math.round(6.28 * R * 100) / 100}`];
 export const factOf = it => { const t = it.t;
   if (t === 'split') return `part|${it.n}|${s2(it.k, it.n - it.k)}`;
   if (t === 'eqPair') return `part|${it.n}|${s2(...(it.parts || []))}`;
@@ -798,8 +799,8 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'luckWheelGame') return [`rs|${it.k}|angle`];
       if (it.t === 'congCourtGame') return [`cj|${it.mv}|yn|${it.pts.map(p => p.join(',')).join(' ')}`];
       if (it.t === 'compassAimGame') return it.r ? [`dbl|${it.r}`] : [];
-      if (it.t === 'stringGame') return it.r ? [] : [`cc|perim|d|${it.d}`];
-      if (it.t === 'gardenGame') return [`cc|area|${it.r ? 'r' : 'd'}|${it.r || it.d}`].concat(it.d ? [`half|${it.d}`] : []);
+      if (it.t === 'stringGame') return ciPerimFam(it.r || it.d / 2);   /* الدائرة بنصف قطرها لا بطريقة عرضها (المراجع A لدفعة U6/U7، 4) */
+      if (it.t === 'gardenGame') { const R = it.r || it.d / 2, A = Math.round(3.14 * R * R * 100) / 100; return ciPerimFam(R).concat([`cc|area|r|${R}`, `cc|area|d|${2 * R}`, `dg|${R}`, `cc|rad|A|${A}`], it.d ? [`half|${it.d}`] : []); }
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
