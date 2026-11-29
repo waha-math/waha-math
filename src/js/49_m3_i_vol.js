@@ -57,7 +57,7 @@ ITEM.voFill = {
 /* ================= ③ الحجم بالضرب (C326، C325): w d h وu؛ ch من المولّد (الجمع، وبُعدان، والسطح) ================= */
 ITEM.voCalc = cpItem({ H: 250, tLine: 'gen.vo.together.calc', hint: 'gen.vo.hint.calc', rLine: 'gen.ci.reveal.calc', rSay: it => S(voLine(it.want, it.u + '3'), { append: true }), praise: 'praiseThink',
   make: s => ({ want: s.ch[0][0], tag: 'vo-calc' + (s.w === s.d && s.d === s.h ? '-cube' : '') }),
-  draw(svg, item, tries) { soBox(svg, item.w, item.h, item.d, { dims: true, u: item.u, s: soFit(item.w, item.h, item.d, 210, 130), cy: 112 }); if (tries >= 3) ciEq(helpG(svg), 180, 232, `${item.w} × ${item.d} × ${item.h} = ؟`, VO.hl, 17); return {}; },
+  draw(svg, item, tries) { soBox(svg, item.w, item.h, item.d, { dims: true, u: item.u, s: soFit(item.w, item.h, item.d, 210, 118), cy: 104 });   /* أعلى قليلاً: القاعدة تحتها لا تغطّي البعد السفلي */ if (tries >= 3) ciEq(helpG(svg), 180, 232, `${item.w} × ${item.d} × ${item.h} = ؟`, VO.hl, 17); return {}; },
   h2: async (item, ctx) => { ciRule(helpG(ctx.svg), 180, 230, labelText('voRule'), VO.hl, 14); await sleep(FAST ? 10 : 250); },
   show: async (item, ctx) => { if (ctx && ctx.svg) { ctx.svg.querySelectorAll('[data-help]').forEach(n => n.remove()); ciEq(helpG(ctx.svg), 180, 232, `${item.w} × ${item.d} × ${item.h} = ${item.want}`, VO.ok, 17); } },
   pick: item => choosePick(shuffle(item.ch.map(([v, , u]) => [String(v) + (u || ''), voTxt(v, u || item.u + '3'), '<i></i>', voLine(v, u || item.u + '3')])), String(item.want)),
