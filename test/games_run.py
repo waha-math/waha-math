@@ -1461,6 +1461,28 @@ async def x01g(b):
     await pg.evaluate("() => hush()"); await run(lid, sp67[lid][0]); st = await wk(kind)
     t = await dbl(sel); sG = await state()
     check('X01G', t and sG[0] == 1 and not sG[1], what, sG)
+  # ألعاب S3-U8/U9 (المراجع B لدفعة U8/U9، 4 و14): لمستان عند كل انتقالٍ من الخطوة الأولى، ولمستان على علبة الهدية
+  sp89 = {lid: await pg.evaluate("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u8.d1', 'm3.u8.d2', 'm3.u8.d3', 'm3.u8.d4', 'm3.u9.d1', 'm3.u9.d2', 'm3.u9.d3')}
+  ENTER = "(q) => document.querySelectorAll(q).forEach(g => g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))"
+  await pg.evaluate("() => hush()"); await run('m3.u8.d1', sp89['m3.u8.d1'][0]); st = await wk('hunt'); await pg.evaluate(ENTER, '#stage svg [data-hunt]')
+  t = await dbl('#stage .pick.done'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'صائد الأحرف: «تمّ» مرّتين بعد الأحرف كلّها يقدّم خطوةً ولا يجيب سؤال المخفيّ', s)
+  await pg.evaluate("() => hush()"); await run('m3.u8.d2', sp89['m3.u8.d2'][0]); st = await wk('mface')
+  for _ in range(2): await pg.evaluate("() => { const g = document.querySelector('#stage svg [data-face]'); if (g) g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }"); await pg.wait_for_timeout(500)
+  t = await dbl('#stage svg [data-face]'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'علبة مجهولة: لمستان على الوجه الثالث تقدّمان إلى الحكم ولا تختاران', s)
+  await pg.evaluate("() => hush()"); await run('m3.u8.d3', sp89['m3.u8.d3'][0]); st = await wk('pick')
+  t = await dbl("#stage .choices .pick[data-ok=true]"); await pg.wait_for_timeout(1500); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'المفتاح المطوي: لمستان على الشبكة الصحيحة تطويها ولا تلمسان وجهاً', s)
+  await pg.evaluate("() => hush()"); await run('m3.u8.d4', sp89['m3.u8.d4'][0]); st = await wk('wface'); await pg.evaluate(ENTER, '#stage svg [data-wface]')
+  t = await dbl('#stage .pick.done'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'مغلّف المجسّمات: «تمّ» مرّتين بعد الأوجه الستة يقدّم خطوةً ولا يختار ورقة', s)
+  await pg.evaluate("() => hush()"); await run('m3.u9.d1', sp89['m3.u9.d1'][0]); st = await wk('gmStep')
+  await pg.evaluate("() => { const b = document.querySelectorAll('#stage .choices.icons .pick')[1]; for (let i = 0; i < window.__item.d; i++) b.click(); }"); await pg.wait_for_timeout(300)
+  t = await dbl('#stage .pick.done'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'امتلئ الصندوق: «تمّ» مرّتين بعد الصفوف يقدّم خطوةً ولا يجيب الطبقات', s)
+  await pg.evaluate("() => hush()"); await run('m3.u9.d2', sp89['m3.u9.d2'][0]); st = await wk('num')
+  t = await dbl("#stage .choices.nums button[data-ok=true]"); await pg.wait_for_timeout(1500); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'صندوق العدّ: لمستان على الحجم الصحيح تملآن الصندوق ولا تختاران وحدة', s)
+  await pg.evaluate("() => hush()"); await run('m3.u9.d3', sp89['m3.u9.d3'][0]); st = await wk('gift')
+  t = await dbl('#stage svg [data-giftbox="0"]'); on = await pg.evaluate("() => (window.__item.on || []).slice()")
+  check('X01G', t and on == [0], 'علبة الهدية: لمستان سريعتان على علبةٍ تختارانها ولا تُلغيانها', on)
+  await pg.evaluate("() => { const g = document.querySelector('#stage svg [data-giftbox=\"1\"]'); if (g) g.onclick(); }"); await pg.wait_for_timeout(300)
+  t = await dbl('#stage .pick.done'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'علبة الهدية: «تمّ» مرّتين بعد العلبتين يقدّم خطوةً ولا يختار الأقلّ ورقاً', s)
   check('X01G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 async def g01m(b):
@@ -2014,6 +2036,33 @@ async def c67g(b):
   await ev("() => { window.__onReveal = null; }")
   check('C67G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
+async def c89t(b):
+  """مساحة اللمس الفعلية لأهداف اللوح الشفّاف (shNear) على 320×568 (D246، المراجع B لدفعة ألعاب U8/U9، 1): كل نقطةٍ في اللوح يختار فيها أقربُ مرشّحٍ ضمن max هذا الهدف؛
+  الطول والعرض بالأشعّة من مركزه، والمسافة بين المراكز. للخطوات التي يُحكم فيها على لمسةٍ واحدة (المقابل في المفتاح المطوي) وللرؤوس"""
+  ctx = await b.new_context(viewport={'width': 320, 'height': 568}, has_touch=True, is_mobile=True, device_scale_factor=2); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+  await pg.goto('file://' + FILE + '#fast&seed=5'); await pg.wait_for_timeout(250)
+  await pg.evaluate("""([kid]) => { localStorage.clear(); localStorage.setItem('hp_kids', JSON.stringify([kid])); localStorage.setItem('hp_kid', JSON.stringify(kid.id));
+    localStorage.setItem('hp_settings:' + kid.id, JSON.stringify({ sessionMax: 0, muted: true })); localStorage.setItem('hp_prog:' + kid.id, JSON.stringify({ schema: 3, unlockAll: true })); }""", [KID])
+  await pg.reload(); await pg.wait_for_timeout(400)
+  EFF = """() => { const N = window.__NR; if (!N || !N.ov.isConnected) return null; const sv = N.ov.ownerSVGElement, M = sv.getScreenCTM(), IM = M.inverse(), R = N.ov.getBoundingClientRect();
+    const toS = p => { const q = new DOMPoint(p[0], p[1]).matrixTransform(M); return [q.x, q.y]; }, toV = (x, y) => { const q = new DOMPoint(x, y).matrixTransform(IM); return [q.x, q.y]; };
+    const at = (x, y) => { if (x < R.left || x > R.right || y < R.top || y > R.bottom) return null; const p = toV(x, y); let best = null, bd = Infinity; for (const c of N.C) { const d = N.D(c, p[0], p[1]); if (d < bd) { bd = d; best = c; } } return best && bd <= (N.o.max || 30) ? best : null; };
+    const ctr = c => c.pt ? toS(c.pt) : c.rect ? toS([c.rect[0] + c.rect[2] / 2, c.rect[1] + c.rect[3] / 2]) : toS([(c.seg[0][0] + c.seg[1][0]) / 2, (c.seg[0][1] + c.seg[1][1]) / 2]);
+    const ray = (c, x, y, dx, dy) => { let n = 0; for (let k = 1; k <= 200; k++) { if (at(x + dx * k, y + dy * k) !== c) break; n = k; } return n; };
+    return N.C.map(c => { const [x, y] = ctr(c), w = ray(c, x, y, -1, 0) + ray(c, x, y, 1, 0) + 1, h = ray(c, x, y, 0, -1) + ray(c, x, y, 0, 1) + 1, d = Math.min(...N.C.filter(o => o !== c).map(o => { const q = ctr(o); return Math.hypot(q[0] - x, q[1] - y); }));
+      return [String(c.k), Math.round(w), Math.round(h), Math.round(d)]; }); }"""
+  async def ev(js, a=None): return await pg.evaluate(js, a) if a is not None else await pg.evaluate(js)
+  sp = {lid: await ev("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u8.d1', 'm3.u8.d3')}
+  bad = []
+  for lid, i, pre in (('m3.u8.d3', 0, 1), ('m3.u8.d3', 1, 1), ('m3.u8.d1', 2, 0)):
+    await ev("() => { hush(); window.__NR = null; }"); await ev(START, [lid, sp[lid][i], 'practice']); await pg.wait_for_timeout(700)
+    for _ in range(pre): await ev("() => window.__auto && window.__auto.ok()"); await pg.wait_for_timeout(1500)
+    E = await ev(EFF)
+    if not E: bad.append((lid, i, 'بلا لوح')); continue
+    bad += [(lid, i) + tuple(e) for e in E if min(e[1], e[2], e[3]) < 56]
+  check('C89T', not bad, 'المقابل في المفتاح المطوي (المكعب والعلبة) ورؤوس صائد الأحرف: 56 بكسلاً فأكثر بالمساحة الفعلية وبين المراكز على 320×568', bad[:8])
+  check('C89T', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+
 async def c89g(b):
   """ألعاب S3-U8/U9 الحركية (D288 (2)): صائد الأحرف، علبة مجهولة، المفتاح المطوي، مغلّف المجسّمات، امتلئ الصندوق، صندوق العدّ، علبة الهدية الذكية؛ ومغامرتا «صحّح ثم علّل».
   لكل لعبة: وسم الخطأ المقصود في كل خطوة بفعلٍ حقيقي حيث يلزم، والمستوى الثاني مرسوماً، والحلّ المشترك على خطوةٍ من الجواب، والصواب يُري نتيجته"""
@@ -2042,74 +2091,151 @@ async def c89g(b):
   cnt = lambda sel: ev("(q) => document.querySelectorAll('#stage svg ' + q).length", sel)
   step = lambda: ev("() => window.__item ? window.__item.step : -1")
   sp = {lid: await ev("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u8.d1', 'm3.u8.d2', 'm3.u8.d3', 'm3.u8.d4', 'm3.u9.d1', 'm3.u9.d2', 'm3.u9.d3')}
-  # ---- صائد الأحرف: مكعب، ثم علبة 6 × 3 × 2، ثم رؤوس مكعب
+  # ---- صائد الأحرف: مكعب، ثم علبة 6 × 3 × 2 (رتبة 2)، ثم رؤوس مكعب
   E1, E2, E3 = sp['m3.u8.d1']
-  st = await run('m3.u8.d1', E1); t1 = await tapEl('#stage svg [data-hunt]'); on1 = await ev("() => (window.__huntOn || []).length")
-  st = await act(st, 'wrong', 2); L = await logs(); hp = await help_('polygon')
-  check('C89G', t1 and on1 == 1 and L == ['soEdgeMiss', 'soEdgeMiss'] and hp == 3, 'صائد الأحرف: اللمسة الحقيقية تعلّم حرفاً، ونسيان حرفين soEdgeMiss، والمستوى الثاني الأوجه الظاهرة الثلاثة', [t1, on1, L, hp])
-  st = await act(st, 'ok'); hs = await cnt('[data-hidshow] line'); st = await num(st, 9); st = await num(st, 6); L = await logs(); st = await num(st, 12); ok = await cnt('[data-huntok] line')
-  check('C89G', hs == 3 and L[-2:] == ['soHidden', 'soFaceEdge'] and st['res'] and st['res']['ok'] and ok == 12, 'صائد الأحرف: المخفيّ ثلاثة أحرفٍ متقطّعة، والظاهر وحده soHidden، والأوجه soFaceEdge، والصواب يلوّن الاثني عشر', [hs, L, st['res'], ok])
+  CN = lambda x: min(x, ' '.join(x.split(' ')[::-1]))   # الصيغة بالمشرقية مقلوبةٌ في النصّ (تُعرض من اليمين)
+  CS = lambda X: sorted(CN(x) for x in X)
+  dashOut = lambda: ev("() => [...document.querySelectorAll('#stage svg line[stroke-dasharray]')].filter(l => !l.closest('[data-help]')).length")
+  st = await run('m3.u8.d1', E1); far0 = await ev("() => { const sv = document.querySelector('#stage svg'), p = sv.createSVGPoint(); p.x = 30; p.y = 236; const q = p.matrixTransform(sv.getScreenCTM()); return [q.x, q.y]; }"); await pg.mouse.click(*far0); await pg.wait_for_timeout(120); far = await ev("() => (window.__huntOn || []).length")
+  t1 = await tapEl('#stage svg [data-hunt]'); on1 = await ev("() => (window.__huntOn || []).length"); c1 = await ev("() => { const t = document.querySelector('#stage svg [data-huntcnt]'); return t ? t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim() : null; }")
+  st = await done(st); keep = await ev("() => (window.__huntOn || []).length"); st = await act(st, 'wrong'); L = await logs(); hp = await help_('polygon'); hpd = await ev("() => new Set([...document.querySelectorAll('#stage svg [data-help] polygon')].map(p => p.getAttribute('points'))).size")
+  check('C89G', far == 0 and t1 and on1 == 1 and c1 == '1' and keep == 1 and L == ['soEdgeMiss', 'soEdgeMiss'] and hp == 3 and hpd == 3, 'صائد الأحرف: لمسةٌ بعيدة لا تعلّم، والحقيقية تعلّم حرفاً والعدّاد ١، ويبقى معلَّماً بعد الخطأ، ونسيان حرفين soEdgeMiss، والمستوى الثاني الأوجه الظاهرة الثلاثة مختلفة', [far, t1, on1, c1, keep, L, hp, hpd])
+  st = await act(st, 'ok'); s1 = await step(); d1 = await dashOut(); vis = await ev("() => { const t = document.querySelector('#stage svg [data-huntvis]'); return t ? t.textContent.replace(/[\\u2066-\\u2069\\s]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) : null; }")
+  ks = await ev("() => [...document.querySelectorAll('#stage .choices.nums button')].map(b => +b.dataset.k).sort((a, b) => a - b)")
+  st = await num(st, 0); st = await num(st, 1); L = await logs(); hc = await help_('circle'); st = await num(st, 3); ok = await cnt('[data-huntok] line')
+  check('C89G', s1 == 1 and d1 == 0 and vis == '9' and ks == [0, 1, 3] and L[-2:] == ['soNoHidden', 'soHidCorner'] and hc == 1 and st['res'] and st['res']['ok'] and ok == 3,
+        'صائد الأحرف: المرحلة الثانية تسأل عن المخفيّ ولا ترسمه، والظاهر تسعة مكتوب، و«لا شيء» soNoHidden و«واحد» soHidCorner، والمستوى الثاني الركن المخفيّ، والصواب يُظهر الثلاثة متقطّعة', [s1, d1, vis, ks, L, hc, st['res'], ok])
   st = await run('m3.u8.d1', E2); st = await act(st, 'wrong', 3); n2 = await ev("() => [(window.__huntOn || []).length, (window.__huntT || []).length]"); hl = await help_('line')
   check('C89G', n2[1] == 9 and n2[0] == 8 and hl == 1, 'صائد الأحرف (العلبة): الحلّ المشترك يعلّم الأحرف الظاهرة إلا واحداً ويُحيطه', [n2, hl])
-  st = await run('m3.u8.d1', E3); st = await act(st, 'ok'); st = await num(st, 12); L = await logs()
-  check('C89G', L == ['soVertEdge'] and await cnt('[data-hidshow] circle') == 1, 'صائد الأحرف (الرؤوس): الأحرف بدل الرؤوس soVertEdge، والرأس المخفيّ يظهر', L)
-  # ---- علبة مجهولة: 5 × 2 × 3، ثم 3 × 3 × 3
+  st = await run('m3.u8.d1', E2); st = await act(st, 'ok'); ks = await ev("() => [...document.querySelectorAll('#stage .choices.nums button')].map(b => +b.dataset.k).sort((a, b) => a - b)")   # جولةٌ جديدة: المحرّك يكشف بعد ستة أخطاء في البند كلّه
+  st = await act(st, 'wrong', 3); L = await logs(); hl = await help_('line'); ht = await help_('text'); s = await step()
+  check('C89G', ks == [3, 4, 6] and set(L[-3:]) <= {'soHidFace', 'soHidHalf'} and hl == 2 and ht == 2 and s == 1 and not st['res'], 'صائد الأحرف (العلبة): خيارات الرتبة الثانية ٣ ٤ ٦، والحلّ المشترك يرسم المخفيّ مرقّماً إلا آخره', [ks, L, hl, ht, s, st['res']])
+  st = await act(st, 'wrong'); rv = await cnt('[data-huntrv="1"] line[stroke-dasharray]')
+  check('C89G', st['res'] and not st['res']['ok'] and rv == 3, 'صائد الأحرف: الكشف بالخطوة التي أُخفقت يرسم الأحرف المخفيّة الثلاثة', [st['res'], rv])
+  st = await run('m3.u8.d1', E3); st = await act(st, 'ok'); st = await num(st, 4); st = await num(st, 0); L = await logs(); hp = await help_('polygon'); st = await num(st, 1)
+  check('C89G', L == ['soHidFace', 'soNoHidden'] and hp == 3 and st['res'] and st['res']['ok'] and await cnt('[data-huntok] circle') == 1, 'صائد الأحرف (الرؤوس): أربعةٌ soHidFace، ولا شيء soNoHidden، والمستوى الثاني الأوجه الظاهرة، والصواب الرأس المخفيّ', [L, hp, st['res']])
+  bad = await ev("""(its) => { const N = s => s.replace(/[\\u064B-\\u0652\\u0670]/g, ''), D = LDATA['m3.u8.d1'], ids = ['gen.so.q.huntE', 'gen.so.q.hidE', 'gen.so.together.hidE', 'gen.so.hint.hidE', 'gen.so.reveal.hidE', 'gen.so.together.huntE', 'gen.so.hint.huntE'];
+    its.filter(it => !(it.dims[0] === it.dims[1] && it.dims[1] === it.dims[2]) && it.q).forEach(it => ids.push(it.q)); return ids.filter(id => /مكعب/.test(N(lineOf(id, D)[2]))); }""", [E1, E2, E3])
+  check('C89G', bad == [], 'صائد الأحرف: لا تقول جملةٌ تُقال على العلبة «المكعّب»', bad)
+  st = await run('m3.u8.d1', E1); last = await ev("() => window.__huntT[window.__huntT.length - 1]"); await tapEl('#stage svg [data-hunt="%s"]' % last); st = await done(st); st = await done(st); st = await done(st)
+  tg = await ev("(k) => [(window.__huntOn || []).length, (window.__huntOn || []).includes(k)]", last)
+  check('C89G', tg == [8, True] and not st['res'], 'صائد الأحرف: الحلّ المشترك يترك حرفاً لم يلمسه الطفل (لمس الأخير قبلُ)', tg)
+  st = await run('m3.u8.d1', E1); nm = await ev("() => [...document.querySelectorAll('#stage svg [data-hunt]')].map(g => g.getAttribute('aria-label'))"); await ev("() => document.querySelectorAll('#stage svg [data-hunt]')[0].focus()"); await pg.keyboard.press('Tab'); await pg.wait_for_timeout(100)
+  fz = await ev("() => { const g = document.activeElement, t = g && g.querySelector(':scope > [stroke=\"transparent\"]'); return g && g.dataset.hunt ? [g.dataset.hunt, getComputedStyle(t).stroke] : null; }"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(120); ek = await ev("() => window.__huntOn || []")
+  check('C89G', len(set(nm)) == len(nm) == 9 and fz and fz[1] not in ('transparent', 'rgba(0, 0, 0, 0)') and ek == [fz[0]], 'صائد الأحرف: أسماءٌ مميّزة، والتركيز بالمفاتيح يُرى على الحرف، وEnter يعلّم ما رُكِّز', [nm[:3], fz, ek])
+  async def done0(lid, spec):   # «تمّ» قبل أيّ لمسةٍ لا يُسجَّل ولا يمضي (المراجع B لدفعة U8/U9، 5)
+    await run(lid, spec); await ev("() => { const d = document.querySelector('#stage .pick.done'); if (d) d.click(); }"); await pg.wait_for_timeout(400); return [await logs(), await step()]
+  d0 = [await done0('m3.u8.d1', E1), await done0('m3.u8.d4', sp['m3.u8.d4'][0]), await done0('m3.u9.d1', sp['m3.u9.d1'][0])]
+  check('C89G', d0 == [[[], 0]] * 3, '«تمّ» قبل أيّ لمسةٍ لا يُحسب جواباً: صائد الأحرف، والمغلّف، وصفوف امتلئ الصندوق', d0)
+  # ---- علبة مجهولة: 5 × 2 × 3، ثم 4 × 4 × 2، ثم 3 × 3 × 3
   B1, B2, B3 = sp['m3.u8.d2']
+  hsw = lambda tag, w: ev("([t, w]) => document.querySelectorAll('#stage svg [data-help] ' + t + '[stroke-width=\"' + w + '\"]').length", [tag, w])
   st = await run('m3.u8.d2', B1); mt = 0
   for _ in range(3): mt += await tapEl('#stage svg [data-face]'); await pg.wait_for_timeout(200)
-  st = await wk(-1); ms = await cnt('[data-meas]'); s1 = await step()
-  st = await opt(st, 'cube'); st = await opt(st, 'cube'); L = await logs(); hk = await help_('rect')
-  st = await opt(st, 'box'); ok = await cnt('[data-mboxok] polygon')
-  check('C89G', mt == 3 and ms == 3 and s1 == 1 and L == ['soAllCube', 'soAllCube'] and hk >= 1 and st['res'] and st['res']['ok'] and ok >= 3, 'علبة مجهولة: المسطرة على كل وجهٍ لُمس، و«مكعب» لعلبةٍ أبعادها مختلفة soAllCube، والمستوى الثاني الوجه غير المربع، والصواب يركّب العلبة', [mt, ms, s1, L, hk, st['res'], ok])
-  st = await run('m3.u8.d2', B3); st = await act(st, 'ok', 3); st = await opt(st, 'box'); st = await opt(st, 'cube'); st = await opt(st, 'cn'); L = await logs(); st = await opt(st, 'cy')
-  check('C89G', L == ['soCubeNo', 'soCubeNotPrism'] and st['res'] and st['res']['ok'], 'علبة مجهولة (المكعب): «منشور» لمكعب soCubeNo، و«المكعب ليس منشوراً» soCubeNotPrism', [L, st['res']])
+  st = await wk(-1); ms = await cnt('[data-meas]'); s1 = await step(); mf = await ev("() => [...document.querySelectorAll('#stage svg [data-meas=\"front\"] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim())")
+  st = await opt(st, 'cube'); st = await opt(st, 'cube'); L = await logs(); hk = await hsw('rect', 3)
+  st = await opt(st, 'box'); ok = await cnt('[data-mboxok] polygon') if not await cnt('[data-faces]') else -1
+  check('C89G', mt == 3 and ms == 3 and s1 == 1 and sorted(mf) == ['2 سم', '5 سم'] and L == ['soAllCube', 'soAllCube'] and hk == 1 and st['res'] and st['res']['ok'] and ok >= 3, 'علبة مجهولة: المسطرة على كل وجهٍ لُمس وتكتب بُعديه بوحدتهما، و«مكعب» لعلبةٍ أبعادها مختلفة soAllCube، والمستوى الثاني وجهٌ واحد غير مربّع محاط، والصواب يركّب العلبة مكان الأوجه', [mt, ms, s1, mf, L, hk, st['res'], ok])
+  st = await run('m3.u8.d2', B2); st = await act(st, 'ok', 3); st = await act(st, 'wrong', 3); hr = await ev("() => [...document.querySelectorAll('#stage svg [data-help] rect')].map(r => r.getAttribute('stroke-dasharray') ? 0 : 1)"); tk = await hsw('line', 2.6)
+  check('C89G', await step() == 1 and not st['res'] and len(hr) == 3 and sum(hr) == 2 and tk == 4, 'علبة مجهولة: الحلّ المشترك يُحيط الأوجه الثلاثة، وغير المربّعين بإطارٍ عريض، وعلى المربّع علامات تساوي أضلاعه', [hr, tk, st['res']])
+  st = await opt(st, 'box'); check('C89G', st['res'] and st['res']['ok'], 'علبة مجهولة: بعد الحلّ المشترك يحكم الطفل', st['res'])
+  st = await run('m3.u8.d2', B3); st = await act(st, 'ok', 3); st = await opt(st, 'box'); st = await opt(st, 'box'); L = await logs(); tk = await hsw('line', 2.6); st0 = st = await opt(st, 'cube')
+  st = await run('m3.u8.d2', B3); st = await act(st, 'ok', 3); st = await act(st, 'wrong', 4); mk = await ev("() => { const t = document.querySelector('#stage svg [data-mboxkind]'); return t ? t.textContent.trim() : null; }"); kc = await ev("() => labelText('soK.cube')")
+  check('C89G', st['res'] and not st['res']['ok'] and mk == kc.strip(), 'علبة مجهولة: الكشف يكتب الحكم «مكعب»', [mk, kc])
+  check('C89G', L == ['soCubeNo', 'soCubeNo'] and tk == 12 and st0['res'] and st0['res']['ok'], 'علبة مجهولة (المكعب): «منشور» لمكعب soCubeNo، والمستوى الثاني علامات تساوي الأضلاع على الأوجه الثلاثة، ولا خطوة ثالثة', [L, tk, st0['res']])
   # ---- المفتاح المطوي: مكعب، ثم علبة 4 × 2 × 3، ثم هرمٌ رباعي
   F1, F2, F3 = sp['m3.u8.d3']
-  st = await run('m3.u8.d3', F1); st = await opt(st, 'p0'); L = await logs(); made = await ev("() => window.__fkMade"); st = await opt(st, 'p2'); hr = await help_('rect')
+  st = await run('m3.u8.d3', F1); st = await opt(st, 'p0'); L = await logs(); made = await ev("() => window.__fkMade"); st = await opt(st, 'p2'); hr = await help_('rect'); sq = await ev("() => [...document.querySelectorAll('#stage svg [data-help] rect')].every(r => r.getAttribute('width') === r.getAttribute('height'))")
   st = await opt(st, 'p1'); s1 = await step(); w = await ev("() => { const it = window.__item, P0 = it.net[it.mark]; return [it.mark, it.opp, it.net.map((p, i) => i).find(i => Math.abs(it.net[i][0] - P0[0]) + Math.abs(it.net[i][1] - P0[1]) === 1)]; }")
-  st = await tapW(st, '#stage svg [data-cell="%d"]' % w[2]); st = await tapW(st, '#stage svg [data-cell="%d"]' % w[2]); L2 = await logs(); hn = await help_('rect')
+  st = await tapW(st, '#stage svg [data-cell="%d"]' % w[2]); lk = await cnt('[data-lastk]'); st = await tapW(st, '#stage svg [data-cell="%d"]' % w[2]); L2 = await logs(); hn = await ev("() => document.querySelectorAll('#stage svg [data-help] rect[fill-opacity=\"0.55\"]').length")
   st = await tapW(st, '#stage svg [data-cell="%d"]' % w[1]); ok = await cnt('[data-oppok]')
-  check('C89G', L == ['netMatchOff'] and made == 'box' and hr == 6 and s1 == 1 and L2[-2:] == ['soAdjacent', 'soAdjacent'] and hn >= 1 and st['res'] and st['res']['ok'] and ok == 1, 'المفتاح المطوي: شبكة العلبة للمكعب netMatchOff وتُطوى علبةً أمامه، والمستوى الثاني أوجه المكعب الستة مرسومة، ووجهٌ مجاورٌ soAdjacent، والصواب نجمةٌ على المقابل', [L, made, hr, s1, L2, hn, st['res'], ok])
-  st = await run('m3.u8.d3', F2); st = await opt(st, 'p2'); st = await tapW(st, '#stage svg [data-cell="front"]'); lk = await cnt('[data-lastk]'); st = await tapW(st, '#stage svg [data-cell="front"]'); L = await logs(); hm = await help_('rect')
-  st = await act(st, 'wrong', 1); ht = await help_('rect')
-  hb = await ev("() => { const c = document.querySelector('#stage svg [data-cell=\"bottom\"]'), m = document.querySelector('#stage svg [data-mark]'); if (!c || !m) return -1; const in_ = (e, r) => { const q = e.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; return x > r.left && x < r.right && y > r.top && y < r.bottom; }; return [...document.querySelectorAll('#stage svg [data-help] rect')].filter(h => { const r = h.getBoundingClientRect(); return in_(c, r) || in_(m, r); }).length; }")
-  st = await tapW(st, '#stage svg [data-cell="bottom"]')
-  check('C89G', lk == 1 and L == ['soAdjacent', 'soAdjacent'] and hm == 1 and ht == 2 and hb == 0 and st['res'] and st['res']['ok'], 'المفتاح المطوي (العلبة): الوجه المجاور soAdjacent ويبقى معلَّماً، والمستوى الثاني الوجه بينهما، والحلّ المشترك زوجٌ متقابلٌ آخر ملوّن لا النجمة ولا مقابلها', [lk, L, hm, ht, hb, st['res']])
-  st = await run('m3.u8.d3', F3); st = await opt(st, 'p2'); st = await num(st, 4); st = await num(st, 6); L = await logs(); st = await act(st, 'wrong', 1); hp = await help_('text')
-  check('C89G', L == ['soPyrBase', 'soPyrOver'] and hp == 4, 'المفتاح المطوي (الهرم): نسيان القاعدة soPyrBase، ووجهٌ زائد soPyrOver، والحلّ المشترك يعدّ الأوجه إلا واحداً', [L, hp])
-  # ---- مغلّف المجسّمات: 5 × 3 × 1، ثم 3 × 3 × 3، ثم 6 × 1 × 2
+  check('C89G', L == ['netMatchOff'] and made == 'box' and hr == 6 and sq and s1 == 1 and lk == 1 and L2[-2:] == ['soAdjacent', 'soAdjacent'] and hn == 2 and st['res'] and st['res']['ok'] and ok == 1, 'المفتاح المطوي: شبكة العلبة للمكعب netMatchOff وتُطوى علبةً أمامه، والمستوى الثاني أوجه المكعب الستة، والوجه المجاور soAdjacent معلَّمٌ فوراً، والمستوى الثاني زوجٌ متقابل آخر، والصواب نجمةٌ على المقابل', [L, made, hr, s1, lk, L2, hn, st['res'], ok])
+  cover = """() => { const c = document.querySelector('#stage svg [data-cell="back"]'), m = document.querySelector('#stage svg [data-mark]'); if (!c || !m) return -1; const in_ = (e, r) => { const q = e.getBoundingClientRect(), x = (q.left + q.right) / 2, y = (q.top + q.bottom) / 2; return x > r.left && x < r.right && y > r.top && y < r.bottom; }; return [...document.querySelectorAll('#stage svg [data-help] rect')].filter(h => { const r = h.getBoundingClientRect(); return in_(c, r) || in_(m, r); }).length; }"""
+  st = await run('m3.u8.d3', F2); st = await opt(st, 'p2'); st = await tapW(st, '#stage svg [data-cell="left"]'); lk = await cnt('[data-lastk]'); st = await tapW(st, '#stage svg [data-cell="left"]'); L = await logs(); hm = await help_('rect'); hb0 = await ev(cover)
+  st = await act(st, 'wrong', 1); ht = await help_('rect'); hb = await ev(cover)
+  st = await tapW(st, '#stage svg [data-cell="back"]')
+  check('C89G', lk == 1 and L == ['soAdjacent', 'soAdjacent'] and hm == 2 and hb0 == 0 and ht == 2 and hb == 1 and st['res'] and st['res']['ok'], 'المفتاح المطوي (العلبة): الوجه المجاور soAdjacent ويبقى معلَّماً، والمستوى الثاني زوجٌ متقابلٌ آخر لا يمسّ النجمة ولا مقابلها، والحلّ المشترك الوجه الأوسط محاطاً والمقابل مظلَّلاً للّمس', [lk, L, hm, hb0, ht, hb, st['res']])
+  st = await run('m3.u8.d3', F1); st = await opt(st, 'p1'); st = await act(st, 'wrong', 3); ctg = await ev("""() => { const sv = document.querySelector('#stage svg'), it = window.__item, m = sv.querySelector('[data-mark]'); if (!m) return null; const mb = m.getBBox(), mc = [mb.x + mb.width / 2, mb.y + mb.height / 2];
+    return [...sv.querySelectorAll('[data-help] rect')].map(r => { const x = +r.getAttribute('x'), y = +r.getAttribute('y'), w = +r.getAttribute('width'), h = +r.getAttribute('height'); return [x < mc[0] && mc[0] < x + w && y < mc[1] && mc[1] < y + h ? 1 : 0, Math.round(x + w / 2 - mc[0]), Math.round(y + h / 2 - mc[1])]; }); }""")
+  st = await act(st, 'wrong'); rvs = await ev("() => { const sv = document.querySelector('#stage svg'), m = sv.querySelector('[data-mark]'), r = sv.querySelector('[data-foldrv] text'); if (!m || !r) return null; const a = m.getBBox(), b = r.getBBox(); return [Math.round(b.x + b.width / 2 - a.x - a.width / 2), Math.round(b.y + b.height / 2 - a.y - a.height / 2)]; }")
+  nearv = lambda v, w: v is not None and abs(v - w) <= 8
+  check('C89G', ctg and len(ctg) == 2 and not any(c[0] for c in ctg) and all(abs(c[1]) <= 8 for c in ctg) and nearv(sorted(c[2] for c in ctg)[0], 74) and nearv(sorted(c[2] for c in ctg)[1], 148) and rvs and abs(rvs[0]) <= 8 and nearv(rvs[1], 148), 'المفتاح المطوي (المكعب): الحلّ المشترك الوجه الأوسط والمقابل لا النجمة، والكشف النجمة الخضراء على المقابل', [ctg, rvs])
+  st = await run('m3.u8.d3', F3); st = await opt(st, 'p2'); st = await num(st, 4); st = await num(st, 6); L = await logs(); h2 = await help_('text'); st = await act(st, 'wrong', 1); hp = await help_('text'); st = await num(st, 5); pk = await cnt('[data-pyrok] text')
+  check('C89G', L == ['soPyrBase', 'soPyrOver'] and h2 == 4 and hp == 4 and st['res'] and st['res']['ok'] and pk == 5, 'المفتاح المطوي (الهرم): نسيان القاعدة soPyrBase، ووجهٌ زائد soPyrOver والمستوى الثاني المثلّثات مرقّمة، والحلّ المشترك الأوجه إلا واحداً، والصواب الخمسة مرقّمة', [L, h2, hp, st['res'], pk])
+  st = await run('m3.u8.d3', F3); st = await opt(st, 'p2'); st = await act(st, 'wrong', 4); rv = await cnt('[data-foldrv] text')
+  check('C89G', st['res'] and not st['res']['ok'] and rv == 5, 'المفتاح المطوي (الهرم): الكشف يرقّم الأوجه الخمسة', [st['res'], rv])
+  # ---- مغلّف المجسّمات: 5 × 3 × 1 (رتبة 1)، ثم 3 × 3 × 3 (رتبة 2)، ثم 6 × 1 × 2
   W1, W2, W3 = sp['m3.u8.d4']
+  wkeys = lambda: ev("() => [...document.querySelectorAll('#stage .choices .pick')].map(b => +b.dataset.k).sort((a, b) => a - b)")
   st = await run('m3.u8.d4', W1); t1 = await tapEl('#stage svg [data-wface]'); on1 = await ev("() => (window.__wrapOn || []).length")
   st = await act(st, 'wrong', 2); L = await logs(); hm = await help_('rect')
-  st = await act(st, 'ok'); st = await opt(st, '23'); L2 = await logs(); wr = await ev("() => window.__wrapF")
-  st = await opt(st, '15'); L3 = await logs(); st = await opt(st, '46')
-  check('C89G', t1 and on1 == 1 and L == ['soaMissFace', 'soaMissFace'] and hm == 3 and L2[-1:] == ['soaHalf'] and wr == 0.5 and L3[-1:] == ['soaVolume'] and st['res'] and st['res']['ok'],
-        'مغلّف المجسّمات: اللمسة تحسب وجهاً، وثلاثة أوجه soaMissFace والمستوى الثاني الثلاثة الباقية، ونصف الورقة soaHalf تغطّي نصفها ويظهر العاري، والحجم soaVolume', [t1, on1, L, hm, L2, wr, L3, st['res']])
-  # ---- امتلئ الصندوق: 5 × 2 × 2، ثم 4 × 3 × 2، ثم 2 × 4 × 3 والحساب
+  st = await act(st, 'ok'); ks = await wkeys(); lb = await ev("() => [...document.querySelectorAll('#stage svg [data-alabs] text')].map(t => t.getAttribute('direction') === 'ltr' && / × /.test(t.textContent))"); lv = await ev("() => [...document.querySelectorAll('#stage svg [data-alabs] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim()).sort()")
+  st = await opt(st, '31'); L2 = await logs(); wr = await ev("() => window.__wrapF"); st = await opt(st, '61'); L3 = await logs(); al = await cnt('[data-arealab]'); av = await ev("() => [...document.querySelectorAll('#stage svg [data-arealab]')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim()).sort()"); wr2 = await ev("() => window.__wrapF"); st = await opt(st, '46')
+  check('C89G', t1 and on1 == 1 and L == ['soaMissFace', 'soaMissFace'] and hm == 3 and ks == [31, 46, 61] and len(lb) == 6 and all(lb) and CS(lv) == CS(['5 × 1', '1 × 3', '5 × 3', '1 × 3', '5 × 1', '5 × 3']) and CS(av) == CS(['5 × 1 = 5', '1 × 3 = 3', '5 × 3 = 15', '1 × 3 = 3', '5 × 1 = 5', '5 × 3 = 15']) and L2[-1:] == ['soaMissFace'] and abs(wr - 31 / 46) < .01 and L3[-1:] == ['soaExtraFace'] and al == 6 and wr2 > 1 and st['res'] and st['res']['ok'],
+        'مغلّف المجسّمات: اللمسة تحسب وجهاً، وثلاثة أوجه soaMissFace والمستوى الثاني الثلاثة الباقية، وأبعاد الأوجه الستة «أ × ب» من اليسار، وورقةٌ ينقصها وجه soaMissFace، ووجهٌ زائد soaExtraFace والمستوى الثاني مساحة كل وجه', [t1, on1, L, hm, ks, lb, lv, L2, wr, L3, al, av, wr2, st['res']])
+  st = await run('m3.u8.d4', W3); st = await act(st, 'ok'); ks = await wkeys(); st = await opt(st, '20'); L = await logs(); wr = await ev("() => window.__wrapF")
+  check('C89G', ks == [20, 34, 40] and L == ['soaHalf'] and wr == 0.5, 'مغلّف المجسّمات (6 × 1 × 2): نصف الورقة soaHalf تغطّي نصفها ويظهر العاري', [ks, L, wr])
+  st = await run('m3.u8.d4', W2); st = await act(st, 'ok'); ks = await wkeys(); st = await act(st, 'wrong', 3); ht = await help_('text'); tx = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim()).filter(x => /^2 ×|× 2$/.test(x)).length"); al3 = await cnt('[data-arealab]')
+  check('C89G', ks == [54, 63, 108] and ht >= 1 and tx == 1 and al3 == 6 and await step() == 1 and not st['res'], 'مغلّف المجسّمات (المكعب): خيارات الرتبة الثانية، والحلّ المشترك المساحات الثلاث مرّتين بلا ناتج، ومساحة كل وجهٍ باقيةٌ عليه', [ks, ht, tx, al3, st['res']])
+  st = await run('m3.u8.d4', W2); f0 = await tapEl('#stage svg [data-wface="back"]'); st = await done(st); kf = await ev("() => (window.__wrapOn || []).slice()"); st = await done(st); st = await done(st); tf = await ev("(k) => [(window.__wrapOn || []).length, (window.__wrapOn || []).includes(k)]", kf[0] if kf else '')
+  check('C89G', f0 and len(kf) == 1 and tf == [5, True], 'مغلّف المجسّمات: ما لُمس يبقى بعد الخطأ، والحلّ المشترك يترك وجهاً لم يلمسه الطفل', [kf, tf])
+  st = await act(st, 'wrong'); rv = await cnt('[data-wfacesrv] rect')
+  check('C89G', st['res'] and not st['res']['ok'] and rv == 6, 'مغلّف المجسّمات: الكشف بالخطوة التي أُخفقت يرسم الأوجه الستة', [st['res'], rv])
+  # ---- امتلئ الصندوق: 5 × 2 × 2، ثم 3 × 1 × 4، ثم 3 × 2 × 6 والحساب
   P1, P2, P3 = sp['m3.u9.d1']
   st = await run('m3.u9.d1', P1); i0 = await ev("() => window.__item.rNow ?? 0"); await press(1); r1 = await ev("() => window.__item.rNow"); c1 = await ev("() => { const t = document.querySelector('#stage svg [data-vcnt]'); return t ? +t.dataset.vcnt : -1; }")
-  st = await done(st); st = await done(st); L = await logs(); hr = await help_('line')
-  st = await act(st, 'ok'); await press(1, 2); st = await done(st); L2 = await logs(); top = await cnt('[data-vstack] polygon')
-  check('C89G', i0 == 0 and r1 == 1 and c1 == 5 and L == ['voRowShort', 'voRowShort'] and hr >= 1 and L2[-1:] == ['voFillOver'] and top == 3 * 5 * 2 * 3, 'امتلئ الصندوق: صفٌّ يعدّ خمسة، والوقوف قبل امتلاء الطبقة voRowShort والمستوى الثاني عمق الصندوق، والطبقة الزائدة voFillOver مرسومةً فوقه', [i0, r1, c1, L, hr, L2, top])
-  st = await act(st, 'ok'); ok = await cnt('[data-fillok] text')
-  check('C89G', st['res'] and st['res']['ok'] and ok >= 1, 'امتلئ الصندوق: بعد الطبقات يكتب الضربَ يساوي العدد', [st['res'], ok])
-  st = await run('m3.u9.d1', P3); st = await act(st, 'ok', 2); st = await opt(st, '2 × 4'); L = await logs(); st = await act(st, 'wrong'); L2 = await logs()
+  st = await done(st); st = await done(st); L = await logs(); hr = await help_('g[opacity="0.35"] polygon')
+  st = await act(st, 'ok'); await press(1, 2); ov = await ev("() => { const sv = document.querySelector('#stage svg'), c = sv.querySelector('[data-vcnt]'); if (!c) return -1; const a = c.getBBox(); return [...sv.querySelectorAll('[data-vstack] polygon')].filter(p => { const b = p.getBBox(); return b.x < a.x + a.width && a.x < b.x + b.width && b.y < a.y + a.height && a.y < b.y + b.height; }).length; }"); st = await done(st); L2 = await logs(); top = await cnt('[data-vstack] polygon')
+  check('C89G', i0 == 0 and r1 == 1 and c1 == 5 and L == ['voRowShort', 'voRowShort'] and hr >= 5 and L2[-1:] == ['voFillOver'] and top == 3 * 5 * 2 * 3 and ov == 0, 'امتلئ الصندوق: صفٌّ يعدّ خمسة، والوقوف قبل امتلاء الطبقة voRowShort والمستوى الثاني أشباح الصفوف الباقية، والطبقة الزائدة voFillOver مرسومةً فوقه', [i0, r1, c1, L, hr, L2, top, ov])
+  st = await act(st, 'ok'); ok = await ev("() => [...document.querySelectorAll('#stage svg [data-fillok] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim())")
+  check('C89G', st['res'] and st['res']['ok'] and CS(ok) == CS(['5 × 2 × 2 = 20']), 'امتلئ الصندوق: بعد الطبقات يكتب الضربَ يساوي العدد', [st['res'], ok])
+  st = await run('m3.u9.d1', P3); st = await act(st, 'ok', 2); st = await opt(st, '3 × 2'); L = await logs(); st = await act(st, 'wrong'); L2 = await logs()
   check('C89G', L == ['voLayer'] and L2[-1:] == ['voSum'], 'امتلئ الصندوق (الحساب): الطبقة وحدها voLayer، والجمع voSum', [L, L2])
-  st = await run('m3.u9.d1', P2); st = await act(st, 'wrong', 3); n3 = await ev("() => window.__gmN ? window.__gmN() : -1")
-  check('C89G', n3 == 2 and await help_('text') >= 1, 'امتلئ الصندوق: الحلّ المشترك على صفٍّ من امتلاء الطبقة (٢ من ٣)', n3)
-  # ---- صندوق العدّ: 5 × 3 × 2 سم
+  st = await act(st, 'wrong', 2); mr = await ev("() => [...document.querySelectorAll('#stage svg [data-fillrv=\"mul\"] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim())")
+  check('C89G', st['res'] and not st['res']['ok'] and CS(mr) == CS(['3 × 2 × 6 = 36']), 'امتلئ الصندوق: كشف الحساب يكتب الضرب الصحيح', mr)
+  st = await run('m3.u9.d1', P2); st = await act(st, 'wrong', 3); n3 = await ev("() => window.__gmN ? window.__gmN() : -1"); q3 = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].some(t => t.textContent.includes('؟'))")
+  st = await act(st, 'wrong'); rv = await cnt('[data-fillrv="row"]'); c3 = await ev("() => { const t = document.querySelector('#stage svg [data-vcnt]'); return t ? +t.dataset.vcnt : -1; }")
+  check('C89G', n3 == 0 and q3 and st['res'] and not st['res']['ok'] and rv == 1 and c3 == 3, 'امتلئ الصندوق: الحلّ المشترك على صفٍّ من الامتلاء والضرب بلا ناتج، والكشف الطبقة الأولى بعددها', [n3, q3, st['res'], rv, c3])
+  st = await run('m3.u9.d1', P2); st = await act(st, 'ok'); st = await act(st, 'wrong', 3); n4 = await ev("() => window.__gmN ? window.__gmN() : -1")   # الطبقات: الحلّ المشترك على ٣ من ٤ لا من البداية
+  check('C89G', n4 == 3 and await step() == 1 and not st['res'], 'امتلئ الصندوق: الحلّ المشترك في الطبقات على طبقةٍ من الامتلاء (٣ من ٤)', [n4, st['res']])
+  # ---- صندوق العدّ: 5 × 3 × 3 سم (رتبة L)، ثم 4 × 4 × 3، ثم 10 × 2 × 2 م (رتبة S)
   C1, C2, C3 = sp['m3.u9.d2']
-  st = await run('m3.u9.d2', C1); st = await num(st, 10); L = await logs(); g = await ev("() => window.__cbox")
-  st = await num(st, 62); st = await num(st, 30); st = await opt(st, 'cm2'); st = await opt(st, 'cm'); L2 = await logs(); st = await opt(st, 'cm3'); ok = await cnt('[data-cboxok] text')
-  check('C89G', L == ['voSum'] and g == [10, 30] and L2[-3:] == ['voSurface', 'voUnitSq', 'voUnitLen'] and st['res'] and st['res']['ok'] and ok >= 1, 'صندوق العدّ: الجمع voSum ويمتلئ الصندوق فيعدّ ثلاثين، والسطح voSurface، والمربّعة voUnitSq، والطول voUnitLen', [L, g, L2, st['res'], ok])
-  # ---- علبة الهدية الذكية: 24 (وعلبةٌ تسع 20)
+  st = await run('m3.u9.d2', C1); ks = await ev("() => [...document.querySelectorAll('#stage .choices.nums button')].map(b => +b.dataset.k).sort((a, b) => a - b)")
+  st = await num(st, 11); g = await ev("() => window.__cbox"); st = await num(st, 15); L = await logs(); hp = await help_('polygon'); ht = await help_('text'); hv = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim())")
+  st = await num(st, 45); st = await opt(st, 'cm2'); st = await opt(st, 'cm'); L2 = await logs(); st = await opt(st, 'cm3'); ok = await cnt('[data-cboxok] text')
+  check('C89G', ks == [11, 15, 45] and g == [11, 11] and L == ['voSum', 'voTwo'] and hp >= 15 and ht == 1 and CS(hv) == CS(['5 × 3']) and L2[-2:] == ['voUnitSq', 'voUnitLen'] and st['res'] and st['res']['ok'] and ok >= 1, 'صندوق العدّ: الجمع voSum يملأ الصندوق بأحد عشر فقط، والطبقة وحدها voTwo والمستوى الثاني الطبقة الأولى بضربها، والمربّعة voUnitSq، والطول voUnitLen', [ks, g, L, hp, ht, hv, L2, st['res'], ok])
+  st = await run('m3.u9.d2', C2); st = await num(st, 11); st = await num(st, 80); h2 = await ev("() => [...document.querySelectorAll('#stage svg [data-cblayer]')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim())")
+  check('C89G', CS(h2) == CS(['4 × 4']), 'صندوق العدّ (4 × 4 × 3): المستوى الثاني «العرض × العمق» لا الارتفاع', h2)
+  st = await run('m3.u9.d2', C2); st = await act(st, 'wrong', 3); q2 = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].some(t => t.textContent.includes('؟'))"); hp = await help_('polygon')
+  check('C89G', q2 and hp >= 16 and await step() == 0 and not st['res'], 'صندوق العدّ: الحلّ المشترك الطبقة الأولى والضرب بلا ناتجه', [q2, hp, st['res']])
+  st = await run('m3.u9.d2', C3); ks = await ev("() => [...document.querySelectorAll('#stage .choices.nums button')].map(b => +b.dataset.k).sort((a, b) => a - b)"); st = await num(st, 60); L = await logs(); g = await ev("() => window.__cbox")
+  st = await num(st, 40); us = await ev("() => [...document.querySelectorAll('#stage .choices .pick')].map(b => b.dataset.k).sort()"); st = await opt(st, 'm3')
+  check('C89G', ks == [40, 60, 88] and L == ['voExtraLayer'] and g == [60, 60] and us == ['m', 'm2', 'm3'] and st['res'] and st['res']['ok'], 'صندوق العدّ (بالمتر): طبقةٌ زائدة voExtraLayer تفيض فوقه، والوحدات بالمتر', [ks, L, g, us, st['res']])
+  # ---- علبة الهدية الذكية: 20 (وعلبةٌ تسع 18)، ثم 36، ثم 90 والثلاث تسعه
   H1, H2, H3 = sp['m3.u9.d3']
-  st = await run('m3.u9.d3', H1); await tapEl('#stage svg [data-giftbox="2"]'); st = await done(st); st = await act(st, 'wrong'); L = await logs(); hg = await help_('rect')
-  on0 = await ev("() => (window.__item.on || []).slice().sort().join(',')"); await tapEl('#stage svg [data-giftbox="2"]'); await tapEl('#stage svg [data-giftbox="1"]'); st = await done(st); s1 = await step()   # بعد الحلّ الآلي الخاطئ: الثالثة والأولى معلَّمتان
-  await ev("() => { window.__paperN = 0; }"); st = await opt(st, '1'); L2 = await logs(); pb = await ev("() => window.__paperN"); st = await opt(st, '0')
-  check('C89G', on0 == '0,2' and L == ['voFitPick', 'voFitPick'] and hg >= 1 and s1 == 1 and L2[-1:] == ['voMostPaper'] and pb == 2 and st['res'] and st['res']['ok'], 'علبة الهدية: علبةٌ لا تسع العدد voFitPick والمستوى الثاني العلب التي أخطأ فيها حكمه، ثم الأكثر ورقاً voMostPaper وأوراق العلبتين عمودان', [on0, L, hg, s1, L2, pb, st['res']])
+  st = await run('m3.u9.d3', H1); gv = await ev("() => { const g = document.querySelector('#stage svg [data-giftv]'); return g ? +g.dataset.giftv : -1; }"); await tapEl('#stage svg [data-giftbox="2"]'); st = await done(st); st = await act(st, 'wrong'); L = await logs(); hg = await help_('rect')
+  on0 = await ev("() => (window.__item.on || []).slice().sort().join(',')"); await tapEl('#stage svg [data-giftbox="2"]'); await tapEl('#stage svg [data-giftbox="1"]'); st = await done(st); s1 = await step()
+  st = await opt(st, '1'); pb = await ev("() => window.__paperN"); st = await opt(st, '1'); L2 = await logs(); hp = await help_('polygon'); hx = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069\\s]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))")
+  st = await opt(st, '0'); pb2 = await ev("() => window.__paperN"); ph = await ev("() => [...document.querySelectorAll('#stage svg [data-paper] rect')].map(r => Math.round(+r.getAttribute('height')))")
+  check('C89G', gv == 20 and on0 == '0,2' and L == ['voFitExtra', 'voFitExtra'] and hg == 2 and s1 == 1 and pb == 1 and L2[-2:] == ['voMostPaper', 'voMostPaper'] and hp == 1 and hx == ['64'] and st['res'] and st['res']['ok'] and pb2 == 2 and len(set(ph)) == 2,
+        'علبة الهدية: العدد المطلوب مكتوب، وعلبةٌ لا تسعه voFitPick والمستوى الثاني ما أخطأ فيه حكمه، والأكثر ورقاً voMostPaper ورقها وحده، والمستوى الثاني وجهها الأكبر وورقها، والصواب أوراق العلبتين', [gv, on0, L, hg, s1, pb, L2, hp, hx, st['res'], pb2, ph])
+  st = await run('m3.u9.d3', H1); await tapEl('#stage svg [data-giftbox="0"]'); st = await done(st); L = await logs()
+  check('C89G', L == ['voFitMiss'], 'علبة الهدية: ترك علبةٍ تسع العدد voFitMiss لا «علبةٌ لا تسع»', L)
+  st = await run('m3.u9.d3', H2); st = await act(st, 'wrong', 3); tq = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent.includes('؟'))")
+  check('C89G', len(tq) == 3 and all(tq) and await step() == 0, 'علبة الهدية: الحلّ المشترك يكتب ضرب كل علبةٍ بلا ناتجه', tq)
   st = await run('m3.u9.d3', H2); st = await act(st, 'ok'); st = await act(st, 'wrong', 3); ht = await help_('text')
   check('C89G', await step() == 1 and ht == 2, 'علبة الهدية: الحلّ المشترك يكتب ورق كل علبةٍ تسع العدد، والاختيار للطفل', ht)
+  st = await act(st, 'wrong'); rx = await ev("() => [...document.querySelectorAll('#stage svg [data-giftrv=\"1\"] rect')].map(r => Math.round(+r.getAttribute('x')))")
+  check('C89G', st['res'] and not st['res']['ok'] and rx == [236], 'علبة الهدية: الكشف في الخطوة الثانية يُحيط الأقلّ ورقاً', rx)
+  st = await run('m3.u9.d3', H3); gv = await ev("() => +(document.querySelector('#stage svg [data-giftv]') || { dataset: {} }).dataset.giftv"); st = await act(st, 'wrong', 4); rv = await cnt('[data-giftrv="0"] rect')
+  check('C89G', gv == 90 and st['res'] and not st['res']['ok'] and rv == 3, 'علبة الهدية (الثلاث تسعه): الكشف بالخطوة التي أُخفقت يُحيط العلب الثلاث', [gv, st['res'], rv])
+  # ---- الأرقام الغربية: الصيغ من اليسار
+  d0 = await ev("() => SET.digits"); await ev("() => { SET.digits = 'west'; }")
+  st = await run('m3.u8.d4', W1); st = await act(st, 'ok'); wl = await ev("() => [...document.querySelectorAll('#stage svg [data-alabs] text')].map(t => t.getAttribute('direction') === 'ltr' && /^[0-9]+ × [0-9]+$/.test(t.textContent.replace(/[\\u2066-\\u2069]/g, '')))")
+  st = await run('m3.u9.d3', H1); gl = await ev("() => [...document.querySelectorAll('#stage svg text')].filter(t => / × /.test(t.textContent)).map(t => t.textContent.includes('\\u2066') || t.getAttribute('direction') === 'ltr')")
+  st = await run('m3.u9.d1', P3); st = await act(st, 'ok', 2); ml = await ev("() => [...document.querySelectorAll('#stage .choices .pick')].map(b => /[0-9]/.test(b.textContent) && !/[٠-٩]/.test(b.textContent) && b.textContent.includes('\\u2066'))")
+  await ev("(d) => { SET.digits = d; }", d0)
+  check('C89G', len(wl) == 6 and all(wl) and len(gl) == 3 and all(gl) and len(ml) == 3 and all(ml), 'الأرقام الغربية: أبعاد المغلّف وأبعاد العلب وخيارات الضرب تُقرأ من اليسار', [wl, gl, ml])
   # ---- المغامرتان: سطر ما قالته فوضى والصحيح
   for lid, n in (('m3.u8.d6', 8), ('m3.u9.d5', 6)):
     nocap = []
@@ -2204,7 +2330,7 @@ async def c45h(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch()
-    for k, f in (('STORY', story), ('MINUS', minus), ('OFFER', offer), ('FRAME', frame), ('TEN', ten), ('DRAW', draw), ('C9G', c9g), ('C8G', c8g), ('C7G', c7g), ('C6G', c6g), ('C5G', c5g), ('C34G', c34g), ('C12G', c12g), ('C01G', c01g), ('C23G', c23g), ('C45G', c45g), ('C45H', c45h), ('C67G', c67g), ('C89G', c89g), ('G01M', g01m), ('X01G', x01g), ('HELPG', helpg), ('HOLDG', holdg), ('RUNGG', rungg), ('G87M', g87m), ('TOGG', togg), ('PFL', pfl)):
+    for k, f in (('STORY', story), ('MINUS', minus), ('OFFER', offer), ('FRAME', frame), ('TEN', ten), ('DRAW', draw), ('C9G', c9g), ('C89T', c89t), ('C8G', c8g), ('C7G', c7g), ('C6G', c6g), ('C5G', c5g), ('C34G', c34g), ('C12G', c12g), ('C01G', c01g), ('C23G', c23g), ('C45G', c45g), ('C45H', c45h), ('C67G', c67g), ('C89G', c89g), ('G01M', g01m), ('X01G', x01g), ('HELPG', helpg), ('HOLDG', holdg), ('RUNGG', rungg), ('G87M', g87m), ('TOGG', togg), ('PFL', pfl)):
       if not on(k): continue
       try: await f(b)
       except Exception as e: check(k, False, 'توقّف القسم باستثناء', str(e)[:300])   # (على النسخة القديمة يمضي البند إلى «كم؟» فلا تُلمس أزرار البناء)
