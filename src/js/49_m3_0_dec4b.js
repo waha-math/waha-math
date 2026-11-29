@@ -164,7 +164,7 @@ function fwCap(t, I, x, err0) { try { const bad = cands => cands.find(c => { con
     if (t === 'quadMissing' && err0 === 'quad180') return [`${labelText('fwQuadSum')} 180`, `${labelText('fwQuadSum')} 360`];   /* فوضى قالت المجموع، لا الزاوية */
     if (FW_DEG.has(t) && x.nums) { const b = t === 'reflexOf' ? x.deg : t === 'isoAngle' && err0 === 'isoAtApex' ? x.apex : bad(x.nums); return b == null ? null : [`${b} ${labelText('cpDeg')}`, `${x.want} ${labelText('cpDeg')}`]; }   /* ما تقوله فوضى (المنعكسة: «هي القراءة نفسها»)، لا من الخيارات المختارة عشوائياً */
     if (I.cap) return I.cap(x, err0, bad); } catch (e) {} return null; }
-function fwStrip(cap) { const sv = newStage(96, { oasis: false, ground: 0 }), g = el('g', { 'pointer-events': 'none', 'data-fwcap': 1 }, sv); el('rect', { x: 20, y: 6, width: 320, height: 84, rx: 14, fill: '#fffdf6', stroke: css('--line'), 'stroke-width': 2 }, g);
+function fwStrip(cap) { const sv = newStage(96, { oasis: false, ground: 0 }); sv.style.minHeight = '70px'; const g = el('g', { 'pointer-events': 'none', 'data-fwcap': 1 }, sv); el('rect', { x: 20, y: 6, width: 320, height: 84, rx: 14, fill: '#fffdf6', stroke: css('--line'), 'stroke-width': 2 }, g);
   [[labelText('fwChaos') + ' ' + cap[0], '#c8392d', 38], [labelText('fwRight') + ' ' + cap[1], ARC.ok, 72]].forEach(([s, col, y]) => { const t = el('text', { x: 180, y, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: col, direction: 'rtl' }, g); t.textContent = s;
     let w = 0; try { w = t.getComputedTextLength(); } catch (e) {} if (w > 296) t.setAttribute('font-size', Math.max(12, 17 * 296 / w).toFixed(1)); });
   return sv; }
