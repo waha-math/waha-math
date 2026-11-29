@@ -231,7 +231,7 @@ ITEM.compCut = { ...a2NumItem,
 /* ================= بطاقة مساحة بوحدتها (د4 ود5): [القيمة، 'm2' | 'cm2'] ================= */
 function a2Card(parent, x, y, v, u, o = {}) { const g = el('g', { transform: `translate(${x} ${y})`, 'pointer-events': 'none' }, parent), w = o.w || 136;
   el('rect', { x: -w / 2, y: -30, width: w, height: 60, rx: 14, fill: o.fill || '#fff', stroke: o.stroke || A2.ink, 'stroke-width': 2.5, 'stroke-dasharray': o.dash || null }, g);
-  const t = el('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-size': o.fs || 22, 'font-weight': 800, fill: o.col || A2.ink, direction: 'rtl' }, g); t.textContent = v == null ? '؟ ' + labelText(u === 'm2' ? 'arM2' : 'arCm2') : `${v} ${labelText(u === 'm2' ? 'arM2' : 'arCm2')}`; return { g, t }; }
+  const t = el('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-size': o.fs || 22, 'font-weight': 800, fill: o.col || A2.ink, direction: 'rtl' }, g); t.textContent = v == null ? '؟ ' + labelText(u === 'm2' ? 'arM2' : 'arCm2') : `${MS(String(v))} ${labelText(u === 'm2' ? 'arM2' : 'arCm2')}`; return { g, t }; }   /* بأرقامي (المراجع A لدفعة S3-U4/U5، 9) */
 const a2Line = (v, u) => 'gen.a2.v.' + v + '.' + u;
 
 /* ================= ⑨ التحويل بين سم² وم² (C308): v، from m2 | cm2؛ أو room [ط، ع] بوحدة u (غرفة بالمتر تُطلب بالسم²، أو مستطيل بالسم يُطلب بالم²) ================= */

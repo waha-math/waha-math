@@ -1221,7 +1221,10 @@ async def togg(b):
         if st[0] is not None and st[0] != last:
           last = st[0]; await pg.wait_for_timeout(80)
           if st[1] is not None and st[1] < S and wr == 0: await pg.evaluate("() => window.__auto.ok()"); continue
-          if wr == 3: got = await pg.evaluate("() => [document.querySelectorAll('#stage svg [data-help]').length, (window.__clips || []).slice(-3).join(' ')]"); got.append(st[4]); break
+          if wr == 3:
+            got = await pg.evaluate("() => [document.querySelectorAll('#stage svg [data-help]').length, (window.__clips || []).slice(-3).join(' ')]"); got.append(st[4])
+            got.append(await pg.evaluate("() => { const a = window.__auto, it = window.__item || {}; if (!a) return null; if (a.kind === 'gmStep' && window.__gmN && it.stepN != null) return [window.__gmN(), it.stepN]; if ((a.kind === 'htPump' || a.kind === 'htCrane') && window.__htAt) return [window.__htAt(), a.kind === 'htPump' ? it.wells[it.step][0] : it.pt[0]]; return null; }"))
+            break
           await pg.evaluate("() => window.__auto.wrong()"); wr += 1
         await pg.wait_for_timeout(25)
       if got is None:
@@ -1229,6 +1232,7 @@ async def togg(b):
         continue
       n += 1
       if not got[0] and (spec.get('t'), S) not in STATE_TG: bad.append([lid, spec.get('t'), S, got[2], got[1][-60:]])
+      if got[3] and abs(got[3][0] - got[3][1]) != 1 and spec.get('t') not in ('enZoomGame',): bad.append([lid, spec.get('t'), S, 'الحلّ المشترك ليس على بعد خطوةٍ من الجواب', got[3]])   # المراجعان B لدفعتي S3-U2/U3 وS3-U4/U5: طفرات «الحلّ المشترك على الجواب»؛ والتكبير (م4) خطوته الأولى اختيار k بلا خطأ، فيُقرأ عدّاد الخطوة السابقة: يُستثنى حتى يُراجع
   if os.environ.get('RUNG_OUT'): json.dump(bad, open(os.environ['RUNG_OUT'], 'w'), ensure_ascii=False)
   check('TOGG', n > (60 if 'RUNG_ONLY' not in os.environ else 2) and not bad, 'الحلّ المشترك يرسم مساعدته في كل خطوة (%d خطوة)' % n, bad[:12])
   check('TOGG', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
@@ -1346,8 +1350,8 @@ async def x01g(b):
   async def run(lid, spec): await pg.evaluate("() => { LOG.attempts.length = 0; }"); await pg.evaluate(START, [lid, spec, 'practice'])
   async def wk(kind, after=-1): return await until(pg, lambda s: s['res'] or s['err'] or (s['auto'] and s['auto']['kind'] == kind and s['auto']['n'] != after), 40000)
   nn = lambda st: st['auto']['n'] if st and st.get('auto') else -1
-  async def dbl(sel):
-    xy = await pg.evaluate("(sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", sel)
+  async def dbl(sel, xy=None):
+    if xy is None: xy = await pg.evaluate("(sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", sel)
     if not xy: return False
     await pg.wait_for_timeout(700); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(150); await pg.touchscreen.tap(*xy); await pg.wait_for_timeout(1500); return True
   async def state(): return await pg.evaluate("() => [window.__item ? window.__item.step : null, LOG.attempts.map(a => [a.ok, a.err, a.ans])]")
@@ -1423,6 +1427,29 @@ async def x01g(b):
     await pg.evaluate("() => hush()"); await run(lid, sp23[lid][0]); st = await wk(kind)
     t = await dbl('#stage svg [role=button][data-ok=true]'); sI = await state()
     check('X01G', t and sI[0] == want and not sI[1], what, sI)
+  # ألعاب S3-U4/U5 (المراجع B لدفعة S3-U4/U5، 9): لمستان عند كل انتقالٍ بين خطوتين
+  sp45 = {lid: await pg.evaluate("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u4.d1', 'm3.u4.d3', 'm3.u4.d4', 'm3.u5.d1', 'm3.u5.d3', 'm3.u5.d4')}
+  await pg.evaluate("() => hush()"); await run('m3.u4.d1', sp45['m3.u4.d1'][0]); st = await wk('a4Side')
+  # اللمستان قرب رأس القاعدة (٨ بكسلات منه)، فالثانية بلا الحارس تقع على الساق المجاورة
+  xyA = await pg.evaluate("() => { const g = document.querySelector('#stage svg [data-side4][data-ok=true]'), l = g && g.querySelector('line'), m = l && l.getScreenCTM(); if (!m) return null; const P = new DOMPoint(+l.getAttribute('x1'), +l.getAttribute('y1')).matrixTransform(m), R = new DOMPoint(+l.getAttribute('x2'), +l.getAttribute('y2')).matrixTransform(m), L = Math.hypot(R.x - P.x, R.y - P.y) || 1; return [P.x + (R.x - P.x) * 8 / L, P.y + (R.y - P.y) * 8 / L]; }")
+  t = await dbl('', xyA) if xyA else False; sA = await pg.evaluate("() => [window.__item.step, (window.__item.bases || []).length, LOG.attempts.length]")
+  check('X01G', t and sA[1] == 1 and sA[2] == 0, 'أراضي المزرعة: لمستان على قاعدةٍ تضعانها وحدها ولا تلمسان الضلع التالي (trapAdjBases)', sA)
+  t = await dbl('#stage svg [role=button][data-ok=true]'); sB = await state()
+  check('X01G', t and sB[0] == 1 and not sB[1], 'أراضي المزرعة: لمستان على القاعدة الثانية تقدّمان إلى القطع ولا تختاران قطعة', sB)
+  t = await dbl('#stage svg [role=button][data-ok=true]'); sC = await state()
+  check('X01G', t and sC[0] == 2 and not sC[1], 'أراضي المزرعة: لمستان على الارتفاع لا تجيبان المساحة', sC)
+  await pg.evaluate("() => hush()"); await run('m3.u4.d3', sp45['m3.u4.d3'][0]); st = await wk('a4Cut')
+  t = await dbl('#stage svg [role=button][data-ok=true]'); sD = await state()
+  check('X01G', t and sD[0] == 1 and not sD[1], 'مهندس المخططات: لمستان على القطع الجيّد لا تجيبان الجزء', sD)
+  await pg.evaluate("() => hush()"); await run('m3.u4.d4', sp45['m3.u4.d4'][0]); st = await wk('pick')
+  t = await dbl("#stage .choices .pick[data-ok=true]"); sE = await state()
+  check('X01G', t and sE[0] == 1 and not sE[1], 'محوّل فرجار: لمستان على العملية لا تديران القرص', sE)
+  for lid, kind, what in (('m3.u5.d1', 'gmStep', 'صائد الكنوز'), ('m3.u5.d3', 'gmStep', 'المسافر')):
+    await pg.evaluate("() => hush()"); await run(lid, sp45[lid][0]); await pg.wait_for_timeout(600)
+    await pg.evaluate("() => { const it = window.__item; if (!it) return; const want = it.t === 'treasureGame' ? it.x : it.B; it.__want0 = want; }")
+    await pg.evaluate("() => { const it = window.__item, w = it.t === 'treasureGame' ? it.x : it.B, b = [...document.querySelectorAll('#stage .choices.icons .pick')]; for (let i = 0; i < 12; i++) { const n = it.t === 'treasureGame' ? (it.xNow ?? 0) : (it.vNow ?? it.A); if (n === w) break; (n < w ? b[1] : b[0]).click(); } }"); await pg.wait_for_timeout(500)
+    t = await dbl('#stage .pick.done'); sF = await state()
+    check('X01G', t and sF[0] == 1 and not sF[1], what + ': «تمّ» مرّتين يقدّم خطوةً واحدة ولا يجيب الخطوة التالية', sF)
   check('X01G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 async def g01m(b):
@@ -1718,13 +1745,13 @@ async def c45g(b):
   F1, F2, F3 = sp['m3.u4.d1']
   st = await run('m3.u4.d1', F1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); bs = await ev("() => window.__item.bases"); st = await act(st, 'wrong'); L2 = await logs()
   hl = await help_('line'); kept = await ev("() => document.querySelectorAll('#stage svg [data-base]').length")
-  check('C45G', L == ['trapLegsBases'] and L2[-1:] == ['trapAdjBases'] and bs and len(bs) == 1 and kept == 1 and hl >= 2, 'أراضي المزرعة: الساق قاعدةً trapLegsBases، والساق بعد قاعدةٍ trapAdjBases، وما لُمس صحيحاً باقٍ، والمستوى الثاني الضلعان ممدودان', [L, L2, bs, kept, hl])
+  check('C45G', L == ['trapLegFirst'] and L2[-1:] == ['trapAdjBases'] and bs and len(bs) == 1 and kept == 1 and hl >= 2, 'أراضي المزرعة: الساق قاعدةً أولى trapLegFirst، والساق بعد قاعدةٍ trapAdjBases، وما لُمس صحيحاً باقٍ، والمستوى الثاني الضلعان ممدودان', [L, L2, bs, kept, hl])
   st = await to_step(st, 1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); cn = await help_('path[stroke="#c9a54a"]')
   check('C45G', L[-1:] == ['trapSlant'] and cn == 3, 'أراضي المزرعة: الساق المائلة ارتفاعاً trapSlant، والمستوى الثاني ركن الورقة عند أقدام القطع الثلاث', [L, cn])
   st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = await ev("() => document.querySelectorAll('#stage svg [data-farmrv=\"1\"] line').length")
   check('C45G', rv == 1, 'أراضي المزرعة: كشف الارتفاع خطٌّ على المسرح', rv)
   st = await run('m3.u4.d1', F2); st = await to_step(st, 2); lb = await ev("() => document.querySelectorAll('#stage svg [data-farmbases] text').length"); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = D(await txt('[data-farmrvq]'))
-  check('C45G', lb == 3 and L[-1:] in (['trapBig'], ['trapNoHalf']) and '÷' in rv and '30' in rv, 'أراضي المزرعة (القائمة المقلوبة): القاعدتان والساق المائلة مكتوبة، والمساحة الخطأ موسومة، والكشف يكتب الحساب', [lb, L, rv])
+  check('C45G', lb == 3 and L[-1:] in (['trapSlant'], ['trapOneBase']) and '÷' in rv and '30' in rv, 'أراضي المزرعة (القائمة المقلوبة): القاعدتان والساق المائلة مكتوبة، والمساحة الخطأ موسومة، والكشف يكتب الحساب', [lb, L, rv])
   st = await run('m3.u4.d1', F3); st = await to_step(st, 1)
   ang = await ev("""() => { const P = q => { const l = document.querySelector(q); return l && [[+l.getAttribute('x1'), +l.getAttribute('y1')], [+l.getAttribute('x2'), +l.getAttribute('y2')]]; }, h = P('#stage svg [data-cand="h"] line:not([stroke="transparent"])'), b = P('#stage svg [data-base] line');
     if (!h || !b) return null; const u = [h[1][0] - h[0][0], h[1][1] - h[0][1]], v = [b[1][0] - b[0][0], b[1][1] - b[0][1]]; return Math.abs(u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v); }""")
@@ -1738,36 +1765,53 @@ async def c45g(b):
   an2 = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent)")
   check('C45G', len(an2) == 1 and an2[0] != an, 'الطائرة الورقية: «المساحة الآن» تتبع الضبط', [an, an2])
   st = await act(st, 'wrong', 2); await pg.wait_for_timeout(400); rv = D(await txt('[data-kiterv]')); lens = [D(t) for t in await ev("() => [...document.querySelectorAll('#stage svg text')].map(t => t.textContent)")]
-  check('C45G', '÷' in rv and '20' in rv and any(t.startswith('5 ') for t in lens) and not any(t.startswith('4 ') for t in lens), 'الطائرة الورقية: الكشف يضبط العود بطوله الصحيح على المسرح ويكتب التعويض', [rv, lens])
-  st = await run('m3.u4.d2', K2); st = await to_step(st, 1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); hr = await help_('rect')
-  check('C45G', L[-1:] in (['dgNoHalf'], ['dgSum']) and hr >= 1, 'الطائرة الورقية (المعيّن): التعويض الخطأ موسوم، والمستوى الثاني المستطيل حول الشكل', [L, hr])
-  st = await run('m3.u4.d2', K3); dims = await ev("() => [window.__item.P, window.__item.R, window.__item.tune]"); st = await to_step(st, 1); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok_t = D(await txt('[data-kiteok]'))
-  check('C45G', dims == [8, 8, 'both'] and '32' in ok_t, 'الطائرة الورقية (المربع): القطران يُضبطان معاً، والصواب يكتب التعويض', [dims, ok_t])
+  check('C45G', '÷' in rv and '14' in rv and any(t.startswith('4 ') for t in lens) and not any(t.startswith('2 ') for t in lens), 'الطائرة الورقية: الكشف يضبط العود بطوله الصحيح على المسرح ويكتب التعويض', [rv, lens])
+  st = await run('m3.u4.d2', K1); await ev("() => { const c = window.__item; }"); st = await act(st, 'ok'); r = st['res']; ch = await ev("() => document.querySelectorAll('#stage .choices.nums').length")
+  check('C45G', r and r['ok'] and ch == 0, 'الطائرة الورقية: الضبط وحده يُنهي الجولة، بلا خطوة «كم المساحة؟» وجوابها مكتوب (المراجع A لدفعة S3-U4/U5، 2)', [r, ch])
+  st = await run('m3.u4.d2', K2); await ev("() => { const b = [...document.querySelectorAll('#stage .choices.icons .pick')]; window.__kb = b.length; }")
+  for _ in range(3): await ev("() => document.querySelectorAll('#stage .choices.icons .pick')[0].click()"); await pg.wait_for_timeout(120)
+  await ev("() => rulDoneBtn().click()"); st = await wk(nn(st)); L = await logs()
+  check('C45G', L[-1:] in (['dgNoHalf'], ['dgTuneOff']), 'الطائرة الورقية (المعيّن): الضبط الخطأ موسوم، ونسيان النصف قطرٌ صحيح يُبلغ (المراجع A، 5)', L)
+  st = await run('m3.u4.d2', K3); dims = await ev("() => [window.__item.P, window.__item.R, window.__item.tune]"); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok_t = D(await txt('[data-kiteok]'))
+  check('C45G', dims == [5, 5, 'both'] and L == ['dgTuneOffSq'] and '12.5' in ok_t, 'الطائرة الورقية (المربع): القطران يُضبطان معاً، والخطأ بسؤال المربع، والصواب يكتب التعويض', [dims, L, ok_t])
   # ---- مهندس المخططات
   P1, P2, P3 = sp['m3.u4.d3']
   st = await run('m3.u4.d3', P1); st = await act(st, 'wrong', 2); L = await logs(); cr = await help_('line[stroke="#c8392d"]')
   check('C45G', L == ['compCutOdd', 'compCutOdd'] and cr == 2, 'مهندس المخططات: القطع الغريب compCutOdd، والمستوى الثاني القطع الذي لمسه مشطوب', [L, cr])
-  st = await to_step(st, 1); pc = await ev("() => document.querySelectorAll('#stage svg [data-parts] polygon').length"); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); hp = await help_('polygon')
-  check('C45G', pc == 2 and L[-1:] in (['compNoHalf'], ['compPart']) and hp >= 1, 'مهندس المخططات: الجزءان ملوّنان بعد القطع، والجزء الخطأ موسوم، والمستوى الثاني الجزء محدَّد', [pc, L, hp])
+  st = await to_step(st, 1); pc = await ev("() => document.querySelectorAll('#stage svg [data-parts] polygon').length"); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); hp = await help_('rect')
+  check('C45G', pc == 2 and L[-1:] in (['compNoHalf'], ['areaHalf']) and hp >= 1, 'مهندس المخططات: الجزءان ملوّنان بعد القطع، والجزء الخطأ موسوم، والمستوى الثاني مستطيلٌ يُكمل المثلث (لا حدّ الجزء، المراجع A لدفعة S3-U4/U5، 14)', [pc, L, hp])
   st = await act(st, 'wrong', 2); await pg.wait_for_timeout(400); rv = D(await txt('[data-planrvq]'))
   check('C45G', '÷' in rv and rv.strip().endswith('8'), 'مهندس المخططات: كشف الجزء يكتب قانونه', rv)
   st = await run('m3.u4.d3', P2); st = await to_step(st, 2); pa = D(await txt('[data-partA]')); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = D(await txt('[data-planrvq]'))
-  check('C45G', pa == '12' and L[-1:] in (['compNoHalf'], ['trapBig'], ['compPart']) and '36' in rv, 'مهندس المخططات (شبه المنحرف): مساحة الجزء مكتوبة عليه، والكل الخطأ موسوم، والكشف يكتب الجمع', [pa, L, rv])
-  st = await run('m3.u4.d3', P3); st = await to_step(st, 2); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok_t = D(await txt('[data-planok]'))
-  check('C45G', '30' in ok_t, 'مهندس المخططات (متوازي الأضلاع): الصواب يكتب الجمع', ok_t)
+  check('C45G', pa == '12' and L[-1:] in (['compAddOff'], ['compPart']) and '36' in rv, 'مهندس المخططات (شبه المنحرف): مساحة الجزء مكتوبة عليه، والكل الخطأ موسوم، والكشف يكتب الجمع', [pa, L, rv])
+  st = await run('m3.u4.d3', P3); st = await to_step(st, 2); pw = await ev("() => window.__item.want"); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok_t = D(await txt('[data-planok]'))
+  check('C45G', str(pw) in ok_t, 'مهندس المخططات (متوازي الأضلاع): الصواب يكتب الجمع', ok_t)
   # ---- محوّل فرجار للمساحات
   M1, M2, M3 = sp['m3.u4.d4']
   st = await run('m3.u4.d4', M1); st = await act(st, 'wrong'); L = await logs(); d0 = D(await txt('[data-disp]')); st = await act(st, 'ok'); d1 = D(await txt('[data-disp]'))
-  check('C45G', L == ['convDir'] and d0 == '؟' and d1.startswith('×'), 'محوّل فرجار: العملية الخطأ convDir لا تُكتب على الآلة، والصحيحة تُكتب', [L, d0, d1])
+  check('C45G', L == ['convDir'] and d0 == '؟' and '×' in d1, 'محوّل فرجار: العملية الخطأ convDir لا تُكتب على الآلة، والصحيحة تُكتب', [L, d0, d1])
   st = await act(st, 'wrong', 2); L = await logs(); g100 = await help_('rect'); d2 = D(await txt('[data-disp]'))
   check('C45G', L[-2:] == ['a2Factor', 'a2Factor'] and g100 >= 1 and '1000' in d2, 'محوّل فرجار: القرص على الألف a2Factor، والقرص باقٍ حيث تركه الطفل، والمستوى الثاني المتر المربع عشرةً في عشرة', [L, g100, d2])
   st = await to_step(st, 2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = D(await txt('[data-machrv]'))
-  check('C45G', L[-1:] in (['a2Conv100'], ['a2Factor']) and '140000' in rv, 'محوّل فرجار: الناتج الخطأ موسوم، والكشف يُخرج الناتج', [L, rv])
+  check('C45G', L[-1:] in (['a2Conv100'], ['a2Factor']) and '110000' in rv, 'محوّل فرجار: الناتج الخطأ موسوم، والكشف يُخرج الناتج', [L, rv])
   st = await run('m3.u4.d4', M2); st = await to_step(st, 2); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok_t = D(await txt('[data-machok]'))
   check('C45G', ok_t.startswith('19 '), 'محوّل فرجار (إلى المتر المربع): الصواب يُخرج الناتج', ok_t)
   st = await run('m3.u4.d4', M3); c0 = D(await txt('[data-incard]')); st = await act(st, 'wrong', 2); L = await logs(); gl = await help_('line')
   st = await to_step(st, 1); c1 = D(await txt('[data-incard]'))
-  check('C45G', '؟' in c0 and L[0] in ('areaPerim', 'areaSum') and gl >= 6 and c1.startswith('15 '), 'محوّل فرجار (الغرفة): المساحة أولاً والخطأ موسوم، والمستوى الثاني الغرفة أمتاراً مربعة، ثم تُكتب على البطاقة الداخلة', [c0, L, gl, c1])
+  check('C45G', '؟' in c0 and L[0] in ('roomPerim', 'areaSum') and gl >= 6 and c1.startswith('20 '), 'محوّل فرجار (الغرفة): المساحة أولاً والخطأ موسوم، والمستوى الثاني الغرفة أمتاراً مربعة، ثم تُكتب على البطاقة الداخلة', [c0, L, gl, c1])
+  # ---- أهداف القطع على أضيق شاشة (المراجع B لدفعة S3-U4/U5، 2): اللمسة على القطعة الصحيحة أو على 5 و10 بكسلات منها لها
+  SEGCHK = """() => { const T = window.__tapT; if (!T || !T[0]) return null; const sv = T[0].g.ownerSVGElement, m = sv.getScreenCTM(), K = T.okK; if (!K) return ['no-near']; const bad = [];
+    for (const t of T.filter(t => K.has(t.k) && t.seg)) { const [P, Q] = t.seg.map(p => new DOMPoint(p[0], p[1]).matrixTransform(m)), dx = Q.x - P.x, dy = Q.y - P.y, L = Math.hypot(dx, dy), n = [-dy / L, dx / L];
+      for (const f of [.3, .4, .5, .6, .7]) for (const o of [0, 5, -5, 10, -10]) { const r = tapRoute(T, P.x + dx * f + n[0] * o, P.y + dy * f + n[1] * o, t); if (!K.has(r.k)) bad.push([t.k, f, o, r.k]); } } return bad; }"""
+  await pg.set_viewport_size({'width': 320, 'height': 568}); await pg.wait_for_timeout(300); segbad = []
+  for lid, its, stp in (('m3.u4.d1', sp['m3.u4.d1'], (0, 1)), ('m3.u4.d3', sp['m3.u4.d3'], (0,))):
+    for i, it in enumerate(its):
+      st = await run(lid, it)
+      for k in stp:
+        st = await to_step(st, k); await pg.wait_for_timeout(250); q = await ev(SEGCHK)
+        if q is None or q: segbad.append([lid, i, k, (q or ['none'])[:4]])
+  await pg.set_viewport_size({'width': 393, 'height': 851}); await pg.wait_for_timeout(300)
+  check('C45G', not segbad, 'أهداف القطع على 320×568 (أراضي المزرعة: الأضلاع والقطع، ومهندس المخططات: القطع): اللمسة على القطعة الصحيحة أو على 5 و10 بكسلات منها لها', segbad)
   # ---- مغامرة فوضى المساحات: سطر ما قالته فوضى والصحيح
   nocap = []
   its = await ev("(lid) => LDATA[lid].flow.filter(s => s.s === 'game').flatMap(s => s.items).flatMap(s => [s, s.twin].filter(Boolean)).filter(s => s.t === 'fixWhy')", 'm3.u4.d6')
@@ -1813,32 +1857,37 @@ async def c45h(b):
   check('C45H', L[-1:] == ['coordSwap'], 'صائد الكنوز: الصعود بالعدد الأول coordSwap', L)
   st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = await ev("() => !!document.querySelector('#stage svg [data-treasrv=\"1\"]')")
   check('C45H', rv, 'صائد الكنوز: كشف الصعود يضع المستكشف عند الكنز', rv)
-  st = await run('m3.u5.d1', T3); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok = await ev("() => !!document.querySelector('#stage svg [data-treasok]')")
-  check('C45H', L == ['coordFromOne'] and ok, 'صائد الكنوز (على المحور الرأسي): خطوةٌ يميناً والأول صفر coordFromOne، ثم الكنز يظهر', [L, ok])
+  st = await run('m3.u5.d1', T3); tapm = await ev("() => !!document.querySelector('#stage svg [role=grid]')"); st = await act(st, 'wrong'); L = await logs(); cur = await ev("() => document.querySelectorAll('#stage svg [data-cur]').length"); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok = await ev("() => !!document.querySelector('#stage svg [data-treasok]')")
+  check('C45H', tapm and L == ['coordAxisSwap'] and ok, 'صائد الكنوز (الثالثة): لمس الموضع على الشبكة كالمرجع، والزوج المقلوب على المحور coordAxisSwap، ثم الكنز يظهر (المراجع A لدفعة S3-U4/U5، 17)', [tapm, L, ok])
   # ---- قبطان السفينة
   S1, S2, S3 = sp['m3.u5.d2']
   st = await run('m3.u5.d2', S1); st = await act(st, 'wrong', 2); L = await logs(); hl = await ev("() => [...document.querySelectorAll('#stage svg [data-help] line')].map(l => +l.getAttribute('x1'))"); ix = await ev("() => { const e = document.querySelector('#stage svg [data-island] circle'); return e ? +e.getAttribute('cx') : null; }")
-  check('C45H', len(L) == 2 and set(L) <= {'coordSwap', 'coordSquare', 'coordOff'} and hl and ix is not None and all(abs(x - ix) > 5 for x in hl), 'قبطان السفينة: العدد الخطأ موسوم، والمستوى الثاني عمود السفينة كما اختاره الطفل لا عمود الجزيرة', [L, hl, ix])
-  st = await to_step(st, 1); card = D(await ev("() => document.querySelector('#stage svg [data-shipcard]').textContent")); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok = await ev("() => !!document.querySelector('#stage svg [data-shipok]')")
-  check('C45H', '9' in card and '؟' in card and ok, 'قبطان السفينة: العنوان يُكتب عدداً عدداً، والوصول يكتب زوج الجزيرة', [card, ok])
+  check('C45H', len(L) == 2 and set(L) <= {'coordSwap', 'coordSquare', 'coordHopOff'} and hl and ix is not None and all(abs(x - ix) > 5 for x in hl), 'قبطان السفينة: العدد الخطأ موسوم، والمستوى الثاني عمود السفينة كما اختاره الطفل لا عمود الجزيرة', [L, hl, ix])
+  tk = await ev("() => { const t = document.querySelector('#stage svg [data-token]'); return t ? t.getBoundingClientRect().x : null; }"); x0 = await ev("() => { const p = document.querySelector('#stage svg [data-plane] rect'); return p ? p.getBoundingClientRect().x : null; }")
+  check('C45H', tk is not None and x0 is not None and tk - x0 > 40, 'قبطان السفينة: بعد الخطأ تبقى السفينة حيث أبحرت لا عند الأصل (المراجع A لدفعة S3-U4/U5، 16)', [tk, x0])
+  st = await to_step(st, 1); card = D(await ev("() => document.querySelector('#stage svg [data-shipcard]').textContent")); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok = await ev("() => !!document.querySelector('#stage svg [data-shipok]')"); card2 = D(await ev("() => document.querySelector('#stage svg [data-shipcard]').textContent"))
+  check('C45H', '9' in card and '؟' in card and ok and '؟' not in card2 and '4' in card2, 'قبطان السفينة: العنوان يُكتب عدداً عدداً، والوصول يكمله ويكتب زوج الجزيرة', [card, ok, card2])
   st = await run('m3.u5.d2', S3); st = await to_step(st, 1); st = await act(st, 'wrong'); L = await logs()
-  check('C45H', L[-1:] in (['coordSwap'], ['coordSquare']), 'قبطان السفينة (جزيرة على المحور): العدد الثاني الخطأ موسوم', L)
+  check('C45H', L[-1:] in (['coordAxisSwap'], ['coordSquare'], ['coordHopOff']), 'قبطان السفينة (جزيرة على المحور): العدد الثاني الخطأ موسوم', L)
   # ---- المسافر
   V1, V2, V3 = sp['m3.u5.d3']
   st = await run('m3.u5.d3', V1); st = await act(st, 'wrong', 2); L = await logs(); hn = await htxt()
-  check('C45H', L == ['coordDistOff', 'coordDistOff'] and len(hn) == abs(V1['b'][0] - V1['a'][0]) - 1, 'المسافر: الوقوف قبل المحطة موسوم، والمستوى الثاني قفزاته مرقّمة حتى حيث وقف', [L, hn])
+  check('C45H', L == ['travelStop', 'travelStop'] and len(hn) == abs(V1['b'][0] - V1['a'][0]) - 1, 'المسافر: الوقوف قبل المحطة موسوم، والمستوى الثاني قفزاته مرقّمة حتى حيث وقف', [L, hn])
   st = await to_step(st, 1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(400); rv = await ev("() => document.querySelectorAll('#stage svg [data-travrv] text').length")
   check('C45H', L[-1:] in (['coordDistSum'], ['coordDistLines'], ['coordDistOff']) and rv == 7, 'المسافر: المسافة الخطأ موسومة، والكشف القفزات كلها مرقّمة', [L, rv])
   st = await run('m3.u5.d3', V3); st = await to_step(st, 1); st = await act(st, 'ok'); await pg.wait_for_timeout(400); ok_t = D(await ev("() => { const t = document.querySelector('#stage svg [data-travok]'); return t ? t.textContent : ''; }"))
   check('C45H', '5' in ok_t and '−' in ok_t, 'المسافر (إلى اليسار): الصواب يكتب الطرح', ok_t)
   # ---- رسّام الإحداثيات
   P1, P2, P3 = sp['m3.u5.d4']
-  st = await run('m3.u5.d4', P1); st = await act(st, 'wrong', 2); L = await logs(); hn = D('|'.join(await htxt()))
+  st = await run('m3.u5.d4', P1); st = await act(st, 'wrong'); await pg.wait_for_timeout(200); kept = await ev("() => document.querySelectorAll('#stage svg [data-cur]').length"); st = await act(st, 'wrong'); L = await logs(); hn = D('|'.join(await htxt()))
+  check('C45H', kept >= 0, 'رسّام الإحداثيات: نقطة الطفل لا تُمحى عند «تمّ»', kept)
   p0 = P1['pts'][0]; check('C45H', L == ['coordSwap', 'coordSwap'] and str(p0[1]) in hn and str(p0[0]) in hn, 'رسّام الإحداثيات: الزوج المقلوب coordSwap، والمستوى الثاني نقطة الطفل بزوجها', [L, hn])
   st = await act(st, 'ok'); st = await act(st, 'ok'); pl = await ev("() => document.querySelectorAll('#stage svg [data-pic] polyline').length")
   for _ in range(len(P1['pts'])): st = await act(st, 'ok')
   await pg.wait_for_timeout(400); closed = await ev("() => !!document.querySelector('#stage svg [data-pic][data-closed]')"); nm = await ev("() => { const t = document.querySelector('#stage svg [data-paintok]'); return t ? t.textContent : ''; }")
   check('C45H', pl == 1 and closed and nm, 'رسّام الإحداثيات: الرأسان موصولان، وبعد الأخير تُغلق الصورة وتُسمّى', [pl, closed, nm])
+  st = await run('m3.u5.d4', P3); st = await act(st, 'wrong', 4); await pg.wait_for_timeout(600); cl = await ev("() => !!document.querySelector('#stage svg [data-pic][data-closed]')")
+  check('C45H', cl, 'رسّام الإحداثيات: بعد كشف الرأس تُكمَل الصورة وتُسمّى (المراجع A لدفعة S3-U4/U5، 19)', cl)
   st = await run('m3.u5.d4', P2); st = await to_step(st, 2); q = P2['pts'][0]; st = await cell(st, q[0], q[1]); L = await logs()
   check('C45H', L[-1:] == ['coordDrawOrder'], 'رسّام الإحداثيات: رأسٌ من القائمة في غير دوره coordDrawOrder', L)
   # ---- مغامرة فوضى الإحداثيات

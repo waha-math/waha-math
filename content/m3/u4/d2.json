@@ -128,22 +128,22 @@
    "items": [
     {
      "t": "kiteAreaGame",
-     "A": 20,
-     "p": 8,
+     "A": 14,
+     "p": 7,
      "k": "kite",
      "q": "kt.01"
     },
     {
      "t": "kiteAreaGame",
-     "A": 21,
-     "r": 6,
+     "A": 15,
+     "r": 5,
      "k": "rhom",
      "n0": 3,
      "q": "kt.02"
     },
     {
      "t": "kiteAreaGame",
-     "A": 32,
+     "A": 12.5,
      "k": "square",
      "q": "kt.03"
     }
@@ -413,8 +413,8 @@
   {
    "t": "diagArea",
    "k": "rhom",
-   "p": 10,
-   "r": 4,
+   "p": 12,
+   "r": 5,
    "c": "C334"
   },
   {

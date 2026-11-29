@@ -127,7 +127,7 @@
    "items": [
     {
      "t": "areaMachineGame",
-     "v": 14,
+     "v": 11,
      "from": "m2",
      "q": "mg.01"
     },
@@ -140,8 +140,8 @@
     {
      "t": "areaMachineGame",
      "room": [
-      5,
-      3
+      4,
+      5
      ],
      "q": "mg.03"
     }
@@ -446,7 +446,7 @@
  "review": [
   {
    "t": "a2Conv",
-   "v": 8,
+   "v": 7,
    "from": "m2",
    "c": "C308"
   },

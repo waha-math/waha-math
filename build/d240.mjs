@@ -321,14 +321,14 @@ export const factOf = it => { const t = it.t;
   if (t === 'craneGame') return `foot|crane|${it.pt}|${it.base}`;   /* المسألة بلا موضع البداية (المراجع B لدفعة S3-U2/U3، 9) */
   if (t === 'slantLandGame') return `par|area|${it.b}|${it.h}`;   /* المساحة بالقاعدة والارتفاع وحدهما: الضلع المائل لا يغيّر المسألة */
   if (t === 'triJudgeGame') return `tar|${it.b}|${it.h}`;   /* والقدم لا تغيّر المسألة */
-  if (t === 'farmTrapGame') return `trap|area|${it.a}|${it.b}|${it.h}|${it.off ?? ''}`;   /* S3-U4 الحركية: المساحة بمفتاح «شبه المنحرف»، والقاعدتان في SCENE_FACTS.motion */
+  if (t === 'farmTrapGame') return `trap|area|${Math.min(it.a, it.b)}|${Math.max(it.a, it.b)}|${it.h}`;   /* S3-U4 الحركية: المساحة بمفتاح «شبه المنحرف»، والقاعدتان في SCENE_FACTS.motion */
   if (t === 'kiteAreaGame') return it.p != null && it.r == null ? `kite|${it.p}|${it.A}` : it.r != null ? `kitep|${it.r}|${it.A}` : `kitesq|${it.A}`;
   if (t === 'planCutGame') return `comp|${it.fig}|${['w', 'hw', 'hr', 'W', 'H', 'a', 'b', 'h', 'k', 'off'].map(k => it[k] ?? '').join('|')}`;
-  if (t === 'areaMachineGame') return it.room ? `a2cr|${it.room.join('x')}|m` : `a2m|${it.v}|${it.from}`;
+  if (t === 'areaMachineGame') return it.room ? `a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m` : `a2v|${it.from === 'm2' ? it.v : it.v / 10000}`;
   if (t === 'treasureGame') return `cpl|${it.x}|${it.y}|`;   /* S3-U5 الحركية: التعيين بمفتاح «عيّن النقطة» */
   if (t === 'shipGame') return `crd|${it.x}|${it.y}`;
   if (t === 'travelGame') return `cds|${it.a.join(',')}|${it.b.join(',')}`;
-  if (t === 'painterGame') return `cdr|${it.pts.map(p => p.join(',')).join(' ')}`;
+  if (t === 'painterGame') return `cdr|${it.pts.map(p => p.join(',')).sort().join(' ')}`;
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
@@ -344,23 +344,23 @@ export const factOf = it => { const t = it.t;
   if (t === 'triArea') return `tar|${it.b}|${it.h}`;
   if (t === 'missingDim') return `mdim|${it.fig}|${it.A}|${it.give}|${it.v}`;
   if (t === 'areaTune') return `atune|${it.fig}|${it.b}|${it.A}`;
-  if (t === 'trapArea') return `trap|${it.ask || 'area'}|${it.a}|${it.b}|${it.h}|${it.off ?? ''}`;
+  if (t === 'trapArea') return it.ask && it.ask !== 'area' ? `trap|${it.ask}|${it.a}|${it.b}|${it.h}|${it.off ?? ''}` : `trap|area|${Math.min(it.a, it.b)}|${Math.max(it.a, it.b)}|${it.h}`;   /* المساحة بلا الإزاحة ولا ترتيب القاعدتين (المراجعان A وB لدفعة S3-U4/U5، 11 و8) */
   if (t === 'trapParts') return `trapp|${it.a}|${it.b}|${it.h}|${it.off ?? ''}|${it.rot || 0}`;
-  if (t === 'diagArea') return `dga|${it.k}|${it.p}|${it.r}|${it.cut ?? ''}`;
+  if (t === 'diagArea') return `dga|${Math.min(it.p, it.r)}|${Math.max(it.p, it.r)}`;   /* بالقطرين وحدهما: لا الشكل ولا موضع التقاطع ولا ترتيبهما */
   if (t === 'diagFit') return `dgfit|${[...it.ks].sort().join(',')}`;
   if (t === 'kiteTune') return `kite|${it.p}|${it.A}`;
   if (t === 'comp2' || t === 'compCut') return `comp|${it.fig}|${['w', 'hw', 'hr', 'W', 'H', 'a', 'b', 'h', 'k', 'off'].map(k => it[k] ?? '').join('|')}`;
   if (t === 'comp2Perim') return `cperim|${it.w}|${it.hw}|${it.hr}|${it.s}`;
-  if (t === 'a2Conv') return it.room ? `a2cr|${it.room.join('x')}|${it.u}` : `a2c|${it.v}|${it.from}`;
+  if (t === 'a2Conv') return it.room ? `a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|${it.u}` : `a2v|${it.from === 'm2' ? it.v : it.v / 10000}`;   /* التحويل بالقيمة بالمتر المربع: الاتجاهان مسألةٌ واحدة */
   if (t === 'a2Cmp') return `a2cmp|${it.a.join('')}|${it.b.join('')}`;
   if (t === 'a2Tiles') return `a2t|${it.room ? it.room.join('x') : it.A}`;
-  if (t === 'a2Machine') return `a2m|${it.v}|${it.from}`;
+  if (t === 'a2Machine') return `a2v|${it.from === 'm2' ? it.v : it.v / 10000}`;
   if (t === 'coordPlace') return `cpl|${it.x}|${it.y}|${(it.given || []).map(g => g.slice(0, 2).join(',')).join(' ')}`;
   if (t === 'coordRead') return `crd|${it.x}|${it.y}`;
   if (t === 'coordWhere') return `cwh|${it.x}|${it.y}`;
   if (t === 'coordDist') return `cds|${it.a.join(',')}|${it.b.join(',')}`;
   if (t === 'coordAlign') return `cal|${it.a.join(',')}|${it.b.join(',')}`;
-  if (t === 'coordDraw') return `cdr|${it.pts.map(p => p.join(',')).join(' ')}`;
+  if (t === 'coordDraw') return `cdr|${it.pts.map(p => p.join(',')).sort().join(' ')}`;   /* بالمضلّع لا بنقطة البدء */
   if (t === 'coordShape') return `csh|${it.ask || 'area'}|${it.pts.map(p => p.join(',')).join(' ')}`;
   const cgS = x => [...x].sort((p, q) => p - q).join(',');
   if (t === 'prChain') return `pfc|${it.pf}|${it.v || 0}`;
@@ -780,12 +780,12 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'dqCarpGame') { const L = Math.round(Math.sqrt(it.a * it.a + it.b * it.b) * 10) / 10; return [`dqj|${L}|${L}|${it.a}|${it.b}`]; }   /* S3-U2: المستطيل الذي يُدفع إليه */
       if (it.t === 'slantLandGame') return it.perim ? [`par|perim|${it.b}|${it.s}`] : [];   /* S3-U3: والسياج */
       if (it.t === 'farmTrapGame') return [`trapp|${it.a}|${it.b}|${it.h}|${it.off ?? ''}|${it.rot || 0}`];   /* S3-U4: القاعدتان والارتفاع من الأرض نفسها */
-      if (it.t === 'kiteAreaGame') { const w = it.p == null && it.r == null ? Math.sqrt(2 * it.A) : 2 * it.A / (it.r == null ? it.p : it.r), P = it.p ?? w, R = it.r ?? w; return [`dga|${it.k || (P === R ? 'square' : 'kite')}|${P}|${R}|${it.cut ?? ''}`, `dga|${it.k || 'kite'}|${P}|${R}|`]; }   /* التحقّق مسألة «مساحة بالقطرين» */
-      if (it.t === 'planCutGame') { const P = it.fig === 'house' ? `tar|${it.w}|${it.hr}` : it.fig === 'trapRect' ? `trap|area|${it.a}|${it.b}|${it.h}|${it.off ?? ''}` : `par|area|${it.b}|${it.h}`; return [P]; }   /* الجزء غير المستطيل مسألةٌ بنفسه */
-      if (it.t === 'shipGame' || it.t === 'treasureGame') return [`cpl|${it.x}|${it.y}|`, `crd|${it.x}|${it.y}`];   /* S3-U5: النقطة نفسها تعييناً وقراءةً */
+      if (it.t === 'kiteAreaGame') { const w = it.p == null && it.r == null ? Math.sqrt(2 * it.A) : 2 * it.A / (it.r == null ? it.p : it.r), P = it.p ?? w, R = it.r ?? w; return [`dga|${Math.min(P, R)}|${Math.max(P, R)}`]; }   /* الطائرة المضبوطة مسألة «مساحة بالقطرين» بأيّ قطرٍ ضُبط */
+      if (it.t === 'planCutGame') { const P = it.fig === 'house' ? `tar|${it.w}|${it.hr}` : it.fig === 'trapRect' ? `trap|area|${Math.min(it.a, it.b)}|${Math.max(it.a, it.b)}|${it.h}` : `par|area|${it.b}|${it.h}`; return [P]; }   /* الجزء غير المستطيل مسألةٌ بنفسه */
+      if (it.t === 'shipGame' || it.t === 'treasureGame') return [`cpl|${it.x}|${it.y}|`, `crd|${it.x}|${it.y}`, `cwh|${it.x}|${it.y}`];   /* والسؤال عن موضعها أيضاً (المراجع A لدفعة S3-U4/U5، 11 (ب)) */   /* S3-U5: النقطة نفسها تعييناً وقراءةً */
       if (it.t === 'travelGame') return [`cds|${it.b.join(',')}|${it.a.join(',')}`];   /* المحطتان بأيّ ترتيب */
-      if (it.t === 'painterGame') return it.pts.flatMap(p => [`cpl|${p[0]}|${p[1]}|`, `crd|${p[0]}|${p[1]}`]);   /* كل رأسٍ نقطةٌ تُعيَّن */
-      if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.v; return [`a2c|${v}|${it.room ? 'm2' : it.from}`, ...(it.room ? [`a2cr|${it.room.join('x')}|m`] : [`a2m|${v}|${it.from}`])]; }
+      if (it.t === 'painterGame') return it.pts.flatMap(p => [`cpl|${p[0]}|${p[1]}|`, `crd|${p[0]}|${p[1]}`, `cwh|${p[0]}|${p[1]}`]);   /* كل رأسٍ نقطةٌ تُعيَّن */
+      if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
       if (it.t === 'dqPerpGame') { const k = (it.s ?? .5) !== .5 ? 'kite' : Math.abs(it.p - it.r) < .01 ? 'square' : 'rhom'; return [`dqm|${k}|${it.p}|${it.r}`, `dqp|perp|${k}|${it.p}|${it.r}|`]; }   /* والشكل نفسه بسؤال «هل قطراه متعامدان؟» */
