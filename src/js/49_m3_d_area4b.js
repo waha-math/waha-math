@@ -8,7 +8,6 @@
 const A4_SIDE = ['b', 'r', 'a', 'l'];   /* أضلاع شبه المنحرف بترتيب رؤوسه: القاعدة السفلى، الساق اليمنى، القاعدة العليا، الساق اليسرى */
 const a4Eq = (parent, txt, key, col = A2.ok, y = 232) => { const t = a2Formula(parent, '', col, y); mfSet(t, txt); t.setAttribute('data-' + key, 1); return t; };   /* الصيغة من اليمين مع المشرقية ومن اليسار مع الغربية (D279 (4)) */
 const a4Top = (svg, txt, key, col = A2.ok) => { const t = el('text', { x: 180, y: 34, 'text-anchor': 'middle', 'font-size': 17, 'font-weight': 800, fill: col, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', 'pointer-events': 'none' }, svg); t.setAttribute('data-' + key, 1); return mfSet(t, txt); };
-const fwEq = s => MX(MS(s));   /* صيغةٌ في سطرٍ عربي (سطر فوضى والصحيح): من اليمين بالمشرقية، ومعزولةً من اليسار بالغربية (D280 (2)) */
 const a4Note = (parent, txt, y = 34) => { const t = el('text', { x: 180, y, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: THINK_INK, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl', 'pointer-events': 'none' }, parent); t.textContent = txt; return t; };
 const a4Uq = L => L.filter((x, i, X) => x[0] > 0 && (Number.isInteger(x[0]) || GL[halfw(x[0])]) && X.findIndex(y => y[0] === x[0]) === i);   /* ولكلّ خيارٍ جملته (نصفٌ بلا جملةٍ يوقف الجولة) */
 

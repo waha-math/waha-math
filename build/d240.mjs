@@ -325,6 +325,10 @@ export const factOf = it => { const t = it.t;
   if (t === 'kiteAreaGame') return it.p != null && it.r == null ? `kite|${it.p}|${it.A}` : it.r != null ? `kitep|${it.r}|${it.A}` : `kitesq|${it.A}`;
   if (t === 'planCutGame') return `comp|${it.fig}|${['w', 'hw', 'hr', 'W', 'H', 'a', 'b', 'h', 'k', 'off'].map(k => it[k] ?? '').join('|')}`;
   if (t === 'areaMachineGame') return it.room ? `a2cr|${it.room.join('x')}|m` : `a2m|${it.v}|${it.from}`;
+  if (t === 'treasureGame') return `cpl|${it.x}|${it.y}|`;   /* S3-U5 الحركية: التعيين بمفتاح «عيّن النقطة» */
+  if (t === 'shipGame') return `crd|${it.x}|${it.y}`;
+  if (t === 'travelGame') return `cds|${it.a.join(',')}|${it.b.join(',')}`;
+  if (t === 'painterGame') return `cdr|${it.pts.map(p => p.join(',')).join(' ')}`;
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
@@ -778,6 +782,9 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'farmTrapGame') return [`trapp|${it.a}|${it.b}|${it.h}|${it.off ?? ''}|${it.rot || 0}`];   /* S3-U4: القاعدتان والارتفاع من الأرض نفسها */
       if (it.t === 'kiteAreaGame') { const w = it.p == null && it.r == null ? Math.sqrt(2 * it.A) : 2 * it.A / (it.r == null ? it.p : it.r), P = it.p ?? w, R = it.r ?? w; return [`dga|${it.k || (P === R ? 'square' : 'kite')}|${P}|${R}|${it.cut ?? ''}`, `dga|${it.k || 'kite'}|${P}|${R}|`]; }   /* التحقّق مسألة «مساحة بالقطرين» */
       if (it.t === 'planCutGame') { const P = it.fig === 'house' ? `tar|${it.w}|${it.hr}` : it.fig === 'trapRect' ? `trap|area|${it.a}|${it.b}|${it.h}|${it.off ?? ''}` : `par|area|${it.b}|${it.h}`; return [P]; }   /* الجزء غير المستطيل مسألةٌ بنفسه */
+      if (it.t === 'shipGame' || it.t === 'treasureGame') return [`cpl|${it.x}|${it.y}|`, `crd|${it.x}|${it.y}`];   /* S3-U5: النقطة نفسها تعييناً وقراءةً */
+      if (it.t === 'travelGame') return [`cds|${it.b.join(',')}|${it.a.join(',')}`];   /* المحطتان بأيّ ترتيب */
+      if (it.t === 'painterGame') return it.pts.flatMap(p => [`cpl|${p[0]}|${p[1]}|`, `crd|${p[0]}|${p[1]}`]);   /* كل رأسٍ نقطةٌ تُعيَّن */
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.v; return [`a2c|${v}|${it.room ? 'm2' : it.from}`, ...(it.room ? [`a2cr|${it.room.join('x')}|m`] : [`a2m|${v}|${it.from}`])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];

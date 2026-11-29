@@ -118,10 +118,10 @@ ITEM.diagFit = {
       /*T*/if (TESTHOOK) g.dataset.ok = DQ_PERP[kk] === 'y';/*/T*/
       g.onclick = () => { if (on.has(ki)) on.delete(ki); else on.add(ki); SFX.tick(); redraw(); }; return { g, ki, x, y, k, R }; });
     if (tries >= 3) { const m = helpG(svg); for (const c of cells) if (DQ_PERP[fitK(c.k)] === 'y') { const M = c.R.M, Q = c.R.Q, a = angP(M, dirOf(M, Q[2]), 11), b = angP(M, dirOf(M, Q[3]), 11); el('path', { d: `M${a[0]} ${a[1]} L${a[0] + b[0] - M[0]} ${a[1] + b[1] - M[1]} L${b[0]} ${b[1]}`, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.4 }, m); } }   /* الحلّ المشترك: الزوايا القائمة بين القطرين معلَّمة (مساعدةً لا رسماً للشكل) */
-    redraw(); await S(tries >= 3 ? 'gen.a2.together.fit' : item.q || 'gen.a2.q.fit');
+    redraw(); gmQ(tries >= 3 ? 'gen.a2.together.fit' : item.q || 'gen.a2.q.fit', () => svg.isConnected);   /* الإجابة أثناء القراءة (D270): اللمس متاحٌ مع السؤال */
     const set = keys => { on.clear(); cells.forEach(c => { if (keys.includes(c.k)) on.add(c.ki); }); redraw(); };
     AUTO({ kind: 'diagFit', ok: () => { set(item.want.split(',')); rulDoneBtn().click(); }, wrong: () => { set([...item.want.split(','), item.ks.find(k => DQ_PERP[fitK(k)] !== 'y')]); rulDoneBtn().click(); } });
-    await rulDone(() => cells.forEach(c => { c.g.onclick = null; c.g.style.cursor = ''; }));
+    await rulDone(() => { REPLAY_HOOK = null; cells.forEach(c => { c.g.onclick = null; c.g.style.cursor = ''; }); });
     return { ans: [...on].map(i => item.ks[i]).sort().join(), ctx: { svg, cells } }; },
   judge(item, k) { if (k === item.want) return { ok: true }; const a = k ? k.split(',') : []; return { ok: false, err: a.some(x => DQ_PERP[fitK(x)] !== 'y') ? 'dgFitNotPerp' : 'dgFitMiss' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
