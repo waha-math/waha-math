@@ -89,19 +89,21 @@ ITEM.xfDraw = {
       /*T*/window.__axPlaced = placed.length;/*/T*/ };
     const preview = q => { if (prev) prev.remove(); prev = null; if (!q || placed.length >= item.pts.length) return; const p = Pl.snap(q), P = Pl.P(...p); prev = el('circle', { cx: P[0], cy: P[1], r: 7, fill: 'none', stroke: XF.img, 'stroke-width': 2.5, 'stroke-dasharray': '3 3', 'pointer-events': 'none' }, svg); };
     let tAt = 0; const tapAt = q => { const p = Pl.snap(q), L = placed[placed.length - 1], now = performance.now(); if (L && L[0] === p[0] && L[1] === p[1]) { if (now - tAt < 400) return; placed.pop(); } else if (placed.length < item.pts.length) { placed.push(p); tAt = now; } SFX.tick(); redraw(); };   /* لمستان سريعتان على النقطة نفسها: الثانية لا تمحو الأولى (المراجع B لبوابة S3-U6/U7، 15) */
-    if (tries >= 3) { if (item.pts.length === 1) xfHalf(svg, Pl, item.xf, item.pts[0], true); else { placed.push(...item.img.slice(0, item.img.length - 1).map(p => [...p])); redraw(); } }
+    if (tries >= 3) { if (item.pts.length === 1) xfHalf(svg, Pl, item.xf, item.pts[0], true); else { placed.push(...item.img.slice(0, item.img.length - 1).map(p => [...p])); redraw(); xfHalf(svg, Pl, item.xf, item.pts[item.pts.length - 1], false); } }   /* والرأس الأخير بنصف طريقه مساعدةً (TOGG في مغامرة S3-U6) */
     await xfSay(item, tries);
     const input = fingerInput(svg, { map: e => { const q = svgPoint(svg, e); return [q.x, q.y]; }, down(q) { if (q[1] > Pl.y0 + 22 || q[1] < Pl.y0 - Pl.M * Pl.c - 20) return false; lastQ = q; preview(q); }, move(q) { lastQ = q; preview(q); }, up(cancel) { preview(null); if (!cancel && lastQ) tapAt(lastQ); lastQ = null; }, lens: { Pl } });
     /*T*/window.__axWant = item.img; window.__axAt = (x, y) => { const m = svg.getScreenCTM(), [px, py] = Pl.P(x, y); return { x: m.a * px + m.e, y: m.d * py + m.f }; }; window.__axPlaced = placed.length;/*/T*/
     const kg = el('g', { role: 'grid', 'aria-label': labelText('coPlane') }, svg); for (let y = Pl.M; y >= 0; y--) { const row = el('g', { role: 'row' }, kg); for (let x = 0; x <= Pl.N; x++) { const [px, py] = Pl.P(x, y), b = el('g', { role: 'gridcell', tabindex: 0, 'aria-label': `${labelText('coRight')} ${x}، ${labelText('coUp')} ${y}` }, row); el('circle', { cx: px, cy: py, r: 8, fill: 'transparent', 'pointer-events': 'none' }, b); b.onkeydown = e => { if (isActKey(e)) { e.preventDefault(); tapAt([px, py]); } }; } }
-    AUTO({ kind: 'axPts', ok: () => { placed.length = 0; placed.push(...item.img.map(p => [...p])); redraw(); rulDoneBtn().click(); }, wrong: () => { placed.length = 0; placed.push(...xfWrongImg(item).map(p => [...p])); redraw(); rulDoneBtn().click(); } });
-    await rulDone(() => { input.off(); kg.remove(); preview(null); }); if (placed.length > 1 && xfSame(placed, item.img)) { placed.splice(0, placed.length, ...item.img.map(p => [...p])); redraw(); }   /* بترتيبٍ آخر: الصورة نفسها، فتُسمّى رؤوسها بنظائرها */
-    return { ans: xfKey(placed), ctx: { svg, Pl } }; },
+    const fin = rulDone(() => { input.off(); kg.remove(); preview(null); });   /* الزرّ قبل الحلّ الآلي: يُضغط حين يُطلب (HELPG في مغامرة S3-U6) */
+    const tapDone = () => { const d = rulDoneBtn(); if (d) d.click(); };   /* حلٌّ آليٌّ قديمٌ بعد مغادرة البند لا يرمي (HELPG) */
+    AUTO({ kind: 'axPts', ok: () => { placed.length = 0; placed.push(...item.img.map(p => [...p])); redraw(); tapDone(); }, wrong: () => { placed.length = 0; placed.push(...xfWrongImg(item).map(p => [...p])); redraw(); tapDone(); } });
+    await fin; if (placed.length > 1 && xfSame(placed, item.img)) { placed.splice(0, placed.length, ...item.img.map(p => [...p])); redraw(); }   /* بترتيبٍ آخر: الصورة نفسها، فتُسمّى رؤوسها بنظائرها */
+    return { ans: xfKey(placed), ctx: { svg, Pl, lay, tg } }; },
   judge(item, k) { if (k === item.want) return { ok: true }; const a = k ? k.split(' ').map(s => s.split(',').map(Number)) : [];
     if (a.length < item.pts.length) return { ok: false, err: 'xfShort' }; return { ok: false, err: xfErr(item, a) }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
   async hint2(item, r) { if (r && r.ctx && r.ctx.Pl) { (item.pts.length === 1 ? xfHalf : xfGuide)(r.ctx.svg, r.ctx.Pl, item.xf, item.pts[0]); await sleep(FAST ? 10 : 250); } await S('gen.xf.hint.' + item.xf.k); }, async together() {},
-  async reveal(item, r) { if (r && r.ctx) xfPoly(r.ctx.svg, r.ctx.Pl, item.img, { col: XF.ok, fill: 'none', dash: '7 5', img: true }); await S('gen.xf.reveal.' + item.xf.k); },
+  async reveal(item, r) { if (r && r.ctx) { if (r.ctx.tg) r.ctx.tg.innerHTML = ''; xfPoly(r.ctx.svg, r.ctx.Pl, item.img, { col: XF.ok, fill: 'none', dash: '7 5', img: true }); } await S('gen.xf.reveal.' + item.xf.k); },   /* أسماء الصورة الصحيحة وحدها: لا فوق أسماء ما وضعه الطفل (RUNGG، مغامرة S3-U6) */
   praise: () => 'praiseThink', twin(item) { return item.twin || null; },
 };
 /* تشخيص الصورة الخاطئة: النسخ بالاتجاه نفسه (انعكاس)، وقلب الإحداثيين (انسحاب)، والمقدار أو الاتجاه (دوران)، وتحريك رأس دون غيره */

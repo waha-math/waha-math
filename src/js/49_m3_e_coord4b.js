@@ -8,7 +8,7 @@
 const C5_HOP = (parent, A, B, vert, col = CO.pt2, w = 2.6) => el('path', { d: vert ? `M${A[0]} ${A[1]} Q${A[0] + 14} ${(A[1] + B[1]) / 2} ${B[0]} ${B[1]}` : `M${A[0]} ${A[1]} Q${(A[0] + B[0]) / 2} ${A[1] - 14} ${B[0]} ${B[1]}`, fill: 'none', stroke: col, 'stroke-width': w, 'pointer-events': 'none' }, parent);
 /* قفزاتٌ على خطٍّ من الشبكة: from وto إحداثيان على المحور المتحرّك، fixed الإحداثي الثابت؛ nums: رقم كل قفزة فوقها (المستوى الثاني من موضع الطفل) */
 function c5Hops(parent, Pl, from, to, fixed, vert, o = {}) { const g = el('g', { 'pointer-events': 'none' }, parent), s = to >= from ? 1 : -1, P = v => vert ? Pl.P(fixed, v) : Pl.P(v, fixed);
-  for (let v = from, i = 1; v !== to; v += s, i++) { const A = P(v), B = P(v + s); C5_HOP(g, A, B, vert, o.col || CO.pt2); if (o.nums) htLab(g, vert ? [A[0] + (A[0] < 80 ? 22 : -22), (A[1] + B[1]) / 2] : [(A[0] + B[0]) / 2, A[1] + (o.below ? 19 : -18)], MS(String(i)), o.col || THINK_INK, 13); }   /* الرقم فوق القفزة (وتحتها إن كانت التسميات فوق)، والرأسيّ يسارها (ويمينها عند المحور) */
+  for (let v = from, i = 1; v !== to; v += s, i++) { const A = P(v), B = P(v + s); C5_HOP(g, A, B, vert, o.col || CO.pt2); if (o.nums) htLab(g, vert ? [A[0] + (o.right != null ? (o.right ? 22 : -22) : A[0] < 80 ? 22 : -22), (A[1] + B[1]) / 2] : [(A[0] + B[0]) / 2, A[1] + (o.below ? 19 : -18)], MS(String(i)), o.col || THINK_INK, 13); }   /* الرقم فوق القفزة (وتحتها إن كانت التسميات فوق)، والرأسيّ يسارها (ويمينها عند المحور) */
   return g; }
 /* المستكشف (أو المسافر، أو السفينة) رمزٌ عند نقطةٍ من الشبكة */
 /* فوق نقطته لا عليها: رأس الدبّوس والسفينة عند التقاطع، فلا يغطّيان أعداد المحور تحته */

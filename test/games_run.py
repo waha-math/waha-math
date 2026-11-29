@@ -1231,7 +1231,7 @@ async def togg(b):
         if wr == 0: break
         continue
       n += 1
-      if not got[0] and (spec.get('t'), S) not in STATE_TG: bad.append([lid, spec.get('t'), S, got[2], got[1][-60:]])
+      if not got[0] and (spec.get('t'), S) not in STATE_TG and got[2] != 'compass': bad.append([lid, spec.get('t'), S, got[2], got[1][-60:]])   # الفرجار (compassDraw في مغامرة S3-U7): حلّه الآلي ضغطةٌ واحدة بكل نداء، فثلاثة «أخطاء» هنا ثلاث ضغطات لا ثلاث محاولات
       if got[3] and abs(got[3][0] - got[3][1]) != 1 and spec.get('t') not in ('enZoomGame',): bad.append([lid, spec.get('t'), S, 'الحلّ المشترك ليس على بعد خطوةٍ من الجواب', got[3]])   # المراجعان B لدفعتي S3-U2/U3 وS3-U4/U5: طفرات «الحلّ المشترك على الجواب»؛ والتكبير (م4) خطوته الأولى اختيار k بلا خطأ، فيُقرأ عدّاد الخطوة السابقة: يُستثنى حتى يُراجع
   if os.environ.get('RUNG_OUT'): json.dump(bad, open(os.environ['RUNG_OUT'], 'w'), ensure_ascii=False)
   check('TOGG', n > (60 if 'RUNG_ONLY' not in os.environ else 2) and not bad, 'الحلّ المشترك يرسم مساعدته في كل خطوة (%d خطوة)' % n, bad[:12])
@@ -1450,6 +1450,15 @@ async def x01g(b):
     await pg.evaluate("() => { const it = window.__item, w = it.t === 'treasureGame' ? it.x : it.B, b = [...document.querySelectorAll('#stage .choices.icons .pick')]; for (let i = 0; i < 12; i++) { const n = it.t === 'treasureGame' ? (it.xNow ?? 0) : (it.vNow ?? it.A); if (n === w) break; (n < w ? b[1] : b[0]).click(); } }"); await pg.wait_for_timeout(500)
     t = await dbl('#stage .pick.done'); sF = await state()
     check('X01G', t and sF[0] == 1 and not sF[1], what + ': «تمّ» مرّتين يقدّم خطوةً واحدة ولا يجيب الخطوة التالية', sF)
+  # ألعاب S3-U6/U7: لمستان عند الانتقال من الخطوة الأولى (الدبّوس، والحكم، والتوقّع، والسياج)
+  sp67 = {lid: await pg.evaluate("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u6.d3', 'm3.u6.d5', 'm3.u7.d2', 'm3.u7.d3')}
+  for lid, kind, sel, what in (('m3.u6.d3', 'pin', '#stage svg [role=button][data-ok=true]', 'عجلة الدوران: لمستان على الدبّوس الصحيح لا تديران الورقة'),
+                               ('m3.u6.d5', 'pick', '#stage .choices .pick[data-ok=true]', 'قاضي التطابق: لمستان على الحكم لا تختاران الحركة'),
+                               ('m3.u7.d2', 'pick', '#stage .choices .pick[data-ok=true]', 'ساعي الخيط: لمستان على التوقّع لا تلفّان الخيط'),
+                               ('m3.u7.d3', 'pick', '#stage .choices .pick[data-ok=true]', 'مهندس الحدائق: لمستان على السياج لا تختاران البذور')):
+    await pg.evaluate("() => hush()"); await run(lid, sp67[lid][0]); st = await wk(kind)
+    t = await dbl(sel); sG = await state()
+    check('X01G', t and sG[0] == 1 and not sG[1], what, sG)
   check('X01G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 async def g01m(b):
@@ -1822,6 +1831,121 @@ async def c45g(b):
   check('C45G', len(its) == 8 and not nocap, 'صحّح ثم علّل (U4): ثماني جولات، وخطوة السبب بسطر ما قالته فوضى والصحيح', [len(its), nocap])
   check('C45G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
+async def c67g(b):
+  """ألعاب S3-U6/U7 الحركية (D288 (2)): مرآة السحر، قطار الانسحاب، عجلة الدوران، عجلة الحظ، قاضي التطابق، رامي الهدف، ساعي الخيط، مهندس الحدائق؛ ومغامرتا «صحّح ثم علّل».
+  لكل لعبة: وسم الخطأ المقصود في كل خطوة بفعلٍ حقيقي حيث يلزم، والمستوى الثاني مرسوماً، والحلّ المشترك على خطوةٍ من الجواب، والصواب يُري نتيجته"""
+  ctx, pg, errs = await page(b)
+  nn = lambda st: st['auto']['n'] if st and st.get('auto') else -1
+  async def wk(after=-1): return await until(pg, lambda s: s['res'] or s['err'] or (s['auto'] and s['auto']['n'] != after), 20000)
+  async def ev(js, a=None): return await pg.evaluate(js, a) if a is not None else await pg.evaluate(js)
+  async def logs(): return [x[1] for x in await ev("() => LOG.attempts.map(x => [x.ok, x.err || null])")]
+  async def run(lid, spec): s0 = await ev(ST); await ev("() => { hush(); LOG.attempts.length = 0; window.__rv = null; }"); await ev(START, [lid, spec, 'practice']); return await wk(nn(s0))
+  async def act(st, a, k=1):
+    for _ in range(k):
+      if st and st['res']: return st
+      await ev("(a) => window.__auto && window.__auto[a]()", a); st = await wk(nn(st))
+    return st
+  async def place(st, x, y):   # لمسةٌ حقيقية على خانة المستوى ثم «تمّ»
+    q = await ev("([x, y]) => window.__gridPtAt(x, y)", [x, y]); await pg.mouse.click(q['x'], q['y']); await pg.wait_for_timeout(250)
+    await ev("() => { const d = document.querySelector('#stage .pick.done'); if (d) d.click(); }"); return await wk(nn(st))
+  async def opt(st, k): await ev("(k) => { const b = document.querySelector('#stage .choices .pick[data-k=\"' + k + '\"]'); if (b) b.click(); }", k); return await wk(nn(st))
+  async def press(i, k=1):
+    for _ in range(k): await ev("(i) => { const b = document.querySelectorAll('#stage .choices.icons .pick')[i]; if (b) b.click(); }", i); await pg.wait_for_timeout(30)
+  async def num(st, v): await ev("(v) => { const b = [...document.querySelectorAll('#stage .choices.nums button')].find(b => +b.dataset.k === v); if (b) b.click(); }", v); return await wk(nn(st))
+  async def done(st): await ev("() => { const d = document.querySelector('#stage .pick.done'); if (d) d.click(); }"); return await wk(nn(st))
+  help_ = lambda sel='*': ev("(q) => document.querySelectorAll('#stage svg [data-help] ' + q).length", sel)
+  has = lambda sel: ev("(q) => !!document.querySelector('#stage svg ' + q) || !!document.querySelector('#stage ' + q)", sel)
+  step = lambda: ev("() => window.__item ? window.__item.step : -1")
+  D = lambda t: str(t or '').translate(str.maketrans('٠١٢٣٤٥٦٧٨٩٫', '0123456789.'))
+  sp = {lid: await ev("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u6.d1', 'm3.u6.d2', 'm3.u6.d3', 'm3.u6.d4', 'm3.u6.d5', 'm3.u7.d1', 'm3.u7.d2', 'm3.u7.d3')}
+  await ev("() => { window.__onReveal = () => { window.__rv = 1; }; }")
+  # ---- مرآة السحر: (2،2) (4،2) (3،5) في الخطّ الرأسي عند 6 ← (10،2) (8،2) (9،5)
+  M1, M2, M3 = sp['m3.u6.d1']
+  st = await run('m3.u6.d1', M1); st = await place(st, 4, 2); st = await place(st, 2, 3); hl = await help_('path')
+  L = await logs(); st = await place(st, 10, 2); s1 = await step(); im = await ev("() => document.querySelectorAll('#stage svg [data-mirimg] circle').length")
+  check('C67G', L == ['mirSide', 'mirSlant'] and hl >= 2 and s1 == 1 and im >= 1, 'مرآة السحر: الجهة نفسها mirSide، وصفٌّ آخر mirSlant، والمستوى الثاني القفزات إلى المرآة، وصورة الرأس باقية', [L, hl, s1, im])
+  st = await run('m3.u6.d1', M3); st = await place(st, 6, 2); L = await logs()
+  check('C67G', L[-1:] == ['mirOnLine'], 'مرآة السحر: رأسٌ على المرآة نُقل mirOnLine', L)
+  st = await place(st, 5, 2); st = await place(st, 9, 4); st = await place(st, 7, 6); flip = await has('[data-mirflip]')
+  check('C67G', st['res'] and st['res']['ok'] and flip, 'مرآة السحر: بعد الرؤوس الثلاثة تنقلب الورقة على الصورة', [st['res'], flip])
+  # النسخ: صورة الرأس الثاني من صورة الأول بالفرق نفسه (ب − أ)؛ في M1 يقع خارج الشبكة، فنفحصه بجولةٍ مصنوعة
+  st = await run('m3.u6.d1', {'t': 'mirMagicGame', 'pts': [[4, 2], [2, 2], [3, 5]], 'xf': {'k': 'ref', 'axis': 'v', 'at': 5}}); st = await place(st, 6, 2); st = await place(st, 4, 2); L = await logs()
+  check('C67G', L == ['refCopy'], 'مرآة السحر: الرأس الثاني منسوخاً بالاتجاه نفسه refCopy', L)
+  # ---- قطار الانسحاب
+  T1, T2, T3 = sp['m3.u6.d2']
+  st = await run('m3.u6.d2', T1); st = await act(st, 'wrong'); st = await act(st, 'ok'); st = await act(st, 'wrong'); st = await act(st, 'ok'); st = await act(st, 'wrong'); L = await logs()
+  st = await act(st, 'ok'); okt = await ev("() => { const t = document.querySelector('#stage svg [data-trainok]'); return t ? t.textContent : ''; }")
+  check('C67G', L == ['trainStopH', 'trainStopV', 'trSwap'] and '5' in D(okt) and '3' in D(okt), 'قطار الانسحاب: الوقوف قبل العمود trainStopH ثم قبل الصفّ trainStopV، وقلب العددين trSwap، والصواب يكتب الانسحاب', [L, okt])
+  st = await run('m3.u6.d2', T3); st = await act(st, 'ok', 2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); hw = await help_('*')
+  check('C67G', L == ['trTurn'] and hw >= 1, 'قطار الانسحاب (العربة): العربة في مكانها trTurn، والمستوى الثاني الجزء الأفقي من الطريق', [L, hw])
+  st = await run('m3.u6.d2', T2); st = await act(st, 'wrong', 3); n3 = await ev("() => window.__gmN ? window.__gmN() : null"); hT = await help_('line')
+  check('C67G', n3 == 4 and hT >= 1, 'قطار الانسحاب: الحلّ المشترك يترك القطار على قفزةٍ من عمود المحطة بخطّها', [n3, hT])
+  # ---- عجلة الدوران
+  R1, R2, R3 = sp['m3.u6.d3']
+  st = await run('m3.u6.d3', R1); st = await act(st, 'wrong'); st = await act(st, 'wrong'); arc = await help_('path'); L = await logs()
+  check('C67G', L == ['rotPin', 'rotPin'] and arc >= 1, 'عجلة الدوران: دبّوسٌ ليس المركز rotPin، والمستوى الثاني فرجارٌ من دبّوس الطفل', [L, arc])
+  st = await act(st, 'ok'); st = await act(st, 'wrong'); L = await logs()
+  await press(0, 1); st = await done(st); L2 = await logs()
+  check('C67G', L[-1:] == ['rotNone'] and L2[-1:] == ['rotDir'], 'عجلة الدوران: بلا إدارة rotNone، وربعٌ في الاتجاه الآخر rotDir', [L, L2])
+  st = await run('m3.u6.d3', R2); st = await act(st, 'ok'); st = await act(st, 'wrong', 3); n0 = await ev("() => window.__gmN ? window.__gmN() : null"); hA = await help_('*')
+  check('C67G', n0 == 1 and hA >= 1, 'عجلة الدوران (نصف دورة): الحلّ المشترك على ربعٍ من الصورة، بقوس الدوران', [n0, hA])
+  st = await run('m3.u6.d3', R1); st = await act(st, 'ok', 2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); rk = await has('[data-rotok]')
+  check('C67G', L == ['rotDir'] and st['res'] and st['res']['ok'] and rk, 'عجلة الدوران: الاسم بالاتجاه الآخر rotDir، والصواب يرسم علامة الدوران', [L, st['res'], rk])
+  # ---- عجلة الحظ
+  W1, W2, W3 = sp['m3.u6.d4']
+  st = await run('m3.u6.d4', W1); await press(0, 4); await press(0, 1); st = await wk(nn(st)); L = await logs(); a = await ev("() => window.__item.aNow")
+  check('C67G', L == ['rsMissed'] and a == 120, 'عجلة الحظ: تجاوز الانطباق rsMissed، والشكل يبقى عنده', [L, a])
+  await press(1, 1); await press(0, 1); await press(1, 1); st = await wk(nn(st)); L = await logs()
+  check('C67G', L[-1:] == ['rsFalse'], 'عجلة الحظ: «انطبق!» والشكل لم ينطبق rsFalse', L)
+  st = await run('m3.u6.d4', W2); st = await act(st, 'ok'); st = await num(st, 0); L = await logs(); tk = await ev("() => document.querySelectorAll('#stage svg [data-ticks] circle').length")
+  check('C67G', L[-1:] == ['rsAxes'] and tk == 2, 'عجلة الحظ (متوازي الأضلاع): عدد المحاور rsAxes، وعلامتا الانطباق', [L, tk])
+  st = await run('m3.u6.d4', W3); st = await act(st, 'ok', 2); st = await act(st, 'wrong'); L = await logs()
+  check('C67G', L[-1:] == ['rsAngle'], 'عجلة الحظ (المروحة): أصغر زاويةٍ خطأ rsAngle', L)
+  # ---- قاضي التطابق
+  C1, C2, C3 = sp['m3.u6.d5']
+  st = await run('m3.u6.d5', C1); st = await opt(st, 'cn'); st = await opt(st, 'cy'); st = await opt(st, 'ref'); st = await opt(st, 'rot'); L = await logs(); hl = await help_('line')
+  check('C67G', L == ['congMoved', 'congMove', 'congMove'] and hl >= 3, 'قاضي التطابق: الانسحاب «غير متطابقين» congMoved، وحركةٌ لا تطبق congMove، والمستوى الثاني كل رأسٍ بنظيره', [L, hl])
+  st = await run('m3.u6.d5', C2); st = await opt(st, 'cy'); st = await opt(st, 'cn'); st = await opt(st, 'ang'); st = await opt(st, 'place'); L = await logs()
+  check('C67G', L == ['congSize', 'congAngSame', 'congPlace'], 'قاضي التطابق (الكبير): الحجم congSize، والزوايا congAngSame، والموضع congPlace', L)
+  st = await run('m3.u6.d5', C3); st = await opt(st, 'cn'); L = await logs()
+  check('C67G', L == ['congFlip'], 'قاضي التطابق (الانعكاس): «غير متطابقين» congFlip', L)
+  # ---- رامي الهدف
+  A1, A2, A3 = sp['m3.u7.d1']
+  st = await run('m3.u7.d1', A1); await press(1, 10); st = await done(st); L = await logs()
+  check('C67G', L == ['openIsDia'], 'رامي الهدف: الفتحة بالقطر openIsDia', L)
+  st = await run('m3.u7.d1', A2); st = await act(st, 'ok'); st = await opt(st, '4'); L = await logs()
+  check('C67G', L == ['ciRadAsDia'], 'رامي الهدف (نصف القطر): القطر نصفَ قطرٍ ciRadAsDia', L)
+  st = await run('m3.u7.d1', A3); st = await act(st, 'wrong', 3); n3 = await ev("() => window.__gmN ? window.__gmN() : null")
+  check('C67G', n3 == 6, 'رامي الهدف: الحلّ المشترك على نصف سنتيمترٍ من الفتحة (٣٫٥)', n3)
+  # ---- ساعي الخيط
+  S1, S2, S3 = sp['m3.u7.d2']
+  st = await run('m3.u7.d2', S1); st = await act(st, 'wrong'); st = await act(st, 'ok'); st = await act(st, 'wrong'); st = await act(st, 'wrong'); hw = await help_('path'); st = await act(st, 'ok')
+  un = await has('[data-strout]'); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); sk = await has('[data-strok]')
+  check('C67G', L == ['ciDiaOnly', 'ciWrapShort', 'ciWrapShort', 'piThree'] and hw >= 1 and un and sk, 'ساعي الخيط: التوقّع ciDiaOnly، واللفّة الناقصة ciWrapShort وما بقي مرسوم، والخيط يُفرد، والحساب piThree، والصواب يساوي الخيط', [L, hw, un, sk])
+  st = await run('m3.u7.d2', S3); st = await act(st, 'ok', 2); st = await act(st, 'wrong'); L = await logs()
+  check('C67G', L == ['piNoTwo'], 'ساعي الخيط (نصف القطر): بلا الضرب في 2 piNoTwo', L)
+  # ---- مهندس الحدائق
+  G1, G2, G3 = sp['m3.u7.d3']
+  st = await run('m3.u7.d3', G1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); fn = await ev("() => document.querySelectorAll('#stage svg [data-fence] *').length")
+  st = await act(st, 'wrong'); L2 = await logs()
+  check('C67G', L == ['perimArea'] and fn >= 3 and L2[-1:] == ['areaPerim'], 'مهندس الحدائق: السياج بالمساحة perimArea، والسياج مبنيٌّ بعد خطوته، والبذور بالمحيط areaPerim', [L, fn, L2])
+  st = await run('m3.u7.d3', G3); st = await act(st, 'wrong'); L = await logs()
+  check('C67G', L == ['ciDiaAsRad'], 'مهندس الحدائق (القطر): القطر نصفَ قطرٍ ciDiaAsRad', L)
+  # ---- المغامرتان: سطر ما قالته فوضى والصحيح
+  for lid, n in (('m3.u6.d6', 8), ('m3.u7.d5', 6)):
+    nocap = []
+    its = await ev("(lid) => LDATA[lid].flow.filter(s => s.s === 'game').flatMap(s => s.items).flatMap(s => [s, s.twin].filter(Boolean)).filter(s => s.t === 'fixWhy')", lid)
+    for it in its:
+      st = await run(lid, it)
+      for _ in range(14):   # الفرجار يُضبط بالحلّ الآلي خطوةً خطوة
+        if st['res'] or await ev("() => !!document.querySelector('#stage svg [data-fwcap]')"): break
+        st = await act(st, 'ok')
+      await pg.wait_for_timeout(300)
+      if not await ev("() => !!document.querySelector('#stage svg [data-fwcap]')"): nocap.append(it['fix'].get('t'))
+    check('C67G', len(its) == n and not nocap, 'صحّح ثم علّل (%s): %d جولات، وخطوة السبب بسطر ما قالته فوضى والصحيح' % (lid, n), [len(its), nocap])
+  await ev("() => { window.__onReveal = null; }")
+  check('C67G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+
 async def c45h(b):
   """ألعاب S3-U5 الحركية (D288 (2)): صائد الكنوز، قبطان السفينة، المسافر، رسّام الإحداثيات؛ ومغامرة فوضى الإحداثيات «صحّح ثم علّل».
   الخطأ المقصود في كل خطوة (المقلوب، والعدّ من الواحد، والمربعات، والجمع، والترتيب)، والمستوى الثاني من موضع الطفل، والكشف لخطوته، والصورة تظهر رأساً رأساً"""
@@ -1902,7 +2026,7 @@ async def c45h(b):
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch()
-    for k, f in (('STORY', story), ('MINUS', minus), ('OFFER', offer), ('FRAME', frame), ('TEN', ten), ('DRAW', draw), ('C9G', c9g), ('C8G', c8g), ('C7G', c7g), ('C6G', c6g), ('C5G', c5g), ('C34G', c34g), ('C12G', c12g), ('C01G', c01g), ('C23G', c23g), ('C45G', c45g), ('C45H', c45h), ('G01M', g01m), ('X01G', x01g), ('HELPG', helpg), ('HOLDG', holdg), ('RUNGG', rungg), ('G87M', g87m), ('TOGG', togg), ('PFL', pfl)):
+    for k, f in (('STORY', story), ('MINUS', minus), ('OFFER', offer), ('FRAME', frame), ('TEN', ten), ('DRAW', draw), ('C9G', c9g), ('C8G', c8g), ('C7G', c7g), ('C6G', c6g), ('C5G', c5g), ('C34G', c34g), ('C12G', c12g), ('C01G', c01g), ('C23G', c23g), ('C45G', c45g), ('C45H', c45h), ('C67G', c67g), ('G01M', g01m), ('X01G', x01g), ('HELPG', helpg), ('HOLDG', holdg), ('RUNGG', rungg), ('G87M', g87m), ('TOGG', togg), ('PFL', pfl)):
       if not on(k): continue
       try: await f(b)
       except Exception as e: check(k, False, 'توقّف القسم باستثناء', str(e)[:300])   # (على النسخة القديمة يمضي البند إلى «كم؟» فلا تُلمس أزرار البناء)

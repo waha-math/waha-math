@@ -329,6 +329,14 @@ export const factOf = it => { const t = it.t;
   if (t === 'shipGame') return `crd|${it.x}|${it.y}`;
   if (t === 'travelGame') return `cds|${it.a.join(',')}|${it.b.join(',')}`;
   if (t === 'painterGame') return `cdr|${it.pts.map(p => p.join(',')).sort().join(' ')}`;
+  if (t === 'mirMagicGame') return `xfd|${JSON.stringify(it.xf)}|${it.pts.map(p => p.join(',')).join(' ')}`;   /* S3-U6 الحركية: الصورة بمفتاح «ارسم الصورة» */
+  if (t === 'trainGame') return `trv|${it.a.join(',')}|${it.b[0] - it.a[0]}|${it.b[1] - it.a[1]}`;
+  if (t === 'rotWheelGame') return `xfd|${JSON.stringify({ k: 'rot', c: it.c, q: it.q, ...(it.cw ? { cw: true } : {}) })}|${it.pts.map(p => p.join(',')).join(' ')}`;
+  if (t === 'luckWheelGame') return `rs|${it.k}|count`;
+  if (t === 'congCourtGame') return `cj|${it.mv}|move|${it.pts.map(p => p.join(',')).join(' ')}`;
+  if (t === 'compassAimGame') return it.r ? `cd|r${it.r}` : `half|${it.d}`;   /* S3-U7 الحركية: الفتحة بمفتاح «اضبط الفرجار» */
+  if (t === 'stringGame') return it.r ? `cc|perim|r|${it.r}` : `cs|perim|${it.d}|`;
+  if (t === 'gardenGame') return `cc|perim|${it.r ? 'r' : 'd'}|${it.r || it.d}`;
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
@@ -785,6 +793,13 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'shipGame' || it.t === 'treasureGame') return [`cpl|${it.x}|${it.y}|`, `crd|${it.x}|${it.y}`, `cwh|${it.x}|${it.y}`];   /* والسؤال عن موضعها أيضاً (المراجع A لدفعة S3-U4/U5، 11 (ب)) */   /* S3-U5: النقطة نفسها تعييناً وقراءةً */
       if (it.t === 'travelGame') return [`cds|${it.b.join(',')}|${it.a.join(',')}`];   /* المحطتان بأيّ ترتيب */
       if (it.t === 'painterGame') return it.pts.flatMap(p => [`cpl|${p[0]}|${p[1]}|`, `crd|${p[0]}|${p[1]}`, `cwh|${p[0]}|${p[1]}`]);   /* كل رأسٍ نقطةٌ تُعيَّن */
+      if (it.t === 'mirMagicGame') return it.pts.map(p => `xfd|${JSON.stringify(it.xf)}|${p.join(',')}`);   /* S3-U6: صورة كل رأسٍ نقطةً واحدة */
+      if (it.t === 'trainGame') return [`xfd|${JSON.stringify({ k: 'tr', dx: it.b[0] - it.a[0], dy: it.b[1] - it.a[1] })}|${it.a.join(',')}`].concat(it.wagon ? [`xfd|${JSON.stringify({ k: 'tr', dx: it.b[0] - it.a[0], dy: it.b[1] - it.a[1] })}|${it.wagon.join(',')}`] : []);
+      if (it.t === 'luckWheelGame') return [`rs|${it.k}|angle`];
+      if (it.t === 'congCourtGame') return [`cj|${it.mv}|yn|${it.pts.map(p => p.join(',')).join(' ')}`];
+      if (it.t === 'compassAimGame') return it.r ? [`dbl|${it.r}`] : [];
+      if (it.t === 'stringGame') return it.r ? [] : [`cc|perim|d|${it.d}`];
+      if (it.t === 'gardenGame') return [`cc|area|${it.r ? 'r' : 'd'}|${it.r || it.d}`].concat(it.d ? [`half|${it.d}`] : []);
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
