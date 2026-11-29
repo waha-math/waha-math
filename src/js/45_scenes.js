@@ -24,7 +24,8 @@ const MOTION_UI = { c5Hunt: ['done'], c5Detect: ['done', 'nums', 'pick'], c5Line
   c8BisMake: ['pick', 'ndeg'], c8PbMake: ['pick', 'nums'], c8HypHunt: ['pick'], c9Trs: ['done'], c9Whl: ['dq'], c9DrA: ['dq', 'ndeg'],
   decRulGame: ['dq4', 'pick'], decFenceGame: ['done', 'pick'], asMissGame: ['ndeg'], asCourt: ['pick', 'ndeg'],
   dqCarpGame: ['dq', 'pick'], dqBalGame: ['dq', 'pick'], dqPerpGame: ['dq', 'pick'], famTreeGame: ['pick'],
-  pumpGame: ['dq'], craneGame: ['dq', 'nums'], slantLandGame: ['nums'], triJudgeGame: ['nums'], areaEngGame: ['dq', 'nums'] };   /* ndeg: أعدادٌ بكلمة الدرجات؛ dq4: أزرار المؤشّر الأربعة و«تمّ» (م3) */
+  pumpGame: ['dq'], craneGame: ['dq', 'nums'], slantLandGame: ['nums'], triJudgeGame: ['nums'], areaEngGame: ['dq', 'nums'],
+  farmTrapGame: ['nums'], kiteAreaGame: ['dq', 'nums'], planCutGame: ['nums'], areaMachineGame: ['pick', 'dq', 'nums'] };   /* ndeg: أعدادٌ بكلمة الدرجات؛ dq4: أزرار المؤشّر الأربعة و«تمّ» (م3) */
 function motionHold(c) { const st = $('#stage'), LS = $('#lesson'); if (!st || typeof MutationObserver === 'undefined') return () => {};
   const short = motionShort(), oldAC = LS ? LS.style.alignContent : ''; if (!short && LS) LS.style.alignContent = 'start';   /* الشاشة الطويلة: الدرس كلّه في الوسط فيتحرّك مع كل زرّ؛ يبدأ من أعلاها، والحجز تحته كالقصيرة (خيارات «قائمة/حادّة» أعلى من زرّي التحريك فضغطت الرسم 16 بكسلاً على 393×851) */
   const dense = () => { if (short && LS && !LS.classList.contains('dense')) { LS.classList.add('dense'); if (typeof bubbleMore === 'function') bubbleMore(); } }; dense();   /* الشاشة القصيرة: اللعبة كلها بالتخطيط الكثيف (كان يُضاف حين تضغط الأعدادُ الرسمَ وحده فتتغيّر أحجامها بين الخطوات)، والحجز يُقاس به */

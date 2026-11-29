@@ -321,6 +321,10 @@ export const factOf = it => { const t = it.t;
   if (t === 'craneGame') return `foot|crane|${it.pt}|${it.base}`;   /* المسألة بلا موضع البداية (المراجع B لدفعة S3-U2/U3، 9) */
   if (t === 'slantLandGame') return `par|area|${it.b}|${it.h}`;   /* المساحة بالقاعدة والارتفاع وحدهما: الضلع المائل لا يغيّر المسألة */
   if (t === 'triJudgeGame') return `tar|${it.b}|${it.h}`;   /* والقدم لا تغيّر المسألة */
+  if (t === 'farmTrapGame') return `trap|area|${it.a}|${it.b}|${it.h}|${it.off ?? ''}`;   /* S3-U4 الحركية: المساحة بمفتاح «شبه المنحرف»، والقاعدتان في SCENE_FACTS.motion */
+  if (t === 'kiteAreaGame') return it.p != null && it.r == null ? `kite|${it.p}|${it.A}` : it.r != null ? `kitep|${it.r}|${it.A}` : `kitesq|${it.A}`;
+  if (t === 'planCutGame') return `comp|${it.fig}|${['w', 'hw', 'hr', 'W', 'H', 'a', 'b', 'h', 'k', 'off'].map(k => it[k] ?? '').join('|')}`;
+  if (t === 'areaMachineGame') return it.room ? `a2cr|${it.room.join('x')}|m` : `a2m|${it.v}|${it.from}`;
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
@@ -771,6 +775,10 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'asMissGame') { const a = it.right ? 90 : it.a, b = it.b, c = 180 - a - b, T = [a, b, c].sort((x, y) => x - y); return [`tmiss|${[a, b].sort((x, y) => x - y)}`, `tmiss|${[a, c].sort((x, y) => x - y)}`, `tmiss|${[b, c].sort((x, y) => x - y)}`, `tposs||${T}`]; }
       if (it.t === 'dqCarpGame') { const L = Math.round(Math.sqrt(it.a * it.a + it.b * it.b) * 10) / 10; return [`dqj|${L}|${L}|${it.a}|${it.b}`]; }   /* S3-U2: المستطيل الذي يُدفع إليه */
       if (it.t === 'slantLandGame') return it.perim ? [`par|perim|${it.b}|${it.s}`] : [];   /* S3-U3: والسياج */
+      if (it.t === 'farmTrapGame') return [`trapp|${it.a}|${it.b}|${it.h}|${it.off ?? ''}|${it.rot || 0}`];   /* S3-U4: القاعدتان والارتفاع من الأرض نفسها */
+      if (it.t === 'kiteAreaGame') { const w = it.p == null && it.r == null ? Math.sqrt(2 * it.A) : 2 * it.A / (it.r == null ? it.p : it.r), P = it.p ?? w, R = it.r ?? w; return [`dga|${it.k || (P === R ? 'square' : 'kite')}|${P}|${R}|${it.cut ?? ''}`, `dga|${it.k || 'kite'}|${P}|${R}|`]; }   /* التحقّق مسألة «مساحة بالقطرين» */
+      if (it.t === 'planCutGame') { const P = it.fig === 'house' ? `tar|${it.w}|${it.hr}` : it.fig === 'trapRect' ? `trap|area|${it.a}|${it.b}|${it.h}|${it.off ?? ''}` : `par|area|${it.b}|${it.h}`; return [P]; }   /* الجزء غير المستطيل مسألةٌ بنفسه */
+      if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.v; return [`a2c|${v}|${it.room ? 'm2' : it.from}`, ...(it.room ? [`a2cr|${it.room.join('x')}|m`] : [`a2m|${v}|${it.from}`])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
       if (it.t === 'dqPerpGame') { const k = (it.s ?? .5) !== .5 ? 'kite' : Math.abs(it.p - it.r) < .01 ? 'square' : 'rhom'; return [`dqm|${k}|${it.p}|${it.r}`, `dqp|perp|${k}|${it.p}|${it.r}|`]; }   /* والشكل نفسه بسؤال «هل قطراه متعامدان؟» */

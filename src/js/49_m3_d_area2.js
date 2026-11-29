@@ -111,12 +111,13 @@ const fitK = k => String(k).split('@')[0], FIT_NAME = { rect: 'dqOnly.rectNS', p
 ITEM.diagFit = {
   make(spec) { const ks = spec.ks || ['rhom', 'rect', 'kite', 'para']; return { ...spec, ks, want: ks.filter(k => DQ_PERP[fitK(k)] === 'y').sort().join(), tag: 'diag-fit' }; },
   async ask(item, mode, tries) { const svg = m3Stage(250), order = item.order || (item.order = shuffle(item.ks.map((_, i) => i))), on = new Set(), marks = el('g', { 'pointer-events': 'none' }, svg);
-    const ring = c => { const r = el('rect', { x: c.x - 82, y: c.y - 50, width: 164, height: 104, rx: 16, fill: 'none', stroke: css('--compass'), 'stroke-width': 5 }, marks); return r; };
+    const ring = c => { const r = el('rect', { x: c.x - 70, y: c.y - 48, width: 140, height: 100, rx: 16, fill: 'none', stroke: css('--compass'), 'stroke-width': 5 }, marks); return r; };
     const redraw = () => { marks.innerHTML = ''; cells.forEach(c => { if (on.has(c.ki)) ring(c); c.g.setAttribute('aria-pressed', on.has(c.ki)); }); };
     const cells = order.map((ki, pos) => { const x = pos % 2 ? 92 : 268, y = pos < 2 ? 64 : 178, k = item.ks[ki], kk = fitK(k), rot = +(String(k).split('@')[1] || 0), g = el('g', { role: 'button', tabindex: 0 }, svg), nm = labelText(FIT_NAME[kk] || 'ply.q.' + kk);
-      const R = dqDraw(g, { k: kk, ...(rot ? { rot: ((DQ_K[kk] || {}).rot || 0) + rot } : {}) }, [x, y - 8, 128, 66], { right: tries >= 3, maxK: 8, ...(rot ? { level: false } : {}) }); htLab(g, [x, y + 40], nm, A2.ink, 13); g.setAttribute('aria-label', plain(nm)); hitPad(g, 96); g.style.cursor = 'pointer';   /* k@rot: الشكل مُداراً (وضع غير نمطي في الاختبار)؛ والمستطيل ومتوازي الأضلاع بقيدهما (D284 (4)) */
+      const R = dqDraw(g, { k: kk, ...(rot ? { rot: ((DQ_K[kk] || {}).rot || 0) + rot } : {}) }, [x, y - 8, 128, 66], { maxK: 8, ...(rot ? { level: false } : {}) }); htLab(g, [x, y + 40], nm, A2.ink, 13); g.setAttribute('aria-label', plain(nm)); hitPad(g, 96); g.style.cursor = 'pointer';   /* k@rot: الشكل مُداراً (وضع غير نمطي في الاختبار)؛ والمستطيل ومتوازي الأضلاع بقيدهما (D284 (4)) */
       /*T*/if (TESTHOOK) g.dataset.ok = DQ_PERP[kk] === 'y';/*/T*/
       g.onclick = () => { if (on.has(ki)) on.delete(ki); else on.add(ki); SFX.tick(); redraw(); }; return { g, ki, x, y, k, R }; });
+    if (tries >= 3) { const m = helpG(svg); for (const c of cells) if (DQ_PERP[fitK(c.k)] === 'y') { const M = c.R.M, Q = c.R.Q, a = angP(M, dirOf(M, Q[2]), 11), b = angP(M, dirOf(M, Q[3]), 11); el('path', { d: `M${a[0]} ${a[1]} L${a[0] + b[0] - M[0]} ${a[1] + b[1] - M[1]} L${b[0]} ${b[1]}`, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.4 }, m); } }   /* الحلّ المشترك: الزوايا القائمة بين القطرين معلَّمة (مساعدةً لا رسماً للشكل) */
     redraw(); await S(tries >= 3 ? 'gen.a2.together.fit' : item.q || 'gen.a2.q.fit');
     const set = keys => { on.clear(); cells.forEach(c => { if (keys.includes(c.k)) on.add(c.ki); }); redraw(); };
     AUTO({ kind: 'diagFit', ok: () => { set(item.want.split(',')); rulDoneBtn().click(); }, wrong: () => { set([...item.want.split(','), item.ks.find(k => DQ_PERP[fitK(k)] !== 'y')]); rulDoneBtn().click(); } });
@@ -126,7 +127,7 @@ ITEM.diagFit = {
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
   async hint2(item, r) { if (r && r.ctx && r.ctx.cells) { const m = helpG(r.ctx.svg); for (const c of r.ctx.cells) { const P = dqPaper(m, c.R.M, dirOf(c.R.M, c.R.Q[2])); P.setAttribute('transform', `scale(.62)`); P.setAttribute('transform-origin', `${c.R.M[0]} ${c.R.M[1]}`); } }   /* ورقة الزاوية القائمة عند كل تقاطع */
     await S('gen.a2.hint.fit'); }, async together() {},
-  async reveal(item, r) { if (r && r.ctx && r.ctx.cells) r.ctx.cells.filter(c => DQ_PERP[fitK(c.k)] === 'y').forEach(c => el('rect', { x: c.x - 82, y: c.y - 50, width: 164, height: 104, rx: 16, fill: 'none', stroke: A2.ok, 'stroke-width': 5, 'pointer-events': 'none' }, r.ctx.svg)); await S('gen.a2.reveal.fit'); },
+  async reveal(item, r) { if (r && r.ctx && r.ctx.cells) r.ctx.cells.filter(c => DQ_PERP[fitK(c.k)] === 'y').forEach(c => el('rect', { x: c.x - 70, y: c.y - 48, width: 140, height: 100, rx: 16, fill: 'none', stroke: A2.ok, 'stroke-width': 5, 'pointer-events': 'none' }, r.ctx.svg)); await S('gen.a2.reveal.fit'); },
   praise: () => 'praiseLook', twin(item) { return item.twin || null; },
 };
 
