@@ -2223,7 +2223,7 @@ async def c89g(b):
   st = await opt(st, '1'); pb = await ev("() => window.__paperN"); st = await opt(st, '1'); L2 = await logs(); hp = await help_('polygon'); hx = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069\\s]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)))")
   st = await opt(st, '0'); pb2 = await ev("() => window.__paperN"); ph = await ev("() => [...document.querySelectorAll('#stage svg [data-paper] rect')].map(r => Math.round(+r.getAttribute('height')))")
   check('C89G', gv == 20 and on0 == '0,2' and L == ['voFitExtra', 'voFitExtra'] and hg == 2 and s1 == 1 and pb == 1 and L2[-2:] == ['voMostPaper', 'voMostPaper'] and hp == 1 and hx == ['64'] and st['res'] and st['res']['ok'] and pb2 == 2 and len(set(ph)) == 2,
-        'علبة الهدية: العدد المطلوب مكتوب، وعلبةٌ لا تسعه voFitPick والمستوى الثاني ما أخطأ فيه حكمه، والأكثر ورقاً voMostPaper ورقها وحده، والمستوى الثاني وجهها الأكبر وورقها، والصواب أوراق العلبتين', [gv, on0, L, hg, s1, pb, L2, hp, hx, st['res'], pb2, ph])
+        'علبة الهدية: العدد المطلوب مكتوب، وعلبةٌ زائدةٌ لا تسعه voFitExtra والمستوى الثاني ما أخطأ فيه حكمه، والأكثر ورقاً voMostPaper ورقها وحده، والمستوى الثاني وجهها الأكبر وورقها، والصواب أوراق العلبتين', [gv, on0, L, hg, s1, pb, L2, hp, hx, st['res'], pb2, ph])
   st = await run('m3.u9.d3', H1); await tapEl('#stage svg [data-giftbox="0"]'); st = await done(st); L = await logs()
   check('C89G', L == ['voFitMiss'], 'علبة الهدية: ترك علبةٍ تسع العدد voFitMiss لا «علبةٌ لا تسع»', L)
   st = await run('m3.u9.d3', H2); st = await act(st, 'wrong', 3); tq = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent.includes('؟'))")
