@@ -316,24 +316,24 @@ export const factOf = it => { const t = it.t;
   if (t === 'diagJudge') return `dqj|${it.p}|${it.r}|${it.a || 8}|${it.b || 6}`;
   if (t === 'dqCarpGame') { const c = Math.cos(it.ph * Math.PI / 180), L = s => Math.round(Math.sqrt(it.a * it.a + it.b * it.b + s * 2 * it.a * it.b * c) * 10) / 10; return `dqj|${L(1)}|${L(-1)}|${it.a}|${it.b}`; }   /* م3 الحركية (S3-U2): الإطار بقطريه كما يقيسهما الطفل */
   if (t === 'dqBalGame') return `dqb|${it.p}|${it.r}|${it.th}|${it.s0}`;
-  if (t === 'dqPerpGame') return `dqpp|${it.p}|${it.r}|${it.s ?? .5}|${it.th0}`;
-  if (t === 'pumpGame') return `foot|pump|${it.wells[0]}|${it.at[0]}|${it.seg || ''}`;
-  if (t === 'craneGame') return `foot|crane|${it.pt}|${it.at}|${it.base}`;
-  if (t === 'slantLandGame') return `par|area|${it.b}|${it.h}|${it.s}`;
-  if (t === 'triJudgeGame') return `tar|${it.b}|${it.h}|${it.foot}`;
+  if (t === 'dqPerpGame') return `dqpp|${it.p}|${it.r}|${it.s ?? .5}`;   /* زاوية البداية لا تغيّر المسألة (المراجع A لدفعة S3-U2/U3، 3 (ب)) */
+  if (t === 'pumpGame') return `dist|${it.wells[0]}|${it.y ?? 1}`;   /* المسافة من نقطة إلى مستقيم بالمسألة لا بالعرض (المراجع A لدفعة S3-U2/U3، 3): البئر والطريق، والبئر الثاني في SCENE_FACTS.motion */
+  if (t === 'craneGame') return `foot|crane|${it.pt}|${it.base}`;   /* المسألة بلا موضع البداية (المراجع B لدفعة S3-U2/U3، 9) */
+  if (t === 'slantLandGame') return `par|area|${it.b}|${it.h}`;   /* المساحة بالقاعدة والارتفاع وحدهما: الضلع المائل لا يغيّر المسألة */
+  if (t === 'triJudgeGame') return `tar|${it.b}|${it.h}`;   /* والقدم لا تغيّر المسألة */
   if (t === 'areaEngGame') return `atune|${it.fig}|${it.b ?? 2 * it.A / it.h * (it.fig === 'tri' ? 1 : .5)}|${it.A}`;
   if (t === 'famTreeGame') return `fam|${it.shapes.map(x => typeof x === 'string' ? x : x.k).join(',')}`;
   if (t === 'diagHalf') return `dqh|${it.p}`;
   if (t === 'diagBalance') return `dqb|${it.p}|${it.r}|${it.th || 64}|${it.s0 ?? 2}`;
-  if (t === 'diagPerp') return `dqpp|${it.p}|${it.r}|${it.s ?? .5}|${it.th0 ?? 50}`;
+  if (t === 'diagPerp') return `dqpp|${it.p}|${it.r}|${it.s ?? .5}`;
   if (t === 'rhombAngle') return `rha|${it.ask}|${it.ang}`;
   if (t === 'diagMake') return `dqm|${it.k}|${it.p || ''}|${it.r || ''}`;
   if (t === 'quadNames') return `qnm|${it.k}`;
   if (t === 'quadIs') return `qis|${it.k}|${it.as}`;
-  if (t === 'footSlide') return `foot|${it.mode}|${it.pt}|${it.at}|${it.tri || it.seg || ''}`;
-  if (t === 'perpPick') return `pp|${it.kind}|${it.pt}|${it.seg}|${it.others}`;
-  if (t === 'paraArea') return `par|${it.ask}|${it.b}|${it.h}|${it.s}`;
-  if (t === 'triArea') return `tar|${it.b}|${it.h}|${it.foot}`;
+  if (t === 'footSlide') return it.mode === 'pump' ? `dist|${it.pt}|${it.y ?? 1}` : `foot|${it.mode}|${it.pt}|${it.tri || it.seg || ''}`;
+  if (t === 'perpPick') return it.kind === 'dist' ? `dist|${it.pt}|${it.y ?? 1}` : `pp|${it.kind}|${it.pt}|${it.seg}|${it.others}`;
+  if (t === 'paraArea') return it.ask === 'perim' ? `par|perim|${it.b}|${it.s}` : `par|area|${it.b}|${it.h}`;
+  if (t === 'triArea') return `tar|${it.b}|${it.h}`;
   if (t === 'missingDim') return `mdim|${it.fig}|${it.A}|${it.give}|${it.v}`;
   if (t === 'areaTune') return `atune|${it.fig}|${it.b}|${it.A}`;
   if (t === 'trapArea') return `trap|${it.ask || 'area'}|${it.a}|${it.b}|${it.h}|${it.off ?? ''}`;
@@ -770,10 +770,10 @@ export function d240(lessons, code, MAKERS) {
         (it.forms || []).forEach((f, i) => { if (f === 'mc') out.push(`decc|${Math.floor(P[i] / 100)},${P[i] % 100}pair|dm`); }); return out; }
       if (it.t === 'asMissGame') { const a = it.right ? 90 : it.a, b = it.b, c = 180 - a - b, T = [a, b, c].sort((x, y) => x - y); return [`tmiss|${[a, b].sort((x, y) => x - y)}`, `tmiss|${[a, c].sort((x, y) => x - y)}`, `tmiss|${[b, c].sort((x, y) => x - y)}`, `tposs||${T}`]; }
       if (it.t === 'dqCarpGame') { const L = Math.round(Math.sqrt(it.a * it.a + it.b * it.b) * 10) / 10; return [`dqj|${L}|${L}|${it.a}|${it.b}`]; }   /* S3-U2: المستطيل الذي يُدفع إليه */
-      if (it.t === 'slantLandGame') return it.perim ? [`par|perim|${it.b}|${it.h}|${it.s}`] : [];   /* S3-U3: والسياج */
+      if (it.t === 'slantLandGame') return it.perim ? [`par|perim|${it.b}|${it.s}`] : [];   /* S3-U3: والسياج */
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
-      if (it.t === 'dqPerpGame') { const k = (it.s ?? .5) !== .5 ? 'kite' : Math.abs(it.p - it.r) < .01 ? 'square' : 'rhom'; return [`dqm|${k}|${it.p}|${it.r}`]; }
+      if (it.t === 'dqPerpGame') { const k = (it.s ?? .5) !== .5 ? 'kite' : Math.abs(it.p - it.r) < .01 ? 'square' : 'rhom'; return [`dqm|${k}|${it.p}|${it.r}`, `dqp|perp|${k}|${it.p}|${it.r}|`]; }   /* والشكل نفسه بسؤال «هل قطراه متعامدان؟» */
       if (it.t === 'asCourt') { const D = it.degs; return [0, 1, 2, 3].map(h => `qmiss|${D.filter((_, i) => i !== h).sort((x, y) => x - y)}`).concat([`tposs||${[...D].sort((x, y) => x - y)}`]); }
       if (it.t === 'c5Line') return [...(it.pt ? [] : [`c4e|${it.m},${it.i0}`]), `c4p|int|${it.m},${it.i0}`];
       if (it.t !== 'c9Trs') return []; const V = ([x, y]) => [-x, y], H = ([x, y]) => [x, -y], eq = (a, b) => a[0] === b[0] && a[1] === b[1], out = [];

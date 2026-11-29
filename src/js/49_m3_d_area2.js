@@ -134,7 +134,7 @@ ITEM.diagFit = {
 ITEM.kiteTune = {
   make(spec) { const want = 2 * spec.A / spec.p; /*T*/if (TESTHOOK && (!Number.isInteger(want) || want < 2 || want > 8)) testBug('kiteTune: قطر غير صالح');/*/T*/ return { ...spec, want, tag: 'kite-tune' }; },
   async ask(item, mode, tries) { const svg = m3Stage(250), u = item.u || 'cm', cut = item.cut ?? Math.round(item.p * .4), G = a2Grid(svg, Math.max(12, item.p + 2), 10); let r = item.r0 ?? 2, sh = null;
-    const goal = el('text', { x: 180, y: 226, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: A2.ink, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl' }, svg); goal.textContent = `${labelText('htGoal')} ${item.A} ${a2U2(u)}`;
+    const goal = el('text', { x: 180, y: 226, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: A2.ink, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl' }, svg); goal.textContent = `${labelText('htGoal')} ${MS(String(item.A))} ${a2U2(u)}`;
     const draw = () => { if (sh) sh.remove(); sh = el('g', {}, svg); svg.insertBefore(sh, goal); a2Diag(sh, { p: item.p, r, cut, u }, { G }); if (tries >= 2) htAreaNow(sh, { fig: 'tri', b: item.p, u }, r, 31); };   /* المستوى الثاني: المساحة الآن (p × r ÷ 2) */
     draw(); if (tries >= 3) { r = item.want + (r < item.want ? -1 : 1); draw(); await S('gen.a2.together.kite'); } else await S(item.q || 'gen.a2.q.kite');
     const St = dqSteps(['htLower', 'htHigher'], d => { const n = Math.max(2, Math.min(8, r + d)); if (n === r) return false; r = n; draw(); return true; }, { vert: true });

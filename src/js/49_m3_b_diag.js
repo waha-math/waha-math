@@ -113,7 +113,7 @@ function dqMidMark(R) { const m = helpG(R.g), a = R.Q[0], c = R.Q[2], x = (a[0] 
   el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: THINK_INK, 'stroke-width': 3, 'stroke-dasharray': '4 3' }, m); geoLine(m, ...angP([x, y], d, 13), ...angP([x, y], d, -13), { color: THINK_INK, w: 3 }); return m; }
 ITEM.diagBalance = {
   make(spec) { return { ...spec, want: 5, tag: 'dq-balance' }; },
-  async ask(item, mode, tries) { const svg = m3Stage(236); let s = item.s0 ?? 2, R = null; const draw = () => { if (R) R.g.remove(); R = dqDraw(svg, { p: item.p, r: item.r, s: s / 10, u: .5, th: item.th || 64, rot: item.rot || 0 }, [180, 108, 250, 170], { parts: 'p', ticks: true, maxK: 24 }); if (tries >= 2) dqMidMark(R); };
+  async ask(item, mode, tries) { const svg = m3Stage(236); let s = item.s0 ?? 2, R = null; const draw = () => { if (R) R.g.remove(); R = dqDraw(svg, { p: item.p, r: item.r, s: s / 10, u: .5, th: item.th || 64, rot: item.rot || 0 }, [180, 108, 250, 170], { parts: 'p', ticks: true, maxK: 24 }); if (tries >= 2) dqFold(R, 'p'); };   /* الطيّ عند موضع الطفل لا علامة المنتصف (المراجع A لدفعة ألعاب S3-U2/U3، 8 (أ)) */
     draw(); if (tries >= 3) { s = s < 5 ? 4 : 6; draw(); await S('gen.dq.together.balance'); } else await S(item.q || 'gen.dq.q.balance');
     const St = dqSteps(['dqMoveL', 'dqMoveR'], d => { const n = Math.max(1, Math.min(9, s + d)); if (n === s) return false; s = n; draw(); return true; });
     /*T*/window.__dqS = () => s;/*/T*/
@@ -121,7 +121,7 @@ ITEM.diagBalance = {
     await rulDone(() => St.off()); return { ans: s, ctx: { svg, R: () => R, set: v => { s = v; draw(); } } }; },
   judge(item, k) { return k === 5 ? { ok: true } : { ok: false, err: 'dqMidMissed' }; },
   onOk(item, r) { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.R) dqMidMark(r.ctx.R()); await S('gen.dq.hint.balance'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.R) dqFold(r.ctx.R(), 'p'); await S('gen.dq.hint.balance'); }, async together() {},
   async reveal(item, r) { if (r && r.ctx && r.ctx.set) r.ctx.set(5); await S('gen.dq.reveal.balance'); },
   praise: () => 'praiseMeasure', twin(item) { return item.twin || null; },
 };

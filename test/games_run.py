@@ -1414,7 +1414,10 @@ async def x01g(b):
   check('X01G', t and sG[0] == 1 and not sG[1], 'نجّار فوضى: لمستان على القطر الثاني تقيسانه ولا تجيبان الحكم', sG)
   t = await dbl("#stage .choices .pick[data-ok=true]"); sH = await state()
   check('X01G', t and sH[0] == 2 and not sH[1], 'نجّار فوضى: لمستان على «مائل» تقدّمان إلى الدفع ولا تدفعان', sH)
-  for lid, kind, want, what in (('m3.u2.d4', 'famPut', 1, 'شجرة العائلة: لمستان على الصندوق الصحيح تضعان الشكل ولا تضعان التالي'), ('m3.u3.d2', 'tap', 1, 'رافعة البناء: لمستان على الرأس المقابل لا تحرّكان القدم'),
+  await pg.evaluate("() => hush()"); await run('m3.u2.d4', sp23['m3.u2.d4'][0]); st = await wk('pick')
+  t = await dbl("#stage .choices .pick[data-ok=true]"); sI = await state()
+  check('X01G', t and sI[0] == 1 and not sI[1], 'شجرة العائلة: لمستان على اسم الصندوق الصحيح تضعان الشكل ولا تضعان التالي', sI)
+  for lid, kind, want, what in (('m3.u3.d2', 'tap', 1, 'رافعة البناء: لمستان على الرأس المقابل لا تحرّكان القدم'),
                                 ('m3.u3.d3', 'htLand', 1, 'الأراضي المائلة: لمستان على الارتفاع لا تجيبان المساحة'), ('m3.u3.d4', 'htTriBase', 1, 'قاضي المثلثات: لمستان على القاعدة لا تجيبان المساحة')):
     await pg.evaluate("() => hush()"); await run(lid, sp23[lid][0]); st = await wk(kind)
     t = await dbl('#stage svg [role=button][data-ok=true]'); sI = await state()
@@ -1554,16 +1557,26 @@ async def c23g(b):
   check('C23G', any(c.isdigit() for c in ms[0]) and '؟' in ms[1], 'نجّار فوضى: الحلّ المشترك للقياس القطر الأزرق مقيس، والبرتقالي للطفل', ms)
   st = await run('m3.u2.d1', C1); st = await to_step(st, 2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); ok_t = D(await txt('[data-carpok]'))
   check('C23G', L[-1:] == ['dqCarpLean'] and '=' in ok_t, 'نجّار فوضى: الدفع إلى غير القائمة خطأ dqCarpLean، والصواب يكتب القطرين متساويين', [L, ok_t])
+  st = await run('m3.u2.d1', C1); st = await act(st, 'wrong', 2); rl = await help_('polygon')
+  check('C23G', rl >= 1, 'نجّار فوضى (القياس): المستوى الثاني مسطرةٌ على العود الملموس وسهمٌ إلى الرأس المقابل (المراجع A لدفعة S3-U2/U3، 9)', rl)
+  fr = []   # الإطار تحت سطور النصّ العليا (y ≤ 40) وأطوال الأعواد خارجه، وفوق قراءتي القطرين (y 220) (المراجع B لدفعة S3-U2/U3، 7)
+  for it in (C1, C2, C3):
+    st = await run('m3.u2.d1', it); await pg.wait_for_timeout(200)
+    fr.append(await ev("() => { const p = document.querySelector('#stage svg [data-frame] polygon'); if (!p) return null; const ys = p.getAttribute('points').trim().split(/\\s+/).map(q => +q.split(',')[1]); return [Math.round(Math.min(...ys)), Math.round(Math.max(...ys))]; }"))
+  check('C23G', all(f and f[0] >= 60 and f[1] <= 192 for f in fr), 'نجّار فوضى: الإطار بين y 60 و192 في الجولات الثلاث (مدوَّراً أيضاً)', fr)
   st = await run('m3.u2.d1', C2); st = await to_step(st, 1); st = await act(st, 'wrong')
   check('C23G', (await logs())[-1:] == ['dqEqMissed'], 'نجّار فوضى (مستطيلٌ مائلٌ كله): «مائل» خطأ dqEqMissed', await logs())
   # ---- ميزان الأقطار
   B1, B2, B3 = sp['m3.u2.d2']
-  st = await run('m3.u2.d2', B1); st = await act(st, 'wrong', 2); mk = await help_('circle')
-  check('C23G', (await logs()) == ['dqMidMissed', 'dqMidMissed'] and mk >= 1, 'ميزان الأقطار: التقاطع خارج المنتصف خطأ dqMidMissed، والمستوى الثاني منتصف العود معلَّمٌ على الرسم', [await logs(), mk])
+  st = await run('m3.u2.d2', B1); st = await act(st, 'wrong', 2); mk = [await help_('line'), await help_('circle')]
+  check('C23G', (await logs()) == ['dqMidMissed', 'dqMidMissed'] and mk[0] >= 2 and mk[1] == 0, 'ميزان الأقطار: التقاطع خارج المنتصف خطأ dqMidMissed، والمستوى الثاني الطيّ عند مسمار الطفل لا علامة المنتصف (المراجع A لدفعة S3-U2/U3، 8 (أ))', [await logs(), mk])
   st = await act(st, 'wrong', 2); await pg.wait_for_timeout(400); sn = (await ev("() => window.__rv") or {}).get('sNow')
   check('C23G', sn == 5, 'ميزان الأقطار: الكشف يضع التقاطع في المنتصف', sn)
   st = await run('m3.u2.d2', B3); st = await to_step(st, 2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(500); rv = await txt('[data-balrv]')
-  check('C23G', L[-1:] in (['dqMakeWrong'], ['dqGeneral']) and rv, 'ميزان الأقطار (العودان متساويان): الاسم الخطأ موسوم، والكشف يكتب ما صار إليه', [L, rv])
+  check('C23G', L[-1:] in (['dqGenEq'], ['dqNotPerp']) and rv, 'ميزان الأقطار (العودان متساويان): الاسم الخطأ موسوم بخاصيته، والكشف يكتب ما صار إليه', [L, rv])
+  pick = lambda k: ev("(k) => { const b = [...document.querySelectorAll('#stage .choices button, #stage .choices .pick')].find(x => x.dataset.k === k); if (b) b.click(); return !!b; }", k)
+  st = await run('m3.u2.d2', B3); st = await to_step(st, 2); await pg.wait_for_timeout(300); ok_p = await pick('para'); st = await wk(nn(st)); L = await logs(); hs = [await help_('line'), await help_('rect')]
+  check('C23G', ok_p and L[-1:] == ['dqGenEq'], 'ميزان الأقطار (مستطيل): «متوازي أضلاع» اسمٌ أعمّ dqGenEq، لا dqMakeWrong (كان الاسم يُقرأ من الموضع الثالث) (المراجع A لدفعة S3-U2/U3، 5 (ب))', [ok_p, L])
   st = await run('m3.u2.d2', B1); st = await act(st, 'ok'); await pg.wait_for_timeout(500); ok_t = await txt('[data-balok]')
   check('C23G', ok_t, 'ميزان الأقطار: الصواب يكتب «صار متوازي أضلاع»', ok_t)
   # ---- حارس التقاطع
@@ -1574,7 +1587,11 @@ async def c23g(b):
   rr = await ev("() => [window.__item.thNow, [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent)]")
   check('C23G', rr[0] is not None and any(D(t).strip().startswith(str(rr[0])) for t in rr[1]) and len(rr[1]) == 1, 'حارس التقاطع: قراءة المستوى الثاني تتبع الإدارة (قراءةٌ واحدة بالزاوية الجديدة)', rr)
   st = await run('m3.u2.d3', P1); st = await to_step(st, 1); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); await pg.wait_for_timeout(500); ok_t = await txt('[data-perpok]')
-  check('C23G', L[-1:] in (['dqGeneral'], ['dqMakeWrong']) and ok_t, 'حارس التقاطع: الاسم الخطأ موسوم، والصواب يكتب ما صار إليه', [L, ok_t])
+  check('C23G', L[-1:] in (['dqGenPerp'], ['dqBothMid']) and ok_t, 'حارس التقاطع (معيّن): الاسم الخطأ موسوم بخاصيته، والصواب يكتب ما صار إليه', [L, ok_t])
+  st = await run('m3.u2.d3', P2); st = await to_step(st, 1); await pg.wait_for_timeout(300); ok_p = await pick('rhom'); st = await wk(nn(st)); L = await logs()
+  check('C23G', ok_p and L[-1:] == ['dqNotBothMid'], 'حارس التقاطع (طائرة): «معيّن» خطأ dqNotBothMid بسؤال المنتصف لا التساوي (المراجع A لدفعة S3-U2/U3، 5 (أ))', [ok_p, L])
+  st = await run('m3.u2.d3', P1); st = await to_step(st, 1); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(300); ks = await ev("() => [...document.querySelectorAll('#stage .choices button, #stage .choices .pick')].map(b => b.dataset.k)")
+  check('C23G', sorted(ks or []) == ['para', 'rhom'], 'حارس التقاطع (معيّن): الحلّ المشترك يحذف الطائرة ويُبقي متوازي الأضلاع (المراجع A لدفعة S3-U2/U3، 4)', ks)
   st = await run('m3.u2.d3', P2); st = await to_step(st, 1); st = await act(st, 'wrong', 4); await pg.wait_for_timeout(500); rv = await txt('[data-perprv]')
   check('C23G', rv, 'حارس التقاطع: كشف الاسم مكتوبٌ على المسرح', rv)
   # ---- شجرة العائلة
@@ -1585,12 +1602,18 @@ async def c23g(b):
   check('C23G', hi >= 2, 'شجرة العائلة: الحلّ المشترك يضيء صناديق الشكل كلها (والطفل يلمس أصغرها)', hi)
   st = await run('m3.u2.d4', F3); st = await to_step(st, 1); st = await act(st, 'wrong')
   check('C23G', (await logs())[-1:] == ['famArrow'], 'شجرة العائلة: رأس السهم في صندوق الطائرة خطأ famArrow', await logs())
+  st = await act(st, 'wrong'); arc = await help_('path'); st = await act(st, 'wrong'); await pg.wait_for_timeout(300); hi = await ev("() => [...document.querySelectorAll('#stage svg [data-fam] rect')].filter(r => +r.getAttribute('stroke-width') > 3).length")
+  check('C23G', arc >= 1 and hi == 2, 'شجرة العائلة (رأس السهم): المستوى الثاني قوس الزاوية المنبعجة، والحلّ المشترك صندوقا الطائرة والرباعيات لا الجواب وحده (المراجع A لدفعة S3-U2/U3، 8 (ج) و9)', [arc, hi])
   # ---- مضخة الماء
   M1, M2, M3 = sp['m3.u3.d1']
   st = await run('m3.u3.d1', M1); st = await act(st, 'wrong', 2); pl = await help_('path')
-  check('C23G', (await logs()) == ['distSlant', 'distSlant'] and pl >= 1, 'مضخة الماء: القدم غير العمودية خطأ distSlant، والمستوى الثاني خيط الشاقول من البئر', [await logs(), pl])
+  check('C23G', (await logs()) == ['pumpSlant', 'pumpSlant'] and pl >= 1, 'مضخة الماء: القدم غير العمودية خطأ pumpSlant، والمستوى الثاني خيط الشاقول من البئر', [await logs(), pl])
   st = await run('m3.u3.d1', M2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); r = st['res']
   check('C23G', L == ['distSegEnd'] and r and r['ok'] is False or L == ['distSegEnd'], 'مضخة الماء (البئر خارج القطعة): الوقوف عند طرف الطريق خطأ distSegEnd', [L, r])
+  st = await run('m3.u3.d1', M2); st = await act(st, 'wrong', 2); ln = await help_('line')
+  check('C23G', (await logs()) == ['distSegEnd', 'distSegEnd'] and ln >= 2, 'مضخة الماء: بعد الوقوف عند الطرف مرّتين يبقى الامتداد مع الشاقول على مسرح المحاولة التالية (المراجع A لدفعة S3-U2/U3، 10)', [await logs(), ln])
+  st = await run('m3.u3.d1', M1); st = await act(st, 'wrong', 4); await pg.wait_for_timeout(500); cur = await ev("() => document.querySelectorAll('#stage svg [data-cur]').length")
+  check('C23G', cur == 0, 'مضخة الماء: الكشف يرفع أنبوب الطفل ويضع المضخة عند القدم (المراجع A لدفعة S3-U2/U3، 20)', cur)
   st = await run('m3.u3.d1', M3); st = await act(st, 'ok'); s1 = await step(); st = await act(st, 'ok'); await pg.wait_for_timeout(500); ok_t = D(await txt('[data-pumpok]'))
   check('C23G', s1 == 1 and '=' in ok_t, 'مضخة الماء (بئران على موازٍ): الثانية بعد الأولى، والصواب يكتب الأنبوبين متساويين', [s1, ok_t])
   # ---- رافعة البناء
@@ -1601,10 +1624,14 @@ async def c23g(b):
   check('C23G', (await logs())[-1:] == ['htBaseEnd'], 'رافعة البناء (المنفرج): القدم عند طرف القاعدة بلا مدّ خطأ htBaseEnd', await logs())
   st = await run('m3.u3.d2', K3); st = await to_step(st, 2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(500); rv = D(await txt('[data-cranerv]'))
   check('C23G', L[-1:] in (['htBaseAsH'], ['heightSide']) and rv and any(c.isdigit() for c in rv), 'رافعة البناء (القائم): الارتفاع الخطأ موسوم، والكشف يكتب الارتفاع بطوله', [L, rv])
+  st = await run('m3.u3.d2', K3); st = await to_step(st, 2); st = await act(st, 'wrong', 2); tk = [await help_('path'), await help_('line')]
+  check('C23G', tk[0] >= 1 and tk[1] == 1, 'رافعة البناء: المستوى الثاني لـ«كم الارتفاع؟» الخيط مضاءً وركن الورقة، لا تقسيمات العدّ (المراجع A لدفعة S3-U2/U3، 8 (ب))', tk)
   # ---- الأراضي المائلة
   S1, S2, S3 = sp['m3.u3.d3']
   st = await run('m3.u3.d3', S1); st = await act(st, 'wrong'); L = await logs(); st = await to_step(st, 1); st = await act(st, 'wrong'); L2 = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(500); rv = D(await txt('[data-landrv]'))
   check('C23G', L == ['heightSide'] and L2[-1] in ('areaHalf', 'areaSlant', 'perimArea') and '×' in rv, 'الأراضي المائلة: الضلع المائل ارتفاعاً heightSide، والمساحة الخطأ موسومة، والكشف يكتب الحساب', [L, L2, rv])
+  st = await run('m3.u3.d3', S1); await pg.wait_for_timeout(200); nm = await ev("() => { document.querySelectorAll('#stage .named').forEach(e => e.classList.remove('named')); const s = document.createElement('span'); s.textContent = 'القِطَعِ'; const h = hiliter([s]); h.start(1000); h.sync(0); const n = document.querySelectorAll('#stage .named').length; h.stop(); return n; }")
+  check('C23G', nm == 0, 'الأراضي المائلة: كلمة «القطع» في السؤال لا تُضيء قطعةً بعينها (المراجعان A وB لدفعة S3-U4/U5، 1)', nm)
   st = await run('m3.u3.d3', S2); st = await to_step(st, 1); st = await act(st, 'ok'); r = st['res']
   check('C23G', r and r['ok'], 'الأراضي المائلة (الثانية): الأعداد كلها بجملها، والجولة تنتهي (كان نصف 4.5 بلا جملة فتوقّفت)', r)
   st = await run('m3.u3.d3', S3); st = await to_step(st, 2); st = await act(st, 'wrong')
@@ -1615,6 +1642,15 @@ async def c23g(b):
   check('C23G', L == ['htBaseWrong'] and hp >= 1, 'قاضي المثلثات: الضلع الخطأ htBaseWrong، والمستوى الثاني نسخة المثلث تكمل متوازي أضلاع', [L, hp])
   st = await act(st, 'wrong', 2); await pg.wait_for_timeout(500); rv = D(await txt('[data-trirv]'))
   check('C23G', '÷' in rv, 'قاضي المثلثات: الكشف يكتب الحساب', rv)
+  bad = []   # الطول المكتوب على الضلع يساوي طول الضلع في الرسم (المراجع A لدفعة S3-U2/U3، 1)
+  for it in (T1, T2, T3):
+    if not it.get('side'): continue
+    st = await run('m3.u3.d4', it); await pg.wait_for_timeout(300)
+    q = await ev("(sd) => { const P = document.querySelector('#stage svg polygon').getAttribute('points').trim().split(/\\s+/).map(p => p.split(',').map(Number)), c = window.__tjC, D = t => t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.');"
+                 " const T = [...document.querySelectorAll('#stage svg text')].find(t => parseFloat(D(t.textContent)) === sd); if (!T || !c) return null; const x = +T.getAttribute('x'), y = +T.getAttribute('y');"
+                 " const S = [[P[0], P[2]], [P[1], P[2]]].map(([a, b]) => [Math.hypot((a[0] + b[0]) / 2 - x, (a[1] + b[1]) / 2 - y), Math.hypot(a[0] - b[0], a[1] - b[1]) / c]).sort((u, v) => u[0] - v[0]); return S[0][1]; }", it['side'])
+    if q is None or abs(q - it['side']) > .06: bad.append([it.get('b'), it.get('h'), it.get('foot'), it['side'], q])
+  check('C23G', not bad, 'قاضي المثلثات: الطول المكتوب على الضلع المائل يساوي طول أقرب ضلعٍ إليه في الرسم', bad)
   # ---- مهندس المساحات
   E1, E2, E3 = sp['m3.u3.d5']
   st = await run('m3.u3.d5', E1); st = await act(st, 'wrong', 2); an = await ev("() => [...document.querySelectorAll('#stage svg [data-help] text')].map(t => t.textContent).join('|')")
@@ -1624,8 +1660,24 @@ async def c23g(b):
   check('C23G', len(an2) == 1 and an2[0] != an, 'مهندس المساحات: «المساحة الآن» تتبع الضبط (نصٌّ واحد بالمساحة الجديدة)', [an, an2])
   st = await act(st, 'wrong', 2); await pg.wait_for_timeout(500); rv = D(await txt('[data-engrv]'))
   check('C23G', '×' in rv, 'مهندس المساحات: الكشف يضبط الأرض ويكتب التعويض', rv)
+  st = await run('m3.u3.d5', E2); st = await to_step(st, 1); st = await act(st, 'wrong', 2); hp = await help_('polygon')
+  check('C23G', hp >= 1, 'مهندس المساحات (التحقّق): المستوى الثاني نسخة المثلث تُكمل متوازي أضلاع، لا بطاقة (المراجع A لدفعة S3-U2/U3، 9)', hp)
   st = await run('m3.u3.d5', E2); st = await to_step(st, 1); await ev("() => { const v = window.__item.B * window.__item.H, b = [...document.querySelectorAll('#stage .choices.nums button')].find(x => +x.dataset.k === v); if (b) b.click(); }"); st = await wk(nn(st)); L = await logs(); st = await act(st, 'ok'); await pg.wait_for_timeout(500); ok_t = D(await txt('[data-engok]'))   # القاعدة × الارتفاع بلا قسمة، لا خيار السائق الخاطئ العشوائي
   check('C23G', L[-1:] == ['triNoHalf'] and '÷' in ok_t, 'مهندس المساحات (مثلث): نسيان القسمة triNoHalf، والصواب يكتب التعويض', [L, ok_t])
+  # ---- أهداف القطع على أضيق شاشة (المراجع B لدفعة S3-U2/U3، 1): لمسةٌ على القطعة الصحيحة أو على 5 و10 بكسلات منها تذهب إليها
+  SEGCHK = """() => { const T = window.__tapT; if (!T || !T[0]) return null; const sv = T[0].g.ownerSVGElement, m = sv.getScreenCTM(), K = T.okK; if (!K) return ['no-near']; const bad = [];
+    for (const t of T.filter(t => K.has(t.k) && t.seg)) { const [P, Q] = t.seg.map(p => new DOMPoint(p[0], p[1]).matrixTransform(m)), dx = Q.x - P.x, dy = Q.y - P.y, L = Math.hypot(dx, dy), n = [-dy / L, dx / L];
+      for (const f of [.3, .4, .5, .6, .7]) for (const o of [0, 5, -5, 10, -10]) { const r = tapRoute(T, P.x + dx * f + n[0] * o, P.y + dy * f + n[1] * o, t); if (!K.has(r.k)) bad.push([t.k, f, o, r.k]); } } return bad; }"""
+  await pg.set_viewport_size({'width': 320, 'height': 568}); await pg.wait_for_timeout(300); segbad = []
+  for lid, its in (('m3.u2.d1', sp['m3.u2.d1']), ('m3.u3.d3', sp['m3.u3.d3']), ('m3.u3.d4', sp['m3.u3.d4'])):
+    for i, it in enumerate(its):
+      st = await run(lid, it); await pg.wait_for_timeout(300); q = await ev(SEGCHK)
+      if q is None or q: segbad.append([lid, i, (q or ['none'])[:4]])
+      if lid == 'm3.u2.d1':
+        st = await act(st, 'ok'); await pg.wait_for_timeout(200); q = await ev(SEGCHK)
+        if q is None or q: segbad.append([lid, i, 'd2', (q or ['none'])[:4]])
+  await pg.set_viewport_size({'width': 393, 'height': 851}); await pg.wait_for_timeout(300)
+  check('C23G', not segbad, 'أهداف القطع على 320×568 (نجّار فوضى، الأراضي المائلة، قاضي المثلثات): اللمسة على القطعة الصحيحة أو على 5 و10 بكسلات منها لها', segbad)
   # ---- مغامرتا فوضى: سطر ما قالته فوضى والصحيح في خطوة السبب (المراجع A لدفعة ألعاب S3-U0/U1، 12)
   nocap = []
   for lid in ('m3.u2.d5', 'm3.u3.d6'):

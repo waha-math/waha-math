@@ -154,11 +154,11 @@ function htCopyPara(m, T) { const sv = m.ownerSVGElement || m, H = (sv.viewBox &
   const lo = Math.min(T.A[0], T.B[0]), hi = Math.max(T.A[0], T.B[0]), box = ov(O[1]) > 0 && T.C[0] >= lo && T.C[0] <= hi;   /* ولا نسخة تتّسع لها (عريضٌ قصير): المستطيل الذي له القاعدة والارتفاع نفسهما، والمثلث نصفه (متوازي أضلاعٍ أيضاً، داخل حدود الشكل) */
   el('polygon', { points: polyStr(box ? [T.A, T.B, [T.B[0], T.C[1]], [T.A[0], T.C[1]]] : O), fill: 'none', stroke: THINK_INK, 'stroke-width': 2.6, 'stroke-dasharray': '7 5' }, m); }
 function htAreaNow(parent, item, h, Y = 34) { const m = helpG(parent), A = item.fig === 'tri' ? item.b * h / 2 : item.b * h, t = el('text', { x: 180, y: Y, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: THINK_INK, stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke', direction: 'rtl' }, m);
-  t.textContent = `${labelText('htNow')} ${decFmt(A)} ${labelText((item.u || 'cm') === 'm' ? 'arM2' : 'arCm2')}`; return m; }
+  t.textContent = `${labelText('htNow')} ${MS(decFmt(A))} ${labelText((item.u || 'cm') === 'm' ? 'arM2' : 'arCm2')}`; return m; }
 ITEM.areaTune = {
   make(spec) { const want = (spec.fig === 'tri' ? 2 : 1) * spec.A / spec.b; /*T*/if (TESTHOOK && (!Number.isInteger(want) || want > 6)) testBug('areaTune: ارتفاع غير صالح');/*/T*/ return { ...spec, want, tag: 'area-tune' }; },
   async ask(item, mode, tries) { const svg = m3Stage(250), G = htGrid(svg, 14, 7, { H: 168 }); let h = item.h0 ?? 1, sh = null; const u = item.u || 'cm';
-    const goal = el('text', { x: 180, y: 227, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: HT.ink, direction: 'rtl' }, svg); goal.textContent = `${labelText('htGoal')} ${item.A} ${labelText(u === 'm' ? 'arM2' : 'arCm2')}`;
+    const goal = el('text', { x: 180, y: 227, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: HT.ink, direction: 'rtl' }, svg); goal.textContent = `${labelText('htGoal')} ${MS(String(item.A))} ${labelText(u === 'm' ? 'arM2' : 'arCm2')}`;
     const draw = () => { if (sh) sh.remove(); sh = el('g', {}, svg); const T = item.fig === 'tri' ? htTri(sh, G, item.b, h, Math.round(item.b / 2)) : htPara(sh, G, item.b, h, 2), top = item.fig === 'tri' ? T.C : T.D;
       htHeight(sh, G, { A: T.A, B: T.B }, htCm(h, u), { top, foot: [top[0], T.A[1]] }); htLab(sh, [(T.A[0] + T.B[0]) / 2, T.A[1] + 16], htCm(item.b, u)); if (tries >= 2) htAreaNow(sh, item, h); };
     draw(); if (tries >= 3) { h = item.want + (h < item.want ? -1 : 1); draw(); await S('gen.ht.together.tune'); } else await S(item.q || 'gen.ht.q.tune');

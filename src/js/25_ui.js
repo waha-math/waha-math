@@ -29,7 +29,8 @@ const WEST_TOOL = '[data-ruler],[data-tape],[data-prot],[data-prot-lab],[data-le
 function measFix(t) { if (!t || !t.closest || t.closest(WEST_TOOL)) return;
   /* وبالأرقام الغربية (D280): النصّ ltr الذي فيه حرف عربي وعدد يصير rtl كما يصير مع المشرقية، فالحرف العربي يُقرأ من اليمين بالكتابتين؛ والصيغة بالأعداد وحدها تبقى من اليسار (D251) */
   if (SET.digits !== 'east') { if (t instanceof SVGElement && t.tagName === 'text' && !t.hasAttribute('data-sent') && !t.childElementCount && !t.hasAttribute('unicode-bidi') && t.getAttribute('direction') === 'ltr' && /[0-9]/.test(t.textContent) && /[\u0621-\u064A]/.test(t.textContent)) t.setAttribute('direction', 'rtl'); return; }
-  if (t instanceof SVGElement) { if (t.tagName !== 'text' || t.hasAttribute('data-sent') || t.childElementCount) return; const s = t.textContent; if (!/[0-9]/.test(s)) return;
+  if (t instanceof SVGElement) { if (t.tagName !== 'text' || t.hasAttribute('data-sent')) return; const s = t.textContent; if (!/[0-9]/.test(s)) return;
+    if (t.childElementCount) { if (/[\u0621-\u064A]/.test(s)) { const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/[0-9]/.test(n.nodeValue)) n.nodeValue = MS(n.nodeValue); } return; }   /* جملةٌ لها أبناء (أُسّ «²» في tspan): أعدادها بأرقام الطفل أيضاً، وترتيبها كما هو (المراجع B لدفعة S3-U2/U3، 4 (ب)) */
     const ltr = t.getAttribute('direction') === 'ltr'; if (/[\u0621-\u064A]/.test(s)) { if (ltr) t.setAttribute('direction', 'rtl'); t.textContent = MS(s); } else if (ltr && /[+−×÷=]/.test(s)) mfSet(t, s); else t.textContent = MS(s); return; }
   const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/[0-9]/.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest(WEST_TOOL)) && !(n.parentElement instanceof SVGElement)) n.nodeValue = MS(n.nodeValue); }
 let MEAS_MO = null;
@@ -133,7 +134,7 @@ function choosePick(options, okKey, opt = {}) {
   const btns = options.map(([k, t, ic]) => { const b = document.createElement('button'); b.className = 'pick'; b.innerHTML = (ic || PICKICON[k] || '') + `<span>${esc(G(t))}</span>`; b.dataset.k = k; b.setAttribute('aria-label', plain(G(t)));
     /*T*/if (TESTHOOK) b.dataset.ok = okKey == null ? '' : (Array.isArray(okKey) ? okKey.includes(k) : k === okKey);/*/T*/ box.appendChild(b); return b; });
   fitDense();
-  AUTO({ kind: 'pick', ok: () => (btns.find(b => okKey == null || (Array.isArray(okKey) ? okKey.includes(b.dataset.k) : b.dataset.k === okKey)) || btns[0]).click(), wrong: () => (btns.find(b => okKey != null && !(Array.isArray(okKey) ? okKey.includes(b.dataset.k) : b.dataset.k === okKey)) || btns[0]).click() });
+  AUTO({ kind: 'pick', ok: () => (btns.find(b => okKey == null || (Array.isArray(okKey) ? okKey.includes(b.dataset.k) : b.dataset.k === okKey)) || btns[0]).click(), wrong: () => ((opt.bad != null && btns.find(b => b.dataset.k === opt.bad)) || btns.find(b => okKey != null && !(Array.isArray(okKey) ? okKey.includes(b.dataset.k) : b.dataset.k === okKey)) || btns[0]).click() });   /* opt.bad: الخطأ الآلي المقصود */
   const r = gate(new Promise(res => btns.forEach(b => b.onclick = () => { if (box.dataset.done) return; box.dataset.done = 1; AUTO_CLEAR(); hush();
     b.classList.add(NEUTRAL_ANS ? 'chosen' : okKey == null || (Array.isArray(okKey) ? okKey.includes(b.dataset.k) : b.dataset.k === okKey) ? 'ok' : 'no'); SFX.tick(); res(b.dataset.k); })))
     .then(k => { psleep(FAST ? 30 : 700).then(() => box.remove()); return k; });
