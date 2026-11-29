@@ -176,7 +176,7 @@ ITEM.compassDraw = {
     const draw = () => { tool.innerHTML = ''; cpCompassAt(tool, [R.X(0), 154], [R.X(v), 154]); const t = el('text', { x: 180, y: 232, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: CPC.arc, direction: 'rtl' }, tool); t.textContent = NEUTRAL_ANS ? '' : `${labelText('cpOpen')} ${v} ${labelText('rulCm')}`; /*T*/window.__cdV = v; window.__cdWant = item.want;/*/T*/ if (reg) reg(); };
     let reg = null; draw();
     const btns = svgSteppers(svg, [[44, 232], [316, 232]], d => { v = Math.max(1, Math.min(10, v + d)); SFX.tick(); draw(); }, { key: 'cd', labels: ['cpClose', 'cpOpenMore'] });
-    if (tries >= 3) { const m = helpG(svg); if (item.d) hintCard(svg, 180, 30, `${item.d} ÷ 2 = ؟`);   /* القطر مقسوماً بلا علامة الفتحة على المسطرة: آخر خطوة للطفل (B-6) */
+    if (tries >= 3) { const m = helpG(svg); if (item.d) hintCard(svg, 180, 74, `${item.d} ÷ 2 = ؟`);   /* تحت سطر المعطى لا عليه (RUNGG، مغامرة S3-U7) */   /* القطر مقسوماً بلا علامة الفتحة على المسطرة: آخر خطوة للطفل (B-6) */
       else { const x = R.X(item.r); el('path', { d: `M${x} 168 l-7 12 h14 Z`, fill: THINK_INK }, m); el('circle', { cx: x, cy: 156, r: 9, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.4, 'stroke-dasharray': '3 3' }, m); } }   /* نصف القطر: علامة عدده على المسطرة، وفتح الفرجار إليها للطفل (المراجع B لبوابة S3-U6/U7، 6) */
     await S(tries >= 3 ? 'gen.cp.together.cd' : item.q, { noGap: true }); await sayLen(item.r || item.d, 'cm');
     const t = item.want, tap = b => b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -186,7 +186,7 @@ ITEM.compassDraw = {
     return { ans: v, ctx: { svg: s2, K } }; },
   judge(item, v) { return v === item.want ? { ok: true } : { ok: false, err: item.d && v === item.d ? 'openIsDia' : 'openOff' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 24, labelText('cpH.open')); await S(item.d ? 'gen.cp.hint.cdDia' : 'gen.cp.hint.cd'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 74, labelText('cpH.open')); await S(item.d ? 'gen.cp.hint.cdDia' : 'gen.cp.hint.cd'); }, async together() {},
   async reveal(item, r) { const m = helpG(r.ctx.svg); await drawCircleAnim(m, [180, 146], item.want * r.ctx.K, CPC.ok); await S('gen.cp.reveal.cd', { noGap: true }); await sayLen(item.want, 'cm'); },
   praise: () => 'praiseMeasure', twin(item) { return item.twin || null; },
 };
@@ -273,7 +273,7 @@ ITEM.hexStep = {
     return { ans: v, ctx: { svg } }; },
   judge(item, v) { return v === item.r ? { ok: true } : { ok: false, err: 'hexOpen' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },
-  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 24, labelText('cpH.open')); await S('gen.cp.hint.hex'); }, async together() {},
+  async hint2(item, r) { if (r && r.ctx && r.ctx.svg) hintCard(r.ctx.svg, 180, 74, labelText('cpH.open')); await S('gen.cp.hint.hex'); }, async together() {},
   async reveal(item) { await S('gen.cp.reveal.hex', { noGap: true }); await sayLen(item.r, 'cm'); },
   praise: () => 'praiseNewWay', twin(item) { return item.twin || null; },
 };

@@ -415,7 +415,7 @@ async def main():
     PTSTRICT = ('m4.u3.', 'm4.u4.', 'm4.u5.', 'm4.u6.', 'm4.u7.', 'm4.u8.', 'm4.u9.', 'm4.u10.', 'ws:m4.u9')   # نصٌّ فوق نقطة: صارمٌ من U5 (المراجع B لدفعة U6/U5، 10)، وللعلم في غيرها حتى تُراجَع
     textov3 = {k: v for k, v in textov.items() if k[0].startswith(TXSTRICT) and (not str(k[2]).startswith('شكلٌ يغطّي') or k[0].startswith(COVERSTRICT)) and (not str(k[2]).startswith('نصٌّ فوق نقطة') or k[0].startswith(PTSTRICT))}; contr3 = {k: v for k, v in contr.items() if k[0].startswith(TXSTRICT)}
     if os.environ.get('DARK') == '1': print('low contrast (dark):', len(contr3), '(m4: %d)' % (len(contr) - len(contr3))); [print(' ', *k) for k in list(contr)[:20]]
-    print('text overlaps/out of frame:', len(textov3), '(m4: %d)' % (len(textov) - len(textov3))); [print(' ', *k) for k in list(textov)[:20]]
+    print('text overlaps/out of frame:', len(textov3), '(m4: %d)' % (len(textov) - len(textov3))); [print(' ', *k) for k in (list(textov3) + [k for k in textov if k not in textov3])[:20]]   # المحسوبة أولاً
     json.dump({'textov': [list(k) for k in textov], 'clipt': [list(k) for k in clipt], 'small': [list(map(str, v)) for v in small.values()]}, open(os.path.join(OUT, 'findings.json'), 'w'), ensure_ascii=False, indent=0)   # القائمة كاملة للتحليل
     print('covered badges:', len(coverb)); [print(' ', *k) for k in list(coverb)[:20]]
     print('near targets:', len(nearT)); [print(' ', *k, v) for k, v in list(nearT.items())[:30]]
