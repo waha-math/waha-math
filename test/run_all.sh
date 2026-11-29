@@ -64,14 +64,15 @@ mut_slices 1
 echo ok > "$O/PART_m"
 fi
 # الهاتف بالعرض بحجمين في كل جزء: فحصه بالأحجام الأربعة تجاوز وحده ساعتين (بوابتا ws56a وws78a)، وكان مع الطفرات في m وn فيقارب حدّ المهمة (المراجع B لدفعة ألعاب U9، 9)
+# ومهلة كل نصفٍ 200 دقيقة (كانت 90، فقُطع النصف الثاني بالحجمين في بوابة ws12a بعد ألعاب م4 الحركية: EPIPE؛ ومهلة المهمة 350)
 if in_part l1; then
 [ -f "$O/FAILED" ] && sed -i '/^adv_land1$/d' "$O/FAILED"
-LANDSHARD=0/2 ONLY=X-03,N-01 LANDVP=640x360,740x360 timeout 5400 python3 test/adv_run.py > "$O/adv_land1.txt" 2>&1 || echo adv_land1 >> "$O/FAILED"   # نصف الدروس (والنصف الآخر في l3): الحجمان على الدروس كلها تجاوزا ساعتين في l1 وحده
+LANDSHARD=0/2 ONLY=X-03,N-01 LANDVP=640x360,740x360 timeout 12000 python3 test/adv_run.py > "$O/adv_land1.txt" 2>&1 || echo adv_land1 >> "$O/FAILED"   # نصف الدروس (والنصف الآخر في l3): الحجمان على الدروس كلها تجاوزا ساعتين في l1 وحده
 echo ok > "$O/PART_l1"
 fi
 if in_part l3; then
 [ -f "$O/FAILED" ] && sed -i '/^adv_land3$/d' "$O/FAILED"
-LANDSHARD=1/2 ONLY=X-03,N-01 LANDVP=640x360,740x360 timeout 5400 python3 test/adv_run.py > "$O/adv_land3.txt" 2>&1 || echo adv_land3 >> "$O/FAILED"
+LANDSHARD=1/2 ONLY=X-03,N-01 LANDVP=640x360,740x360 timeout 12000 python3 test/adv_run.py > "$O/adv_land3.txt" 2>&1 || echo adv_land3 >> "$O/FAILED"
 echo ok > "$O/PART_l3"
 fi
 if in_part n; then   # (و«mutants2» من الطريقة السابقة: كان النصف الثاني ملفاً واحداً)
@@ -81,13 +82,13 @@ echo ok > "$O/PART_n"
 fi
 if in_part l2; then
 [ -f "$O/FAILED" ] && sed -i '/^adv_land2$/d' "$O/FAILED"
-LANDSHARD=0/2 ONLY=X-03,N-01 LANDVP=844x390,412x860 timeout 5400 python3 test/adv_run.py > "$O/adv_land2.txt" 2>&1 || echo adv_land2 >> "$O/FAILED"
+LANDSHARD=0/2 ONLY=X-03,N-01 LANDVP=844x390,412x860 timeout 12000 python3 test/adv_run.py > "$O/adv_land2.txt" 2>&1 || echo adv_land2 >> "$O/FAILED"
 SHOTS=0 CLIPS_OUT="$O/clips/auto_deep_mat_f.json" timeout 3600 python3 test/auto_run.py deep mat f        > "$O/auto_deep_mat_f.txt" 2>&1   # بمهلة ساعة: قُطع بنصف الساعة في الجزء b (EPIPE، بوابة ws56a)
 echo ok > "$O/PART_l2"
 fi
 if in_part l4; then
 [ -f "$O/FAILED" ] && sed -i '/^adv_land4$/d' "$O/FAILED"
-LANDSHARD=1/2 ONLY=X-03,N-01 LANDVP=844x390,412x860 timeout 5400 python3 test/adv_run.py > "$O/adv_land4.txt" 2>&1 || echo adv_land4 >> "$O/FAILED"
+LANDSHARD=1/2 ONLY=X-03,N-01 LANDVP=844x390,412x860 timeout 12000 python3 test/adv_run.py > "$O/adv_land4.txt" 2>&1 || echo adv_land4 >> "$O/FAILED"
 echo ok > "$O/PART_l4"
 fi
 # أنماط السائق على ثلاثة أجزاء متوازية بمهلة ساعة لكلٍّ (قُطعت كلها بنصف الساعة في بوابة ws78a: EPIPE)
