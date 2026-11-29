@@ -1483,6 +1483,17 @@ async def x01g(b):
   check('X01G', t and on == [0], 'علبة الهدية: لمستان سريعتان على علبةٍ تختارانها ولا تُلغيانها', on)
   await pg.evaluate("() => { const g = document.querySelector('#stage svg [data-giftbox=\"1\"]'); if (g) g.onclick(); }"); await pg.wait_for_timeout(300)
   t = await dbl('#stage .pick.done'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], 'علبة الهدية: «تمّ» مرّتين بعد العلبتين يقدّم خطوةً ولا يختار الأقلّ ورقاً', s)
+  # ألعاب S3-U10 (المراجع B لدفعتها، 8 (ب)): «تمّ» مرّتين بعد الضبط يقدّم خطوةً، ولمستان على الجواب الأخير جوابٌ واحد
+  sp10 = {lid: await pg.evaluate("(lid) => LDATA[lid].flow.find(s => s.s === 'game' && s.scene === 'motion').items", lid) for lid in ('m3.u10.d1', 'm3.u10.d2', 'm3.u10.d3')}
+  PLUS = "(k) => { const b = document.querySelectorAll('#stage .choices.icons .pick')[1]; for (let i = 0; i < k; i++) b.click(); }"
+  for lid, i, k, nm in (('m3.u10.d1', 0, 2, 'وصفة الفرقة: «تمّ» مرّتين بعد الدفعات يقدّم خطوةً ولا يختار تمراً'), ('m3.u10.d1', 1, 2, 'وصفة الفرقة: «تمّ» مرّتين بعد الأقسام يقدّم خطوةً ولا يختار تمراً'),
+                        ('m3.u10.d2', 0, 1, 'عدسة المكبّر: «تمّ» مرّتين بعد المعامل يقدّم خطوةً ولا يختار مساحة'), ('m3.u10.d3', 0, 5, 'خريطة المدينة: «تمّ» مرّتين بعد المخبز يقدّم خطوةً ولا يختار بُعد المدرسة'),
+                        ('m3.u10.d3', 1, 9, 'خريطة المدينة: «تمّ» مرّتين بعد القياس يقدّم خطوةً ولا يختار الطول الحقيقي')):
+    await pg.evaluate("() => hush()"); await run(lid, sp10[lid][i]); st = await wk('gmStep'); await pg.evaluate(PLUS, k); await pg.wait_for_timeout(300)
+    t = await dbl('#stage .pick.done'); s = await state(); check('X01G', t and s[0] == 1 and not s[1], nm, s)
+    if lid != 'm3.u10.d3':
+      t = await dbl("#stage .choices.nums button[data-ok=true]"); await pg.wait_for_timeout(1500); s = await state()
+      check('X01G', t and len(s[1]) == 1 and s[1][0][0], nm.split(':')[0] + ': لمستان على الجواب الأخير جوابٌ واحد', s)
   check('X01G', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 async def g01m(b):
@@ -2383,26 +2394,42 @@ async def c10g(b):
   st = await num(st, 12); dt = await cnt('[data-rbdates] ellipse'); ok = D(await txt('[data-rbok] text'))
   check('C10G', st['res'] and st['res']['ok'] and dt == 12 and '12' in ok, 'وصفة الفرقة: الصواب يضع التمر دفعةً دفعة (١٢) ويكتب النسبتين متكافئتين', [dt, ok])
   st = await run('m3.u10.d1', B1); await press(1, 3); st = await done(st); L = await logs(); st = await act(st, 'wrong', 2); n4 = await gN(); tg = await help_('rect')
-  check('C10G', L[:1] == ['rbBatchOver'] and n4 == 2 and tg >= 1, 'وصفة الفرقة: دفعةٌ زائدة rbBatchOver، والحلّ المشترك على دفعةٍ من الامتلاء ومكانها محاط', [L, n4, tg])
-  st = await run('m3.u10.d1', B2); tg2 = await cnt('[data-rbtarget] circle'); st = await act(st, 'wrong', 2); L = await logs(); hf = await help_('rect')
-  check('C10G', tg2 == 4 and L == ['rbSplitOff', 'rbSplitOff'] and hf == 1, 'وصفة الفرقة (القسمة): أربعة أماكن فوق الوصفة، وقسمٌ لا يساوي الفرقة rbSplitOff، والمستوى الثاني قسمه على أماكن الفرقة', [tg2, L, hf])
+  tq = D(await txt('[data-help] text'))
+  check('C10G', L[:1] == ['rbBatchOver'] and n4 == 2 and tg >= 1 and '؟' in tq and '9' in tq, 'وصفة الفرقة: دفعةٌ زائدة rbBatchOver، والحلّ المشترك على دفعةٍ من الامتلاء ومكانها محاط و«٣ × ؟ = ٩»', [L, n4, tg, tq])
+  st = await run('m3.u10.d1', B2); tg2 = await cnt('[data-rbtarget] circle'); st = await act(st, 'wrong', 2); L = await logs(); hf = await help_('rect'); hp = await ev("() => [document.querySelectorAll('#stage svg [data-help] circle').length, [...document.querySelectorAll('#stage svg [data-help] circle')].filter(c => c.getAttribute('stroke') === SO.bad).length]")
+  check('C10G', tg2 == 4 and L == ['rbSplitOff', 'rbSplitOff'] and hf == 1 and hp == [6, 2], 'وصفة الفرقة (القسمة): أربعة أماكن فوق الوصفة، وقسمٌ متساوٍ لا يساوي الفرقة rbSplitOff، والمستوى الثاني قسمه بأشخاصه الستّة على الأماكن والزائدان أحمران', [tg2, L, hf, hp])
+  st = await run('m3.u10.d1', B2); await press(1, 4); st = await done(st); L = await logs(); st = await done(st); hu = await help_('rect')
+  check('C10G', L[:1] == ['rbSplitUneven'] and hu >= 2, 'وصفة الفرقة (القسمة): خمسة أقسامٍ غير متساوية rbSplitUneven، والمستوى الثاني الأقسام المخالفة محاطة', [L, hu])
+  st = await run('m3.u10.d1', B2); await ev("() => { const d = document.querySelector('#stage .pick.done'); if (d) d.click(); }"); await pg.wait_for_timeout(400); d0 = [await logs(), await step()]
+  check('C10G', d0 == [[], 0], 'وصفة الفرقة: «تمّ» قبل أيّ ضغطةٍ لا يُحسب', d0)
+  st = await run('m3.u10.d1', B1); await ev("() => { const d = document.querySelector('#stage .pick.done'); if (d) d.click(); }"); await pg.wait_for_timeout(400); d1 = [await logs(), await step()]
+  check('C10G', d1 == [[], 0], 'وصفة الفرقة (الدفعات): «تمّ» على الدفعة الأولى لا يُحسب', d1)
+  st = await run('m3.u10.d1', B2)
   st = await act(st, 'ok'); fr = await cnt('[data-rbrow] rect'); st = await num(st, 9); st = await num(st, 1); st = await num(st, 9); tq = await ev("() => document.querySelectorAll('#stage svg [data-help] ellipse[stroke-dasharray]').length"); eq = D(await txt('[data-help] text')); L = await logs()
-  check('C10G', fr == 1 and L[-3:] == ['raOneSide', 'raAdd', 'raOneSide'] and tq == 9 and ('9 ÷ 3' in eq or '3 ÷ 9' in eq) and '؟' in eq, 'وصفة الفرقة (القسمة): الفرقة قسمٌ واحد، وطرفٌ واحد raOneSide، والحلّ المشترك تمر الوصفة كلّه و«٩ ÷ ٣ = ؟» بلا ناتجها', [fr, L, tq, eq])
+  check('C10G', fr == 1 and L[-3:] == ['raOneSide', 'rbSub', 'raOneSide'] and tq == 9 and ('9 ÷ 3' in eq or '3 ÷ 9' in eq) and '؟' in eq, 'وصفة الفرقة (القسمة): الفرقة قسمٌ واحد، وطرفٌ واحد raOneSide، والطرح rbSub، والحلّ المشترك تمر الوصفة كلّه و«٩ ÷ ٣ = ؟» بلا ناتجها', [fr, L, tq, eq])
   st = await num(st, 3); check('C10G', st['res'] and st['res']['ok'], 'وصفة الفرقة (القسمة): الجواب ٣', st['res'])
   st = await run('m3.u10.d1', B3); st = await act(st, 'ok'); u = D(await txt('[data-rbtab] text')); s1 = await step()
   st = await act(st, 'ok'); st = await num(st, 12); L = await logs(); st = await num(st, 9); st = await num(st, 12); tq = await help_('ellipse'); dsh = await ev("() => document.querySelectorAll('#stage svg [data-help] ellipse[stroke-dasharray]').length")
   check('C10G', '5' in u and '2' in u and s1 == 1 and L[-1] == 'raSkipDiv' and tq >= 6 and dsh == 2, 'وصفة الفرقة (التركيب): القسم ٥ : ٢ في الجدول، وضربٌ بلا قسمة raSkipDiv، والحلّ المشترك تمر الدفعات إلا آخرها', [u, s1, L, tq, dsh])
   st = await num(st, 6); check('C10G', st['res'] and st['res']['ok'], 'وصفة الفرقة (التركيب): الجواب ٦', st['res'])
-  # ---- عدسة المكبّر: مستطيل ٦ × ٢ بمعامل ٢، ومثلث ٢ × ١ بمعامل ٣، ومستطيل ٤ × ٢ مساحته ٧٢
+  # ---- عدسة المكبّر: مستطيل ٦ × ٣ بمعامل ٢، ومثلث ٥ × ٢ بمعامل ٢، ومستطيل ٤ × ٢ مساحته ٧٢
   N1, N2, N3 = sp['m3.u10.d2']
   st = await run('m3.u10.d2', N1); fr = await cnt('[data-lensframe] polygon'); st = await act(st, 'wrong'); await press(1, 2); st = await done(st); L = await logs(); hl = await help_('line'); k0 = await gN()
-  check('C10G', fr == 1 and L == ['enLensShort', 'enLensOver'] and hl >= 1 and k0 == 3, 'عدسة المكبّر: الإطار مرسوم، وأصغر منه enLensShort وأكبر enLensOver، والمستوى الثاني حافّة الإطار، والمعامل حيث تركه', [fr, L, hl, k0])
+  check('C10G', fr == 1 and L == ['enLensOver', 'enLensOver'] and hl >= 1 and k0 == 3, 'عدسة المكبّر: الإطار مرسوم، وأكبر منه enLensOver، والمستوى الثاني حافّة الإطار، والمعامل حيث تركه (×٣ أقصى المدى، لا الجواب)', [fr, L, hl, k0])
   dm = D(await txt('[data-lensshape] text'))
-  st = await act(st, 'ok'); st = await num(st, 24); L = await logs(); st = await num(st, 48); tl = await cnt('[data-lenstiles] polygon'); ar = D(await txt('[data-lenstiles] text'))
-  check('C10G', '18' in dm and L[-1] == 'enAreaK' and st['res'] and st['res']['ok'] and tl == 4 and '48' in ar, 'عدسة المكبّر: الأطوال مكتوبة، والمساحة في المعامل وحده enAreaK، والصواب أربع نسخٍ تملأ المكبَّر ومساحته ٤٨', [dm, L, tl, ar])
-  st = await run('m3.u10.d2', N2); st = await act(st, 'ok'); st = await num(st, 3); st = await num(st, 6); st = await num(st, 3); ht = await help_('polygon'); hd = await ev("() => document.querySelectorAll('#stage svg [data-help] polygon[stroke-dasharray]').length"); L = await logs()
-  check('C10G', L[-3:] == ['enAreaK', 'enAreaOff', 'enAreaK'] and ht >= 9 and hd == 1, 'عدسة المكبّر (المثلث): المعامل وحده ثم ضعفه، والحلّ المشترك تسع نسخٍ آخرها مقطّعة', [L, ht, hd])
-  st = await num(st, 9); check('C10G', st['res'] and st['res']['ok'], 'عدسة المكبّر (المثلث): المساحة ٩', st['res'])
+  st = await act(st, 'ok'); ks = await ev("() => [...document.querySelectorAll('#stage .choices.nums button')].map(b => +b.dataset.k).sort((x, y) => x - y)"); st = await num(st, 36); L = await logs(); st = await num(st, 72); tl = await cnt('[data-lenstiles] polygon'); ar = D(await txt('[data-lenstiles] text'))
+  check('C10G', '18' in dm and ks == [36, 40, 72] and L[-1] == 'enAreaK' and st['res'] and st['res']['ok'] and tl == 4 and '72' in ar, 'عدسة المكبّر: الأطوال مكتوبة، والمساحة في المعامل وحده enAreaK، والصواب أربع نسخٍ تملأ المكبَّر ومساحته ٧٢', [dm, L, tl, ar])
+  st = await run('m3.u10.d2', N2); st = await act(st, 'ok'); st = await num(st, 10); st = await num(st, 40); rw = await cnt('[data-help] [data-lensrow]'); ra = await help_('polygon'); st = await num(st, 10); ht = await help_('polygon'); hd = await ev("() => document.querySelectorAll('#stage svg [data-help] polygon[stroke-dasharray]').length"); L = await logs()
+  lx = await ev("""() => { const s = document.querySelector('#stage svg'), out = [], T = [...s.querySelectorAll('[data-help] text')].filter(t => /^[0-9٠-٩]+$/.test(t.textContent.trim()));
+    const K = [...s.querySelectorAll('line, polygon, path')].filter(e => { const cs = getComputedStyle(e); return cs.stroke && cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && +cs.strokeOpacity > .3 && +cs.opacity > .2; });
+    for (const t of T) { const b = t.getBoundingClientRect(); for (const e of K) { const M = e.getScreenCTM(); if (!M) continue; const I = M.inverse(); let n = 0;
+      for (const fx of [.15, .38, .62, .85]) for (const fy of [.35, .5, .65]) { const q = new DOMPoint(b.left + fx * b.width, b.top + fy * b.height).matrixTransform(I); try { if (e.isPointInStroke(q)) n++; } catch (z) {} }
+      if (n >= 2) out.push(t.textContent.trim() + ' ' + e.tagName); } } return [T.length, out, T.map(t => t.textContent.trim())]; }""")
+  check('C10G', lx[0] == 3 and lx[1] == [] and [D(x) for x in lx[2]] == ['5'] * 3, 'عدسة المكبّر (المثلث): أرقام النسخ في الحلّ المشترك لا يقطعها خطّ، وعلى كلٍّ مساحة الأصل (٥) لا المكبَّر', lx)   # المراجع B: رقم النسخة على خطّ الشبكة
+  check('C10G', L[-3:] == ['enAreaK', 'enAreaTriHalf', 'enAreaK'] and rw == 3 and ra == 3 and ht >= 4 and hd == 1, 'عدسة المكبّر (المثلث): المعامل وحده enAreaK، ونسيان النصف enAreaTriHalf، والمستوى الثاني الصفّ السفلي وحده (ثلاث نسخ)، والحلّ المشترك أربع نسخٍ آخرها مقطّعة', [L, rw, ra, ht, hd])
+  st = await num(st, 20); check('C10G', st['res'] and st['res']['ok'], 'عدسة المكبّر (المثلث): المساحة ٢٠', st['res'])
+  st = await run('m3.u10.d2', N3); await press(1, 6); hi = await gN(); await ev("() => hush()")
+  check('C10G', hi == 4, 'عدسة المكبّر (بالمساحة): المدى إلى ×٤، فالجواب ×٣ ليس طرفه', hi)
   st = await run('m3.u10.d2', N3); nf = await cnt('[data-lensframe]'); tt = D(await txt('[data-lenstarget] text')); st = await act(st, 'wrong', 2); L = await logs(); hp = await help_('polygon'); he = D(await txt('[data-help] text'))
   check('C10G', nf == 0 and '72' in tt and L == ['enLensArea', 'enLensArea'] and hp == 4 and '32' in he, 'عدسة المكبّر (بالمساحة): بلا إطار والمساحة المطلوبة مكتوبة، ومعاملٌ لا يعطيها enLensArea، والمستوى الثاني نسخ ما اختاره ومساحته (٣٢)', [nf, tt, L, hp, he])
   st = await act(st, 'ok'); st = await num(st, 12); L = await logs(); st = await num(st, 9)
@@ -2410,14 +2437,84 @@ async def c10g(b):
   # ---- خريطة المدينة بمقياس ١ سم : ١٠ م
   M1, M2, M3 = sp['m3.u10.d3']
   st = await run('m3.u10.d3', M1); st = await act(st, 'wrong'); c3 = await ev("() => { const e = document.querySelector('#stage svg [data-cmcnt]'); return e ? +e.getAttribute('data-cmcnt') : null; }"); st = await act(st, 'wrong'); hp = await help_('text'); L = await logs()
-  check('C10G', c3 == 3 and L == ['scPlaceShort', 'scPlaceShort'] and hp == 3, 'خريطة المدينة: المخبز أقرب scPlaceShort ويبقى حيث وُضع، والمستوى الثاني أمتار كل سنتيمترٍ حتى موضعه (٣)', [c3, L, hp])
-  st = await act(st, 'ok'); st = await opt(st, '40|m'); st = await run('m3.u10.d3', M1); st = await act(st, 'ok'); st = await opt(st, '40|cm'); st = await opt(st, '4|m'); L = await logs(); st = await opt(st, '40|m'); ok = D(await txt('[data-cmok]'))
-  check('C10G', L[-2:] == ['scUnit', 'scNoScale'] and st['res'] and st['res']['ok'] and '4' in ok and '40' in ok, 'خريطة المدينة: الوحدة الخطأ scUnit وبلا مقياس scNoScale، والصواب يكتب الطولين بوحدتيهما', [L, ok])
-  st = await run('m3.u10.d3', M2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'ok'); st = await opt(st, '22|m'); L2 = await logs(); st = await opt(st, '120|m')
-  check('C10G', L == ['scMeasShort'] and L2[-1] == 'scAdd' and st['res'] and st['res']['ok'], 'خريطة المدينة (القياس): السهم قبل آخر الطريق scMeasShort، والجمع scAdd، والجواب ١٢٠ م', [L, L2, st['res']])
-  st = await run('m3.u10.d3', M3); st = await act(st, 'ok'); s1 = await step(); st = await act(st, 'ok'); st = await opt(st, '38|m'); st = await opt(st, '110|cm'); st = await opt(st, '38|m'); L = await logs(); ht = await help_('text')
-  check('C10G', s1 == 1 and L[-3:] == ['scOneSeg', 'scUnit', 'scOneSeg'] and ht >= 3 + 7, 'خريطة المدينة (طريقان): طريقٌ واحد في المقياس scOneSeg، والحلّ المشترك أمتار كل سنتيمترٍ إلا الأخير', [s1, L, ht])
-  st = await opt(st, '110|m'); check('C10G', st['res'] and st['res']['ok'], 'خريطة المدينة (طريقان): ١١٠ م', st['res'])
+  check('C10G', c3 == 4 and L == ['scPlaceShort', 'scPlaceShort'] and hp == 4, 'خريطة المدينة: المخبز أقرب scPlaceShort ويبقى حيث وُضع، والمستوى الثاني أمتار كل سنتيمترٍ حتى موضعه (٤)', [c3, L, hp])
+  st = await run('m3.u10.d3', M1); st = await act(st, 'ok'); g0 = D(await txt('[data-cmq]')); sc = await cnt('[data-cmbld="school"]'); st = await opt(st, '30|cm'); L = await logs(); st = await opt(st, '3|m'); L2 = await logs(); st = await opt(st, '30|m'); ok = D(await txt('[data-cmok]'))
+  check('C10G', sc == 1 and '3' in g0 and '؟' in g0 and '30' not in g0 and L[-1:] == ['scUnit'] and L2[-1:] == ['scNoScale'] and st['res'] and st['res']['ok'] and '3' in ok and '30' in ok, 'خريطة المدينة: المدرسة على الورق ٣ سم وبعدها الحقيقي غير مكتوب، والوحدة الخطأ scUnit وبلا مقياس scNoScale، والصواب يكتب الطولين بوحدتيهما', [sc, g0, L, L2, ok])
+  st = await run('m3.u10.d3', M1); st = await act(st, 'ok'); await ev("() => { window.__cmq = []; window.__cmo = new MutationObserver(() => { const t = document.querySelector('#stage svg [data-cmq]'); if (t) window.__cmq.push([t.textContent, t.getAttribute('fill')]); }); window.__cmo.observe(document.querySelector('#stage'), { subtree: true, childList: true, characterData: true, attributes: true }); }")
+  st = await opt(st, '30|cm'); gq = await ev("() => { window.__cmo.disconnect(); return window.__cmq.find(x => /[٣3][٠0]/.test(x[0]) && x[1] === SO.bad) || null; }"); await ev("() => hush()")
+  check('C10G', gq is not None, 'خريطة المدينة: ما اختاره مكتوبٌ بالأحمر ساعة السؤال', gq)
+  st = await run('m3.u10.d3', M1); await ev("() => { const d = document.querySelector('#stage .pick.done'); if (d) d.click(); }"); await pg.wait_for_timeout(400); d0 = [await logs(), await step()]
+  check('C10G', d0 == [[], 0], 'خريطة المدينة: «تمّ» والمخبز على البوابة لا يُحسب', d0)
+  st = await run('m3.u10.d3', M2); st = await act(st, 'wrong'); L = await logs(); st = await act(st, 'wrong'); hb = await help_('line'); st = await act(st, 'ok'); st = await opt(st, '19|m'); L2 = await logs(); st = await opt(st, '900|m'); L3 = await logs(); st = await opt(st, '90|m')
+  check('C10G', L3[-1:] == ['scTwice'], 'خريطة المدينة (القياس): المقياس مرّتين (٩٠٠ م) scTwice، فالجواب ليس أكبر الخيارات', L3)
+  check('C10G', L == ['scMeasShort'] and hb >= 3 and L2[-1] == 'scAdd' and st['res'] and st['res']['ok'], 'خريطة المدينة (القياس): السهم قبل آخر الطريق scMeasShort، والمستوى الثاني ما بين السهم وآخر الطريق، والجمع scAdd، والجواب ٩٠ م', [L, hb, L2, st['res']])
+  st = await run('m3.u10.d3', M3); st = await act(st, 'ok'); s1 = await step(); st = await act(st, 'ok'); st = await opt(st, '57|m'); st = await opt(st, '120|cm'); st = await opt(st, '57|m'); L = await logs(); ht = await help_('text')
+  check('C10G', s1 == 1 and L[-3:] == ['scOneSeg', 'scUnit', 'scOneSeg'] and ht >= 5 + 7, 'خريطة المدينة (طريقان): طريقٌ واحد في المقياس scOneSeg، والحلّ المشترك أمتار كل سنتيمترٍ إلا الأخير', [s1, L, ht])
+  st = await opt(st, '120|m'); check('C10G', st['res'] and st['res']['ok'], 'خريطة المدينة (طريقان): ١٢٠ م', st['res'])
+  # ---- ما يُرى في كل حال (المراجع B لدفعة U10، 8): العدّاد، واللون، والكشف، ونصّ الحلّ المشترك، والمواضع، وحال البند
+  RV10 = """() => { const s = document.querySelector('#stage svg'); if (!s) return null; const q = sel => [...s.querySelectorAll(sel)];
+    return { rbP: q('[data-rbrv] circle').length, rbF: q('[data-rbrv] rect').length, rbCell: q('[data-rbcell]').map(t => [t.dataset.rbcell, t.textContent, t.getAttribute('fill')]), rbOk: q('[data-rbok] text').map(t => t.textContent).join(' '),
+      lnK: q('[data-lensk]').map(t => t.textContent).join('|'), lnP: q('[data-lensrv] polygon').length, lnT: q('[data-lensrv] text').map(t => t.textContent).join('|'),
+      cmM: q('[data-cmrv] path').length, cmOk: q('[data-cmok]').map(t => t.textContent).join('|'), ll: lastLine && lastLine.id || null }; }"""
+  await ev("(src) => { window.__rv10 = eval('(' + src + ')'); window.__onReveal = () => { window.__rv = window.__rv10(); }; window.__onOk = () => { window.__ok = window.__rv10(); }; }", RV10)
+  await ev("""() => { window.__obsStart = sel => { window.__obsL = []; if (window.__obsO) window.__obsO.disconnect(); window.__obsO = new MutationObserver(() => { document.querySelectorAll('#stage svg ' + sel).forEach(t => window.__obsL.push([t.textContent, t.getAttribute('fill')])); }); window.__obsO.observe(document.querySelector('#stage'), { subtree: true, childList: true, characterData: true, attributes: true }); };
+    window.__obsEnd = () => { if (window.__obsO) window.__obsO.disconnect(); window.__obsO = null; return window.__obsL || []; }; }""")
+  LL = """(sel) => { window.__llAt = null; const o = new MutationObserver(() => { if (window.__llAt == null && document.querySelector('#stage svg ' + sel)) { window.__llAt = [lastLine && lastLine.id || null, !!REPLAY_HOOK]; o.disconnect(); } }); o.observe(document.querySelector('#stage'), { subtree: true, childList: true }); }"""   # حال «أعد الجملة» لحظة يبدأ ما بعد الجواب الأخير
+  async def rv(st, k):   # k أخطاءٍ في الخطوة نفسها حتى الكشف
+    await ev("() => { window.__rv = null; window.__ok = null; }"); st = await act(st, 'wrong', k); await pg.wait_for_timeout(500); return await ev("() => window.__rv")
+  digs = lambda t: re.findall(r'\d+', D(t))
+  red = lambda sel, attr='fill': ev("([q, a]) => [...document.querySelectorAll('#stage svg ' + q)].filter(e => e.getAttribute(a) === SO.bad).length", [sel, attr])
+  # الوصفة: الدفعات
+  st = await run('m3.u10.d1', B1); await press(1, 1); c6 = [await ev("() => +document.querySelector('#stage svg [data-rbcnt]').dataset.rbcnt"), digs(await txt('[data-rbcnt]'))]
+  await press(1, 2); c12 = [await ev("() => +document.querySelector('#stage svg [data-rbcnt]').dataset.rbcnt"), await red('[data-rbrow] circle')]
+  check('C10G', c6 == [6, ['6']] and c12 == [12, 3], 'وصفة الفرقة: العدّاد يعدّ ما بُني (٦، ثم ١٢)، والثلاثة الزائدون على الأماكن حمر', [c6, c12])
+  st = await done(st); st = await done(st); lx = await ev("() => { const L = [...document.querySelectorAll('#stage svg [data-help] line')].map(l => +l.getAttribute('x1')); const X = [...document.querySelectorAll('#stage svg [data-rbrow] circle')].filter(c => c.getAttribute('fill') !== 'none').map(c => +c.getAttribute('cx')).sort((a, b) => b - a); return [L, X[8], X[9]]; }")
+  check('C10G', len(lx[0]) == 1 and lx[2] < lx[0][0] < lx[1], 'وصفة الفرقة: المستوى الثاني للدفعة الزائدة خطٌّ بين المكان التاسع والعاشر', lx)
+  st = await run('m3.u10.d1', B1); r = await rv(st, 6); check('C10G', r and r['rbP'] == 9, 'وصفة الفرقة: كشف الدفعات ثلاث دفعاتٍ (تسعة أعضاء)', r and r['rbP'])
+  st = await run('m3.u10.d1', B1); st = await act(st, 'ok'); await ev("() => window.__obsStart('[data-rbguess]')"); st = await num(st, 10); ob = await ev("() => window.__obsEnd()"); sb = await ev("() => SO.bad")
+  check('C10G', any(digs(x[0]) == ['10'] and x[1] == sb for x in ob), 'وصفة الفرقة: تخمين التمر الخاطئ (١٠) في الجدول أحمر', ob[-3:])
+  r = await rv(st, 5); cl = [x for x in (r or {}).get('rbCell', []) if x[0] == '1.1']
+  check('C10G', len(cl) == 1 and digs(cl[0][1]) == ['12'] and cl[0][2] != sb, 'وصفة الفرقة: كشف التمر يكتب الجواب (١٢) في الجدول', cl)
+  st = await run('m3.u10.d1', B1); st = await act(st, 'ok'); await ev(LL, '[data-rbdates]'); st = await num(st, 12); ok = await ev("() => window.__ok"); tk = digs((ok or {}).get('rbOk', '')); ll = await ev("() => window.__llAt")
+  check('C10G', tk in (['3', '4', '9', '12'], ['12', '9', '4', '3']), 'وصفة الفرقة: الصواب يكتب ٣ : ٤ = ٩ : ١٢ بترتيبها', tk)
+  check('C10G', ll == [None, False], 'وصفة الفرقة: أُجيب التمر فـ«أعد الجملة» لا تعيد سؤاله والتمر يوضع', ll)
+  # الوصفة: القسمة
+  st = await run('m3.u10.d1', B2); await press(1, 4); u5 = [await red('[data-rbrow] rect', 'stroke'), await cnt('[data-rbrow] rect')]
+  await press(0, 3); u2 = [digs(await txt('[data-rbrow] text')), await red('[data-rbrow] rect', 'stroke')]
+  check('C10G', u5 == [5, 5] and u2 == [['6', '6'], 0], 'وصفة الفرقة (القسمة): خمسة أقسامٍ غير متساوية بأطرٍ حمر، وقسمان متساويان على كلٍّ عدده (٦)', [u5, u2])
+  st = await run('m3.u10.d1', B2); r = await rv(st, 6); check('C10G', r and r['rbF'] == 3, 'وصفة الفرقة (القسمة): كشف القسمة ثلاثة أقسام', r and r['rbF'])
+  st = await run('m3.u10.d1', B2); st = await act(st, 'wrong', 3); fi = await ev("() => { const f = document.querySelector('#stage svg [data-help] rect'); if (!f) return null; const x = +f.getAttribute('x'), w = +f.getAttribute('width'); return [...document.querySelectorAll('#stage svg [data-rbrow] circle')].filter(c => +c.getAttribute('cx') > x && +c.getAttribute('cx') < x + w).length; }")
+  check('C10G', fi == 4, 'وصفة الفرقة (القسمة): الحلّ المشترك يحيط قسماً من أربعة', fi)
+  # العدسة
+  st = await run('m3.u10.d2', N1); b1 = [digs(await txt('[data-lensk]')), await ev("() => +document.querySelector('#stage svg [data-lensk]').dataset.lensk")]; await press(1, 1); b2 = digs(await txt('[data-lensk]'))
+  await press(1, 1); ov = await ev("() => { const s = document.querySelector('#stage svg'), fr = s.querySelector('[data-lensframe] polygon').getBBox(), P = [...s.querySelectorAll('[data-lensshape] polygon')].map(p => p.getBBox()); return [Math.max(...P.map(b => b.x + b.width)) - (fr.x + fr.width), s.querySelectorAll('[data-lensshape] [data-lnover]').length]; }")
+  check('C10G', b1 == [['1'], 1] and b2 == ['2'] and ov[0] < 1.5 and ov[1] == 1, 'عدسة المكبّر: الشارة تكتب ما ضُبط (×١ ثم ×٢)، و×٣ يُقصّ عند الشبكة بحافّةٍ حمراء', [b1, b2, ov])
+  st = await run('m3.u10.d2', N1); st = await act(st, 'ok'); await ev("() => window.__obsStart('[data-lensguess]')"); st = await num(st, 36); ob = await ev("() => window.__obsEnd()")
+  check('C10G', any(digs(x[0]) == ['36'] and x[1] == sb for x in ob), 'عدسة المكبّر: المساحة الخاطئة (٣٦) مكتوبةٌ بالأحمر', ob[-3:])
+  st = await run('m3.u10.d2', N1); st = await act(st, 'ok'); await ev(LL, '[data-lenstiles]'); st = await num(st, 72); ll = await ev("() => window.__llAt")
+  check('C10G', ll == [None, False], 'عدسة المكبّر: أُجيبت المساحة فـ«أعد الجملة» لا تعيد سؤالها والنسخ تُرسم', ll)
+  st = await run('m3.u10.d2', N1); r = await rv(st, 6); check('C10G', r and digs(r['lnK']) == ['2'], 'عدسة المكبّر: كشف المعامل ×٢', r and r['lnK'])
+  st = await run('m3.u10.d2', N1); st = await act(st, 'ok'); r = await rv(st, 6); check('C10G', r and r['lnP'] == 6 and '72' in digs(r['lnT']), 'عدسة المكبّر: كشف المساحة أربع نسخٍ في المكبَّر ومساحته ٧٢', r and [r['lnP'], r['lnT']])
+  st = await run('m3.u10.d2', N3); st = await act(st, 'ok'); r = await rv(st, 6); check('C10G', r and '9' in digs(r['lnT']), 'عدسة المكبّر (بالمساحة): كشف النسخ تسعٌ', r and r['lnT'])
+  # الخريطة
+  st = await run('m3.u10.d3', M1); await press(1, 4); p4 = [digs(await txt('[data-cmcnt]')), await ev("() => document.querySelector('#stage svg [data-cmcnt]').textContent.includes(labelText('rulCm'))"), await ev("() => { const b = document.querySelector('#stage svg [data-cmhost] [data-cmbld]').getBBox(); return Math.round(b.x + b.width / 2); }")]
+  check('C10G', p4 == [['4'], True, 36 + 4 * 24], 'خريطة المدينة: «على الورق: ٤ سم»، والمخبز عند ٤ سم', p4)
+  st = await run('m3.u10.d3', M1); fb = await ev("() => { const f = document.querySelector('#stage svg [data-cmflag]').getBBox(), b = document.querySelector('#stage svg [data-cmhost] [data-cmbld]').getBBox(); return [f.y + f.height, b.y]; }")
+  check('C10G', fb[0] < fb[1], 'خريطة المدينة: الراية فوق المخبز وهو عند البوابة', fb)
+  st = await act(st, 'wrong', 3); pc = await help_('[data-cmper]'); check('C10G', pc == 4, 'خريطة المدينة: الحلّ المشترك للمخبز أمتار السنتيمترات الأربعة الأولى', pc)
+  st = await run('m3.u10.d3', M1); st = await act(st, 'ok'); st = await act(st, 'wrong', 2); hr = await ev("() => [...document.querySelectorAll('#stage svg [data-help] rect')].filter(r => +r.getAttribute('width') > 100).length")
+  st = await act(st, 'wrong'); ks = await ev("() => [...document.querySelectorAll('#stage .choices .pick')].map(b => b.dataset.k).filter(Boolean).sort()")
+  check('C10G', hr == 1 and ks == ['30|cm', '30|m'], 'خريطة المدينة: المستوى الثاني للوحدة يحيط المقياس، والحلّ المشترك يُسقط «بلا مقياس»', [hr, ks])
+  st = await run('m3.u10.d3', M1); st = await act(st, 'ok'); st = await opt(st, '30|m'); ok = await ev("() => window.__ok"); want = await ev("() => `${cmTxt(3, 'cm')} ${labelText('scOnPaper')} = ${cmTxt(30, 'm')} ${labelText('scReal')}`")
+  check('C10G', ok and ok['cmOk'] == want, 'خريطة المدينة: الصواب «٣ سم على الورق = ٣٠ م حقيقية»', [ok and ok['cmOk'], want])
+  st = await run('m3.u10.d3', M2); await press(1, 3); mk = await ev("() => { const b = document.querySelector('#stage svg [data-cmhost] path').getBBox(); return Math.round(b.x + b.width / 2); }"); st = await done(st); c3 = await ev("() => +document.querySelector('#stage svg [data-cmcnt]').dataset.cmcnt")
+  check('C10G', mk == 36 + 3 * 24 and c3 == 3, 'خريطة المدينة (القياس): السهم عند ٣ سم، ويبقى حيث تُرك بعد الخطأ', [mk, c3])
+  st = await act(st, 'wrong'); hx = await ev("() => [...document.querySelectorAll('#stage svg [data-help] line')].flatMap(l => [+l.getAttribute('x1'), +l.getAttribute('x2')])")
+  check('C10G', hx and max(hx) == 36 + 9 * 24 and min(hx) == 36 + 8 * 24, 'خريطة المدينة (القياس): المستوى الثاني من السهم (٨) إلى آخر الطريق (٩)', hx)
+  st = await run('m3.u10.d3', M3); r = await rv(st, 6); check('C10G', r and r['cmM'] == 1, 'خريطة المدينة (طريقان): كشف الطريق الأول يعلّمه وحده', r and r['cmM'])
+  st = await run('m3.u10.d3', M3); st = await act(st, 'ok'); st = await act(st, 'ok'); st = await act(st, 'wrong', 3); hx = D(await txt('[data-help] text'))
+  check('C10G', '؟' in hx and '120' not in digs(hx) and '12' in digs(hx), 'خريطة المدينة (طريقان): الحلّ المشترك «١٢ × ١٠ = ؟» بلا ناتجه', hx)
+  await ev("() => { hush(); window.__onReveal = null; window.__onOk = null; }")
   # ---- المغامرة: سطر ما قالته فوضى والصحيح
   nocap = []
   its = await ev("(lid) => LDATA[lid].flow.filter(s => s.s === 'game').flatMap(s => s.items).flatMap(s => [s, s.twin].filter(Boolean)).filter(s => s.t === 'fixWhy')", 'm3.u10.d5')

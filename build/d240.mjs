@@ -97,7 +97,7 @@ export const fact2Of = it => { if (it.t !== 'lenCalc' || !Array.isArray(it.a) ||
 const sortD = a => [...a].map(Number).sort((x, y) => x - y).join(',');
 /* زوج نسبتين بلا ترتيب، وصورة التعليل بلا حسابها: النسبة بنقاطها، والشكل بضلعيه مرتّبين، والمقياس بخطّه */
 export const raqK = (p, q) => 'raq|' + [p.join(','), q.join(',')].sort().join('|');
-export const rapicK = P => 'rapic|' + (P.ra ? 'ra|' + P.ra.join(',') : P.en ? `en|${P.en.fig}|${sortD([P.en.a, P.en.b])}` : P.sc ? `sc|${P.sc}|${P.n ?? ''}` : JSON.stringify(P));
+export const rapicK = P => P.sc && P.n != null ? `scc|up|${P.n}|${P.sc}` : 'rapic|' + (P.ra ? 'ra|' + P.ra.join(',') : P.en ? `en|${P.en.fig}|${sortD([P.en.a, P.en.b])}` : P.sc ? `sc|${P.sc}|${P.n ?? ''}` : JSON.stringify(P));   /* صورة التعليل بالمقياس وعدد سنتيمتراتها هي التحويل نفسه من الورق إلى الواقع (المراجع A لدفعة U10، 3) */
 const NET_T = [([x, y]) => [x, y], ([x, y]) => [-y, x], ([x, y]) => [-x, -y], ([x, y]) => [y, -x], ([x, y]) => [-x, y], ([x, y]) => [y, x], ([x, y]) => [x, -y], ([x, y]) => [-y, -x]];
 export const netCanon = n => NET_T.map(f => { const p = n.map(f), mx = Math.min(...p.map(q => q[0])), my = Math.min(...p.map(q => q[1])); return JSON.stringify(p.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[0] - b[0] || a[1] - b[1])); }).sort()[0];
 /* تُطوى الشبكة مكعّباً إن دحرجنا المكعّب عليها فلمس كلَّ خانة وجهٌ مختلف */
@@ -815,7 +815,7 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'smartGiftGame') return it.boxes.filter(b => b[0] * b[1] * b[2] === it.V).map(b => `vol|${sortD(b)}`);   /* S3-U9: كل علبةٍ تسع العدد حجمٌ يُحسب */
       if (it.t === 'bandRecipeGame') { const g = (x, y) => y ? g(y, x % y) : x, u = g(it.a, it.c); return u !== it.a && u !== it.c ? [raqK([it.a, it.b], [u, it.b * u / it.a])] : []; }   /* S3-U10: والقسم الذي يبني الفرقة */
       if (it.t === 'lensGame') { const A = it.fig === 'tri' ? it.a * it.b / 2 : it.a * it.b; return [`ena|${A}|${it.k}`]; }   /* ومساحة المكبَّر */
-      if (it.t === 'cityMapGame') return it.mode === 'place' ? [`scc|up|${it.real / (it.k || 10)}|${it.k || 10}`] : it.mode === 'road' ? [`scc|down|${it.n * (it.k || 10)}|${it.k || 10}`] : [];   /* والتحويل نفسه بالاتجاه الآخر */
+      if (it.t === 'cityMapGame') return it.mode === 'place' ? [`scc|up|${it.real / (it.k || 10)}|${it.k || 10}`, ...(it.m2 ? [`scc|up|${it.m2}|${it.k || 10}`, `scc|down|${it.m2 * (it.k || 10)}|${it.k || 10}`] : [])] : it.mode === 'road' ? [`scc|down|${it.n * (it.k || 10)}|${it.k || 10}`] : [];   /* والتحويل نفسه بالاتجاه الآخر */
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
       if (it.t === 'areaEngGame') { const k = it.fig === 'tri' ? 2 : 1, b = it.b ?? k * it.A / it.h, h = it.h ?? k * it.A / it.b; return [`mdim|${it.fig}|${it.A}|b|${b}`, `mdim|${it.fig}|${it.A}|h|${h}`]; }   /* المجهول بأيّ المعلومين */
       if (it.t === 'dqBalGame' && it.name) return [`dqm|${Math.abs(it.p - it.r) < .01 ? 'rect' : 'para'}|${it.p}|${it.r}`];
