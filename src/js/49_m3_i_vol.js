@@ -21,7 +21,8 @@ function voStack(parent, w, d, h, o = {}) { const s = o.s || Math.min(30, soFit(
     el('polygon', { points: polyStr([b, b2, c2, c]), fill: col ? mix(col, 'b', .12) : VO.cubeSide, stroke: VO.edge, 'stroke-width': 1 }, g);
     el('polygon', { points: polyStr([a, b, c, e]), fill: col || VO.cube, stroke: VO.edge, 'stroke-width': 1 }, g); }
   if (o.box !== false) for (const e of G.E.filter(e => !e.hid)) geoLine(g, e.A[0], e.A[1], e.B[0], e.B[1], { color: VO.box, w: 2.6 });
-  if (o.dims) { htLab(g, [(G.P.flb[0] + G.P.frb[0]) / 2, G.P.flb[1] + 16], MS(String(w)), SO.ink, 14); htLab(g, [G.P.flb[0] - 16, (G.P.flb[1] + G.P.flt[1]) / 2], MS(String(h)), SO.ink, 14); htLab(g, [(G.P.frb[0] + G.P.brb[0]) / 2 + 18, (G.P.frb[1] + G.P.brb[1]) / 2 + 6], MS(String(d)), SO.ink, 14); }
+  if (o.dims) { const L = x => typeof o.dims === 'string' ? `${MS(String(x))} ${voU(o.dims)}` : MS(String(x));   /* dims: 'cm' أو 'm' تُكتب الوحدة مع البعد (المراجع A لدفعة U8/U9، 12) */
+    htLab(g, [(G.P.flb[0] + G.P.frb[0]) / 2, G.P.flb[1] + 16], L(w), SO.ink, 14); htLab(g, [G.P.flb[0] - (typeof o.dims === 'string' ? 26 : 16), (G.P.flb[1] + G.P.flt[1]) / 2], L(h), SO.ink, 14); htLab(g, [(G.P.frb[0] + G.P.brb[0]) / 2 + (typeof o.dims === 'string' ? 28 : 18), (G.P.frb[1] + G.P.brb[1]) / 2 + 6], L(d), SO.ink, 14); }
   return { g, G, s }; }
 
 /* ================= ① كم مكعباً في الصندوق؟ (C309): w d h؛ والمكعبات كلها مرسومة ================= */

@@ -123,8 +123,9 @@
      "t": "countBoxGame",
      "w": 5,
      "d": 3,
-     "h": 2,
-     "u": "cm"
+     "h": 3,
+     "u": "cm",
+     "rk": "L"
     },
     {
      "t": "countBoxGame",
@@ -138,7 +139,8 @@
      "w": 10,
      "d": 2,
      "h": 2,
-     "u": "m"
+     "u": "m",
+     "rk": "S"
     }
    ],
    "after": "gm.end"

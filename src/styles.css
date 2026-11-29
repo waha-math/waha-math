@@ -41,6 +41,8 @@ h1, h2, .go, .stop, .unithead .ut, .hello b, .kid, .gallery .ghead { font-family
 .stop small, .unithead small { font-family: var(--f); }
 button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 4px solid var(--compass); outline-offset: 3px; }
 g[role="button"]:focus-visible { outline: none; filter: drop-shadow(0 0 6px var(--compass)); }
+g.fz:focus-visible > [fill="transparent"]:not(.hit) { fill: var(--compass); fill-opacity: .22; stroke: var(--compass); stroke-width: 3; }   /* هدفٌ شفّاف (حرف، وجه، علبة): التركيز يُرسم عليه هو (المراجع B لدفعة U8/U9، 3) */
+g.fz:focus-visible > line[stroke="transparent"] { stroke: var(--compass); stroke-opacity: .45; }
 svg [tabindex]:focus:not(:focus-visible) { outline: none; }   /* المتصفح يرسم إطار تركيز برتقالياً على عنصر SVG يُلمس بالإصبع؛ إطار لوحة المفاتيح وحده يبقى */
 #stage svg:focus:not(:focus-visible) { outline: none; }   /* المسرح نفسه يُركَّز بعد لمسةٍ على المستوى فيُرسم حوله إطارٌ أسود (المراجع B لبوابة M4-U9، 21) */
 .screen { position: relative; z-index: 1; height: 100%; box-sizing: border-box; max-width: 560px; margin: 0 auto;

@@ -338,8 +338,8 @@ export const factOf = it => { const t = it.t;
   if (t === 'compassAimGame') return it.r ? `cd|r${it.r}` : `half|${it.d}`;   /* S3-U7 الحركية: الفتحة بمفتاح «اضبط الفرجار» */
   if (t === 'stringGame') return it.r ? `cc|perim|r|${it.r}` : `cs|perim|${it.d}|`;
   if (t === 'gardenGame') return `cc|perim|${it.r ? 'r' : 'd'}|${it.r || it.d}`;
-  if (t === 'edgeHunterGame') { const cube = it.dims[0] === it.dims[1] && it.dims[1] === it.dims[2]; return it.what === 'verts' ? `soc|${cube ? 'cube' : 'box'}|verts|${sortD(it.dims)}` : `seh|${sortD(it.dims)}`; }   /* S3-U8 الحركية: الصيد بمفتاح «صيد الأحرف»، والعدد الكلّيّ في SCENE_FACTS.motion */
-  if (t === 'mysteryBoxGame') return `sok|${sortD(it.dims)}|`;
+  if (t === 'edgeHunterGame') return `seh|${it.what === 'verts' ? 'verts' : 'edges'}|${new Set(it.dims).size === 1 ? 'cube' : 'box'}`;   /* بلا أبعاد: العدد لا يتغيّر بها؛ وبالنوع: مكعبٌ أو علبة (المراجع B لدفعة U8/U9، 13 (أ)) */   /* S3-U8 الحركية: صيد الظاهر لمساً، والخطوة الثانية عدد المخفيّ في SCENE_FACTS.motion (العدد كلّه تمرين الدرس، المراجع A لدفعة U8/U9، 2) */
+  if (t === 'mysteryBoxGame') return `sok|${sortD(it.dims)}|f`;   /* تعرض الأوجه لا المجسّم، كـ soKind بأوجهه (المراجع B، 13 (ج)) */
   if (t === 'foldKeyGame') return `snm|${it.solid}`;   /* المرجع: شبكة المجسّم المطلوب (كـsoNetMatch)، والخطوة الثانية في SCENE_FACTS.motion */
   if (t === 'wrapperGame') return `soa|${sortD(it.dims)}`;
   if (t === 'fillBoxGame' || t === 'countBoxGame') return `vol|${sortD([it.w, it.d, it.h])}`;   /* S3-U9 الحركية: الصندوق نفسه حجمٌ واحد */
@@ -807,7 +807,7 @@ export function d240(lessons, code, MAKERS) {
       if (it.t === 'compassAimGame') return it.r ? [`dbl|${it.r}`] : [];
       if (it.t === 'stringGame') return ciPerimFam(it.r || it.d / 2);   /* الدائرة بنصف قطرها لا بطريقة عرضها (المراجع A لدفعة U6/U7، 4) */
       if (it.t === 'gardenGame') { const R = it.r || it.d / 2, A = Math.round(3.14 * R * R * 100) / 100; return ciPerimFam(R).concat([`cc|area|r|${R}`, `cc|area|d|${2 * R}`, `dg|${R}`, `cc|rad|A|${A}`], it.d ? [`half|${it.d}`] : []); }
-      if (it.t === 'edgeHunterGame') { const cube = it.dims[0] === it.dims[1] && it.dims[1] === it.dims[2]; return it.what === 'verts' ? [] : [`soc|${cube ? 'cube' : 'box'}|edges|${sortD(it.dims)}`]; }   /* S3-U8: والأحرف كلّها بالمخفيّ */
+      if (it.t === 'edgeHunterGame') return [`soh|${it.what === 'verts' ? 'verts' : 'edges'}|${new Set(it.dims).size === 1 ? 'cube' : 'box'}`];   /* S3-U8: كم يختفي خلف المجسّم */
       if (it.t === 'foldKeyGame') return it.solid.endsWith('Pyr') ? [`soc|${it.solid}|faces|`] : [`nopp|${it.solid}|${it.solid === 'box' ? sortD(it.dims || [4, 2, 3]) : ''}|${it.mark ?? (it.solid === 'box' ? 'top' : 0)}`];   /* والوجه المقابل للمعلَّم، أو أوجه الهرم */
       if (it.t === 'smartGiftGame') return it.boxes.filter(b => b[0] * b[1] * b[2] === it.V).map(b => `vol|${sortD(b)}`);   /* S3-U9: كل علبةٍ تسع العدد حجمٌ يُحسب */
       if (it.t === 'areaMachineGame') { const v = it.room ? it.room[0] * it.room[1] : it.from === 'm2' ? it.v : it.v / 10000; return [`a2v|${v}`, ...(it.room ? [`a2cr|${[...it.room].sort((a, b) => a - b).join('x')}|m`] : [])]; }
@@ -1170,6 +1170,9 @@ export function d240(lessons, code, MAKERS) {
       for (let x = 0; x < tw.length; x++) for (let y = x + 1; y < tw.length; y++) { const [v, mv, b] = tw[x], [w, mw, c] = tw[y]; if (b !== c) continue;
         const both = [...mv].filter(k => mw.has(k)); if (both.length) errors.push(`${L.id}: توأما «${v.q}» و«${w.q}» مسألة واحدة (${b}) في ${PN[both[0]]}: يراها الطفل مرتين، والثانية تذكّر (الفحص المستقل E)`); } } }
   /* جولات اللعبة الحركية لا تعيد مسألةً من تمرين درسها (خطة ألعاب المرحلة 4؛ المراجع A لدفعة U6/U5، 7): مفاتيح الجولة وخطواتها مقابل بنود التمرين العادي والتحدّي */
+  /* وجولتا لعبةٍ واحدة (أو جولةٌ وتوأم جولةٍ أخرى) لا تكونان مسألةً واحدة: الثانية تذكّرٌ لا تطبيق (المراجع B لدفعة ألعاب U8/U9، 13 (ب)) */
+  for (const L of Object.values(lessons)) L.flow.forEach((st, i) => { if (st.s !== 'game' || st.scene !== 'motion' || !/^m[34]\./.test(L.id)) return; const seen = new Map();
+    (st.items || []).forEach((x, r) => [x, x && x.twin].filter(Boolean).forEach(it => { const f = fact(it); if (!f) return; if (seen.has(f) && seen.get(f) !== r) errors.push(`${L.id}: جولتان في لعبة الدرس (${i}) مسألةٌ واحدة (${f})، والثانية تذكّر`); else seen.set(f, r); })); });
   for (const L of Object.values(lessons)) { const G = new Map();
     L.flow.forEach((st, i) => { if (st.s !== 'game' || !/^m[34]\./.test(L.id)) return; for (const it of (st.items || []).flatMap(x => [x, x && x.twin].filter(Boolean))) { const f = fact(it); if (f && !G.has(f)) G.set(f, it.q || i); } for (const f of SCENE_FACTS.motion(st)) if (f && !G.has(f)) G.set(f, i); });   /* وألعاب مشهد items في م3 وم4 (المحكمة والقاضي والمغامرة) بتوائمها (المراجع A لدفعة ألعاب S3-U0/U1، 5) */
     if (!G.size) continue; const Pr = L.practice || {};
