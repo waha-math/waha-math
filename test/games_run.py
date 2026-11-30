@@ -2424,7 +2424,13 @@ async def c10g(b):
     const K = [...s.querySelectorAll('line, polygon, path')].filter(e => { const cs = getComputedStyle(e); return cs.stroke && cs.stroke !== 'none' && parseFloat(cs.strokeWidth) > 0 && +cs.strokeOpacity > .3 && +cs.opacity > .2; });
     for (const t of T) { const b = t.getBoundingClientRect(); for (const e of K) { const M = e.getScreenCTM(); if (!M) continue; const I = M.inverse(); let n = 0;
       for (const fx of [.15, .38, .62, .85]) for (const fy of [.35, .5, .65]) { const q = new DOMPoint(b.left + fx * b.width, b.top + fy * b.height).matrixTransform(I); try { if (e.isPointInStroke(q)) n++; } catch (z) {} }
-      if (n >= 2) out.push(t.textContent.trim() + ' ' + e.tagName); } } return [T.length, out, T.map(t => t.textContent.trim())]; }""")
+      if (n >= 2) out.push(t.textContent.trim() + ' ' + e.tagName); } }
+    for (const t of T) { const b = t.getBoundingClientRect(); for (const l of s.querySelectorAll('line')) { if (l.closest('[data-help]')) continue; const M = l.getScreenCTM(); if (!M) continue;   /* وبالهندسة أيضاً: خطوط الشبكة الأفقية والرأسية لا تمرّ داخل مستطيل الرقم (لا يتعلّق برسم الخطّ؛ بوابة ws810a: نجت طفرة المركز بفحص الرسم وحده) */
+      const p = new DOMPoint(+l.getAttribute('x1'), +l.getAttribute('y1')).matrixTransform(M), q = new DOMPoint(+l.getAttribute('x2'), +l.getAttribute('y2')).matrixTransform(M);
+      const y0 = b.top + .3 * b.height, y1 = b.bottom - .3 * b.height, x0 = b.left + .15 * b.width, x1 = b.right - .15 * b.width;   /* جسم الرقم لا صندوق الخطّ كلّه: للنسخ خطٌّ عالي الصعود */
+      const hz = Math.abs(p.y - q.y) < .5 && p.y > y0 && p.y < y1 && Math.max(p.x, q.x) > x0 && Math.min(p.x, q.x) < x1, vt = Math.abs(p.x - q.x) < .5 && p.x > x0 && p.x < x1 && Math.max(p.y, q.y) > y0 && Math.min(p.y, q.y) < y1;
+      if (hz || vt) out.push(t.textContent.trim() + ' grid'); } }
+    return [T.length, out, T.map(t => t.textContent.trim())]; }""")
   check('C10G', lx[0] == 3 and lx[1] == [] and [D(x) for x in lx[2]] == ['5'] * 3, 'عدسة المكبّر (المثلث): أرقام النسخ في الحلّ المشترك لا يقطعها خطّ، وعلى كلٍّ مساحة الأصل (٥) لا المكبَّر', lx)   # المراجع B: رقم النسخة على خطّ الشبكة
   check('C10G', L[-3:] == ['enAreaK', 'enAreaTriHalf', 'enAreaK'] and rw == 3 and ra == 3 and ht >= 4 and hd == 1, 'عدسة المكبّر (المثلث): المعامل وحده enAreaK، ونسيان النصف enAreaTriHalf، والمستوى الثاني الصفّ السفلي وحده (ثلاث نسخ)، والحلّ المشترك أربع نسخٍ آخرها مقطّعة', [L, rw, ra, ht, hd])
   st = await num(st, 20); check('C10G', st['res'] and st['res']['ok'], 'عدسة المكبّر (المثلث): المساحة ٢٠', st['res'])
