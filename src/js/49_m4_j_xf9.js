@@ -153,13 +153,14 @@ function c9Clock(parent, x, y) { const g = el('g', { 'pointer-events': 'none' },
   for (let k = 0; k < 12; k += 3) { const a = 90 - 30 * k, p = angP([x, y], a, 20), q = angP([x, y], a, 15); geoLine(g, p[0], p[1], q[0], q[1], { color: C9.ink, w: 1.6 }); }
   geoLine(g, x, y, x, y - 14, { color: C9.ink, w: 2.4 }); el('path', { d: angArc([x, y], 27, 30, 80), fill: 'none', stroke: C9.ink, 'stroke-width': 2 }, g); const E = angP([x, y], 30, 27); geoArrow(g, E[0], E[1], 60, C9.ink, 6); return g; }
 const C9_RPOS = [[400, 248], [180, 248], [0, 248], [400, 36], [0, 36]];   /* بطاقة المستوى الثاني تحت الشكل في الجهة التي لا تنزل إليها المنقلة */
+let C9_SIDE = 0;
 ITEM.c9Rot = cpItem({ H: 250, tLine: 'gen.c9.together.rot', hint: 'gen.c9.hint.rot', rLine: it => it.ask === 'dir' ? 'gen.c9.d.' + it.want : 'gen.c9.reveal.rot.' + it.ask, praise: 'praiseThink', together: item => S('gen.c9.together.rot.' + item.ask),
   rSay: it => it.ask === 'ang' ? sayDeg(it.want) : it.ask === 'len' ? S(numw(it.want), { append: true }) : null, num: true,
   make: s => { const ask = s.ask || 'ang', th = s.th, r = s.r || 5;
     if (ask === 'dir') return { ask, r, want: s.cw ? 'cw' : 'ccw', tag: 'c9-rot-dir' };
     if (ask === 'len') return { ask, r, want: r, nums: rankMix(r, [2 * r, r + 2, r + 1, r - 1, r - 2], 1, 20), tag: 'c9-rot-len' };
     const o = 180 - th, ds = [th - 10, th + 10, th - 20, th + 20].filter(v => v >= 10 && v <= 170 && v !== o), lo = ds.filter(v => v < th), hi = ds.filter(v => v > th);
-    const nums = th === 90 ? rankMix(th, ds, 10, 170) : [th, o, shuffle(rand() < .5 ? (lo.length ? lo : hi) : (hi.length ? hi : lo))[0]];
+    const nums = th === 90 ? rankMix(th, ds, 10, 170) : [th, o, shuffle((C9_SIDE = 1 - C9_SIDE) ? (lo.length ? lo : hi) : (hi.length ? hi : lo))[0]];   /* الثالث أصغر وأكبر بالتناوب لا بالقرعة: رتبة الجواب متوازنة في كل بناءين (بوابة ws67b: c9DrA [3، 29، 8]) */
     return { ask, r, want: th, nums, tag: 'c9-rot-ang' }; },   /* قراءة التدريج الآخر دائماً، ومشتّتٌ ثالث يجعل الجواب أصغرها أو أوسطها أو أكبرها (المراجع B لبوابة M4-U9، 3) */
   draw(svg, item, tries) { const b = item.b ?? 10, a0 = item.cw ? b + item.th : b, R = (item.r || 5) * 18, ang = item.ask === 'ang', PR = 96, cs = d => Math.cos(d * Math.PI / 180);
     /* الشعاع الأدنى عند b والدوران فوقه، والمركز أفقياً حيث يتوسّط الشكلُ واسماه والمنقلةُ الإطار (المراجع B لبوابة M4-U9، 2 و11) */

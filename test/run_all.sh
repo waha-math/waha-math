@@ -5,7 +5,7 @@
 # ثم تقرير الجمل غير المنطوقة. كل ملف نتائج ينتهي بسطور errors / LOG.errors / FAILS / small targets / unnamed targets / tap conflicts / chaos leaks / font fallbacks (D256) / NOT in script.
 # ولكل فحص حدّ زمني (timeout: نصف ساعة، وشريحة الطفرات ساعة): الفحص الذي يتجمّد إخفاقٌ تراه الخلاصة لا توقّفٌ للمجموعة (بوابة S1-U4، الدرس 173).
 # وتُشغَّل على أجزاء متتابعة حين يحدّ المشغّل زمن المهمة الواحدة (ساعتان؛ والمجموعة كلها نحو ثماني ساعات منذ D266):
-#   PART=a (البناءان والفحوص المنفردة) وm (المحتوى ونصف طفرات المتصفح) وn (نصفها الثاني) وl1 وl2 وl3 وl4 (الهاتف بالعرض بحجمين لكلٍّ، وdeep mat f في l2) وb وb2 وb3 (أنماط السائق)،
+#   PART=a (البناءان والفحوص المنفردة) وg (فحوص الألعاب) وm (المحتوى وربع طفرات المتصفح) وn وo وp (أرباعها الأخرى) وl1 وl2 وl3 وl4 (الهاتف بالعرض بحجمين لكلٍّ، وdeep mat f في l2) وb وb2 وb3 (أنماط السائق)،
 #   ثم PART=c (deepall وremedialdeep والخلاصة)، بمجلد النتائج نفسه؛ وبلا PART كلها. وكل جزءٍ ينتهي بملفٍّ PART_<اسمه>، والخلاصة تعدّ جزءاً بلا ملفه إخفاقاً (قطعته مهلة المهمة أو لم تُرفع نواتجه؛ المراجع B لدفعة ألعاب U9، 8).
 #   وطفرات المتصفح شرائح من 15 (الدرس 299): إن انقطع m أو n أُعيد تشغيله فأكمل من حيث توقّف. وMUT_UNTIL=<ثوانٍ منذ 1970> لا يبدأ شريحةً بعده،
 #   فيقف الجزء قبل حدّ المشغّل بلا عملية يقطعها الحدّ (والشرائح الباقية في FAILED حتى يُعاد الجزء).
@@ -14,11 +14,11 @@ O="${1:-test/out/all}"; P="${PART:-all}"; mkdir -p "$O/clips"
 in_part() { [ "$P" = all ] || [ "$P" = "$1" ]; }
 # بصمة ما تفحصه الطفرات: نسخة الفحص وملفات الفحص. فلا تُقبل شريحةٌ من نسخةٍ أخرى (تُمحى الشرائح حين تتغيّر البصمة)
 mut_stamp() { { cat "dist/واحة_الرياضيات.dev.html"; for x in test/*.py test/*.sh; do cat "$x"; done; } | sha256sum | cut -c1-16; }
-mut_slices() {   # $1=1 النصف الأول من طفرات المتصفح، و2 الثاني؛ شرائح من 15 تُتخطّى منها التي تمّت بلا إخفاق (الدرس 299)
+mut_slices() {   # $1=1..4 ربعٌ من طفرات المتصفح (كانت نصفين فلم يتمّ أيٌّ منهما في خمس ساعات: بوابة ws67b)؛ شرائح من 15 تُتخطّى منها التي تمّت بلا إخفاق (الدرس 299)
   D="$O/mutslices"; mkdir -p "$D"; N=$(MUT_COUNT=1 timeout 600 python3 test/mutants_run.py 2>/dev/null | tail -n 1)
   case "$N" in ''|*[!0-9]*) echo mutcount >> "$O/FAILED"; return;; esac
   S="$(mut_stamp) $N"; [ "$(cat "$D/STAMP" 2>/dev/null)" = "$S" ] || { rm -f "$D"/*.txt; echo "$S" > "$D/STAMP"; }
-  K=$(( (N + 1) / 2 )); if [ "$1" = 1 ]; then a=0; e=$K; else a=$K; e=$N; fi
+  K=$(( (N + 3) / 4 )); a=$(( ($1 - 1) * K )); e=$(( $1 * K )); [ "$e" -gt "$N" ] && e=$N
   while [ "$a" -lt "$e" ]; do
     b=$((a + 15)); [ "$b" -gt "$e" ] && b=$e; f="$D/$(printf %03d "$a")-$(printf %03d "$b").txt"
     [ -f "$O/FAILED" ] && sed -i "/^mutslice $a\$/d" "$O/FAILED"
@@ -54,8 +54,12 @@ SKIP=X-03,N-01 timeout 6600 python3 test/adv_run.py            > "$O/adv.txt" 2>
 timeout 1800 python3 test/fresh_run.py                         > "$O/fresh.txt" 2>&1         || echo fresh >> "$O/FAILED"   # قبول المراجعة بعين جديدة (13 نوفمبر 2026)
 timeout 2400 python3 test/decisions_run.py                     > "$O/decisions.txt" 2>&1     || echo decisions >> "$O/FAILED"   # قبول قرارات فراس (14 نوفمبر 2026، D266)
 timeout 900 python3 test/m4dec_run.py                        > "$O/m4dec.txt" 2>&1         || echo m4dec >> "$O/FAILED"   # قبول قرارات فراس (27 نوفمبر 2026): العدسة والأسّ المرفوع ولون المنشور
-timeout 1800 python3 test/games_run.py                         > "$O/games.txt" 2>&1         || echo games >> "$O/FAILED"       # إصلاحات الألعاب بعد تجربة فراس نسخة الويب (15 نوفمبر 2026، D267)، وألعاب U9 الحركية (C9G)
 echo ok > "$O/PART_a"
+fi
+if in_part g; then   # فحوص الألعاب في جزءٍ وحدها: تجاوزت نصف الساعة في الجزء a فقُطعت (بوابة ws67b: EPIPE؛ 44 دقيقة محلياً على 3babb96)
+[ -f "$O/FAILED" ] && sed -i '/^games$/d' "$O/FAILED"
+timeout 7200 python3 test/games_run.py                         > "$O/games.txt" 2>&1         || echo games >> "$O/FAILED"       # إصلاحات الألعاب بعد تجربة فراس نسخة الويب (15 نوفمبر 2026، D267)، وألعاب U9 الحركية (C9G)
+echo ok > "$O/PART_g"
 fi
 if in_part m; then   # الطفرات على جزأين (بوابة S1-U4 بعد E: تجاوزت كلها ساعة ونصفاً): المحتوى والمولّد والكود ونصف طفرات المتصفح، ثم نصفها الثاني، شرائحَ (الدرس 299)
 [ -f "$O/FAILED" ] && sed -i '/^mutants$/d; /^mutcount$/d' "$O/FAILED"
@@ -79,6 +83,16 @@ if in_part n; then   # (و«mutants2» من الطريقة السابقة: كا�
 [ -f "$O/FAILED" ] && sed -i '/^mutcount$/d; /^mutants2$/d' "$O/FAILED"
 mut_slices 2
 echo ok > "$O/PART_n"
+fi
+if in_part o; then   # الربع الثالث من طفرات المتصفح
+[ -f "$O/FAILED" ] && sed -i '/^mutcount$/d' "$O/FAILED"
+mut_slices 3
+echo ok > "$O/PART_o"
+fi
+if in_part p; then   # والرابع
+[ -f "$O/FAILED" ] && sed -i '/^mutcount$/d' "$O/FAILED"
+mut_slices 4
+echo ok > "$O/PART_p"
 fi
 if in_part l2; then
 [ -f "$O/FAILED" ] && sed -i '/^adv_land2$/d' "$O/FAILED"
@@ -128,7 +142,7 @@ timeout 1800 python3 test/unspoken.py "$O/clips" > "$O/unspoken.txt" 2>&1   # ج
 python3 - "$O" "$(mut_stamp)" > "$O/SUMMARY.txt" <<'PY'
 import sys, os, re, glob
 O = sys.argv[1]; bad = [l.strip() for l in open(os.path.join(O, 'FAILED'))] if os.path.exists(os.path.join(O, 'FAILED')) else []
-for p in ('a', 'm', 'n', 'l1', 'l2', 'l3', 'l4', 'b', 'b2', 'b3'):   # كل جزءٍ انتهى ورُفعت نواتجه (المراجع B لدفعة ألعاب U9، 8: جزءٌ قطعته مهلة المهمة أو فُقدت نواتجه كان لا يُرى)
+for p in ('a', 'g', 'm', 'n', 'o', 'p', 'l1', 'l2', 'l3', 'l4', 'b', 'b2', 'b3'):   # كل جزءٍ انتهى ورُفعت نواتجه (المراجع B لدفعة ألعاب U9، 8: جزءٌ قطعته مهلة المهمة أو فُقدت نواتجه كان لا يُرى)
   if not os.path.exists(os.path.join(O, 'PART_' + p)): bad.append(f'الجزء {p} لم ينتهِ أو لم تُرفع نواتجه')
 for f in ('auto_ok_screen_f', 'auto_ok_mat_m', 'auto_mixed_screen_m', 'auto_failmastery_screen_f', 'auto_failtest_mat_m', 'auto_replay_screen_f', 'auto_dark_ok_mat_f', 'auto_s5_mixed_screen_m', 'auto_failreview_screen_m', 'auto_se_ok_screen_f', 'auto_deep_mat_f', 'auto_deepall_screen_f', 'auto_deepall_chal_mat_m', 'auto_remedialdeep_screen_m', 'auto_se_remedialdeep_d5ws'):
   if not os.path.exists(os.path.join(O, f + '.txt')): bad.append(f'{f}.txt مفقود')   # وأنماط السائق كلها بأسمائها، لا ما وُجد منها
@@ -147,8 +161,8 @@ D = os.path.join(O, 'mutslices'); st = open(os.path.join(D, 'STAMP')).read().spl
 if len(st) != 2 or not st[1].isdigit(): bad.append('mutslices: STAMP مفقود')
 elif st[0] != sys.argv[2]: bad.append('mutslices: من نسخةٍ أخرى غير المفحوصة الآن')
 else:
-  N = int(st[1]); K = (N + 1) // 2
-  for lo, hi in ((0, K), (K, N)):
+  N = int(st[1]); K = (N + 3) // 4
+  for lo, hi in ((i * K, min((i + 1) * K, N)) for i in range(4)):
     a = lo
     while a < hi:
       b = min(a + 15, hi); f = os.path.join(D, '%03d-%03d.txt' % (a, b)); t = open(f).read() if os.path.exists(f) else ''

@@ -104,11 +104,11 @@ function cuBuild(U, P, free) {
       SFX.win(); confetti(); S(pic ? 'gen.ws.cv.solvedPic' : 'gen.ws.cv.solved').then(() => resolve()); } };
   const tap = (r, c) => { if (done) return; resetIdle(); t[r][c] = (t[r][c] + 1) % (Hm + 1); t[r][c] ? SFX.pop() : SFX.tick(); plan.update(); draw(); check(); };
   const plan = cuPlan(svg, t, { x0: 140, y0: 4, cs: 72, tap }); draw();
-  return { svg, t, plan, draw, check, doneP, resolve, tap, cards }; }
+  return { svg, t, plan, draw, check, doneP, resolve, tap, cards, isDone: () => done }; }
 function cuViewsPuzzle(U, P) { const B = cuBuild(U, P, false), pic = P.kind === 'pic';
   armIdle(async () => { if (pic) await S('gen.ws.cv.hintPic'); else { const v = cuViews(B.t), w = cuViews(P.t), k = ['front', 'side', 'top'].find(k => cuJ(v[k]) !== cuJ(w[k]));
     if (k) anim(B.cards.K[k].box, [{ strokeWidth: 2 }, { strokeWidth: 6 }, { strokeWidth: 2 }], { duration: 900, iterations: 2 }); await S('gen.ws.cv.hint'); } });
-  AUTO({ kind: 'ws', ok: async () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) while (B.t[r][c] !== P.t[r][c]) { B.tap(r, c); await new Promise(z => setTimeout(z, 10)); } } });   /* للفحص: يبني الهدف من أيّ بناءٍ سبق */
+  AUTO({ kind: 'ws', ok: async () => { for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) while (!B.isDone() && B.t[r][c] !== P.t[r][c]) { B.tap(r, c); await new Promise(z => setTimeout(z, 10)); } } });   /* للفحص: يبني الهدف من أيّ بناءٍ سبق، ويقف إن حُلّ قبل أن تتطابق الخانات (الصورة بعد القصّ أو بالدوران: كان يدور بلا نهاية فتعلق البوابة، ws67b adv_land3/4) */
   (async () => { await S(P.name); await S(pic ? (P.rot ? 'gen.ws.cv.picRot' : 'gen.ws.cv.pic') : 'gen.ws.cv.how'); await S('gen.ws.cv.tap'); })();
   return B.doneP; }
 async function cuFree(U) {

@@ -12,7 +12,8 @@ window.addEventListener('click', e => { if (FAST || !e.isTrusted || !e.detail) r
 /* الإتقان بلا إشارة صواب أو خطأ (مراجعة الخصم A-01: علامةُ الخطأ وصوته و«حسناً» بعده مقابل التعليل بعد الصواب كانت تُعلِم الطفل أين أخطأ،
    فيقلب أجوبته في الدورة الثانية التي تعيد البنود نفسها): الخيار المختار يُعلَّم بعلامةٍ واحدة للحالين */
 /* NEUTRAL_ANS معرّف في 00_core.js (تقرؤه نغمات 10_speech.js قبل هذا الملف) */
-const tapAnswered = () => { if (performance.now() - TAP_DOWN < 1500) ANS_DOWN = TAP_DOWN; lastLine = null; REPLAY_HOOK = null; };   /* خطوةٌ أُجيبت: «أعد الجملة» لا يعيد سؤالها أثناء الانتقال (المراجع B لدفعة U6/U7، 12) */
+const ansDown = () => { if (performance.now() - TAP_DOWN < 1500) ANS_DOWN = TAP_DOWN; };   /* لمسةٌ أجابت: لا تُعدّ لمسةً ثانية (logAttempt) */
+const tapAnswered = () => { ansDown(); lastLine = null; REPLAY_HOOK = null; };   /* خطوةٌ أُجيبت: «أعد الجملة» لا يعيد سؤالها أثناء الانتقال (المراجع B لدفعة U6/U7، 12) */
 /* الزرّ الكبير يُخفى حين لا فعل له (M2)، ولا يبقى معطّلاً بعنوان مضلِّل */
 function setGo(label, onClick) { go.innerHTML = `<span>${esc(G(label))}</span>${ICON.play}`; go.onclick = onClick; go.disabled = false; go.classList.remove('idle'); }
 function lockGo() { go.disabled = true; go.onclick = null; go.classList.add('idle'); }

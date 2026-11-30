@@ -504,6 +504,7 @@ async def land_cases(b):
        localStorage.setItem('hp_settings:k1', JSON.stringify({ sessionMax: 0, muted: true })); localStorage.setItem('hp_prog:k1', JSON.stringify({ schema: 3, unlockAll: true })); }""")
      await reopen(pg); ids = lessons or await pg.evaluate("() => [...UNITS.flatMap(u => u.lessons), ...UNITS.filter(u => WS[u.id]).map(u => 'ws:' + u.id)]"); rows = []   # والورش في شاشة الدرس نفسها
      if os.environ.get('LANDSHARD'): k, N = map(int, os.environ['LANDSHARD'].split('/')); ids = ids[k::N]   # شريحةٌ من الدروس متداخلة (LANDSHARD=0/2): حجمان على الدروس كلها تجاوزا ساعتين في جزءٍ وحده (l1 في بوابة 46064387599)
+     stuck = []
      for lid in ids:
        await pg.evaluate("(id) => { showHome(); if (id.startsWith('ws:')) runWorkshop(UNITS.find(u => u.id === id.slice(3))); else runLesson(id); }", lid); await pg.wait_for_timeout(200); last = None
        for _ in range(900):
@@ -515,9 +516,12 @@ async def land_cases(b):
            last = a['n']; await pg.wait_for_timeout(120); v = await pg.evaluate(VIS)
            if v: v.update(lesson=lid, scene=st['scene'], taps=await pg.evaluate(TAPS)); rows.append(v)
            if st['scene'].endswith(':bag'): await pg.evaluate("() => { const b = [...document.querySelectorAll('.choices .pick')]; (b.find(x => x.dataset.k === 'screen') || b[0]).click(); }")
-           else: await pg.evaluate("() => window.__auto && window.__auto.ok()")
+           else:
+             try: await asyncio.wait_for(pg.evaluate("() => window.__auto && window.__auto.ok()"), 90)
+             except asyncio.TimeoutError: stuck.append((lid, st['scene'], a.get('kind'))); break   # تشغيلٌ آليّ لا ينتهي: يُسجَّل ولا تعلق البوابة حتى مهلتها (ws67b: ورشة M4-U9)
          elif st['go']: await pg.click('#go')
          await pg.wait_for_timeout(30)
+     check('X-03' if W > H else 'N-01', not stuck, '%s: كل تشغيلٍ آليّ ينتهي في دقيقةٍ ونصف' % vp, stuck[:4])
      sv = [r for r in rows if r['offSvg'] or r['nest']]
      check('N-01', len(rows) > 20 and not sv, '%s: لا هدف حيّ خارج المسرح كله، وما يُسحب من داخل شيءٍ رأسُه له، في %d انتظاراً (كانت الدمية في «قال المرشد» تُقذف خارج المسرح بعد «داخل»)' % (vp, len(rows)), [len(sv), sv[:4]])
      tc = [(r['scene'], t) for r in rows for t in r['taps']]

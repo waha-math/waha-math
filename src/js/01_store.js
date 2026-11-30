@@ -236,7 +236,7 @@ let CUR = null, SCENE_NOW = '';                          // الدرس الجا�
 /* السجلّ يكفي لتحليل التجربة (مراجعة الخصم A-07): المحاولة تحمل بصمة البناء (v)، وبند الإجابة يزيد رقم محاولته (try: 1 بلا مساعدة، 2 بعد التلميح،
    3 بعد حركة الأداة، 4 فما بعد بعد الحلّ المشترك) ووضعه (mode) ومواصفته (spec، حتى 200 حرف). وأقصاه LOG_MAX محاولة (كان 800: يُمحى أوّله في أسبوع تجربة)،
    وLOG_CHARS حرفاً معاً: لكل طفلٍ سجلّه، فلا تملأ سجلّات الإخوة مساحة الجهاز. وإن أبت الكتابة يُحذف الربع الأقدم وتُعاد مرةً واحدة */
-function logAttempt(a) { try { tapAnswered(); } catch (e) {} LOG.attempts.push({ t: Date.now(), lesson: CUR ? CUR.id : '', seed: SEED_NOW, v: BUILD_ID, ...a }); logTrim(); logSave(); }
+function logAttempt(a) { try { ansDown(); } catch (e) {}   /* لا يمحو «أعد الجملة»: أداةٌ أدّت عملها (اُفْرُدِي) تُسجَّل والسؤال باقٍ (بوابة ws67b: replay_run (ع)) */ LOG.attempts.push({ t: Date.now(), lesson: CUR ? CUR.id : '', seed: SEED_NOW, v: BUILD_ID, ...a }); logTrim(); logSave(); }
 const jlen = x => { try { return JSON.stringify(x).length; } catch (e) { return 0; } };
 let LOG_LEN = -1, LOG_ARR = null;                          // طول المحاولات نصّاً، يُحسب مرةً ثم يُزاد ويُنقص (لا تُحوَّل المحاولات كلها نصّاً مع كل جواب)
 function logTrim() { const A = LOG.attempts; if (A !== LOG_ARR) { LOG_ARR = A; LOG_LEN = jlen(A); } else LOG_LEN += jlen(A[A.length - 1]) + 1;
