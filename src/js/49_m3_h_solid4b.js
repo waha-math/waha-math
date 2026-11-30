@@ -184,7 +184,7 @@ function shNet(svg, dims, o = {}) { const [w, h, d] = dims, B = !!o.belt, nc = B
 const shArea = f => f.a * f.b;
 function shLab(g, f, txt, col) { const thin = f.W < 30 && f.H > f.W, cy = f.y + f.H / 2, side = f.k === 'left' ? -1 : 1, cx = thin ? (side < 0 ? f.x - 22 : f.x + f.W + 22) : f.x + f.W / 2;   /* الوجه الضيّق: الاسم خارجه بخطٍّ إليه (المراجع A لدفعة U8/U9، 15 (ب)) */
   if (thin) geoLine(g, side < 0 ? f.x - 8 : f.x + f.W + 8, cy, side < 0 ? f.x + 4 : f.x + f.W - 4, cy, { color: col, w: 1.6 });
-  const t = htLab(g, [cx, cy + 4], '', col, thin ? 12 : Math.min(13, f.H * .72, f.W * .32)); mfSet(t, txt); if (!thin) labFit(t); return t; }   /* الصيغة من اليسار مع الغربية (المراجع A، 10) */
+  const t = htLab(g, [cx, cy + 4], '', col, thin ? 12 : Math.min(13, f.H * .72, f.W * .32)); mfSet(t, txt); if (!thin) { const b = t.getBBox(); if (b.width > f.W - 6) t.setAttribute('font-size', Math.max(9, +t.getAttribute('font-size') * (f.W - 6) / b.width)); labFit(t); } return t; }   /* الصيغة داخل وجهها: لا تقع على صيغة الوجه المجاور (بوابة ws810a: «٩ = ٣ × ٣» على المكعّب) */   /* الصيغة من اليسار مع الغربية (المراجع A، 10) */
 ITEM.wrapperGame = {
   make(spec) { const [w, h, d] = spec.dims, SA = 2 * (w * h + w * d + h * d), u = spec.u || 'cm', rk = spec.rk ?? 0;   /* رتبة الجواب تتبدّل: الورقة الزائدة من خطأ حقيقي (المراجع A، 8) */
     const P = rk === 1 ? [[SA, 'ok'], [SA - w * h, 'soaMissFace'], [SA + w * h, 'soaExtraFace']] : rk === 2 ? [[SA, 'ok'], [SA + w * h, 'soaExtraFace'], [2 * SA, 'soaDouble']] : [[SA, 'ok'], [SA / 2, 'soaHalf'], [SA - w * h, 'soaMissFace'], [w * h * d, 'soaVolume']], L = P.filter(([v], i, X) => X.findIndex(y => y[0] === v) === i).slice(0, 3);

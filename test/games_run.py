@@ -2180,6 +2180,9 @@ async def c89g(b):
   # ---- مغلّف المجسّمات: 5 × 3 × 1 (رتبة 1)، ثم 3 × 3 × 3 (رتبة 2)، ثم 6 × 1 × 2
   W1, W2, W3 = sp['m3.u8.d4']
   wkeys = lambda: ev("() => [...document.querySelectorAll('#stage .choices .pick')].map(b => +b.dataset.k).sort((a, b) => a - b)")
+  st = await run('m3.u8.d4', W2); st = await act(st, 'ok'); st = await act(st, 'wrong', 2); ao = await ev("""() => { const B = [...document.querySelectorAll('#stage svg [data-arealab]')].map(t => t.getBBox()); let n = 0;
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i], b = B[j]; if (a.x < b.x + b.width - .5 && b.x < a.x + a.width - .5 && a.y < b.y + b.height - .5 && b.y < a.y + a.height - .5) n++; } return [B.length, n]; }""")
+  check('C89G', ao == [6, 0], 'مغلّف المجسّمات (المكعّب): صيغ المساحة الست في المستوى الثاني لا تتراكب (بوابة ws810a)', ao)
   st = await run('m3.u8.d4', W1); bx = await ev("""() => { const N = window.__NR, sv = N.ov.ownerSVGElement, M = sv.getScreenCTM(), R = N.C.map(c => c.rect);
     for (const a of R) for (const b of R) if (a !== b && Math.abs(a[0] + a[2] - b[0]) < 1 && b[1] < a[1] + a[3] && a[1] < b[1] + b[3]) { const y = (Math.max(a[1], b[1]) + Math.min(a[1] + a[3], b[1] + b[3])) / 2, q = new DOMPoint(b[0], y).matrixTransform(M); return [q.x, q.y]; } return null; }""")
   wn = []
