@@ -2104,6 +2104,14 @@ async def c89g(b):
   st = await run('m3.u8.d1', E1); far0 = await ev("() => { const sv = document.querySelector('#stage svg'), p = sv.createSVGPoint(); p.x = 30; p.y = 236; const q = p.matrixTransform(sv.getScreenCTM()); return [q.x, q.y]; }"); await pg.mouse.click(*far0); await pg.wait_for_timeout(120); far = await ev("() => (window.__huntOn || []).length")
   t1 = await tapEl('#stage svg [data-hunt]'); on1 = await ev("() => (window.__huntOn || []).length"); c1 = await ev("() => { const t = document.querySelector('#stage svg [data-huntcnt]'); return t ? t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim() : null; }")
   st = await done(st); keep = await ev("() => (window.__huntOn || []).length"); st = await act(st, 'wrong'); L = await logs(); hp = await help_('polygon'); hpd = await ev("() => new Set([...document.querySelectorAll('#stage svg [data-help] polygon')].map(p => p.getAttribute('points'))).size")
+  # D289 (قرار فراس، الخيار أ): اللمسة تعلّم أقرب حرفٍ لم يُعلَّم بعد؛ ثلاث لمساتٍ على رأسٍ تلتقي عنده الأحرف تعلّمها كلها، والرابعة لا تزيد
+  st0 = st; st = await run('m3.u8.d1', E1); vx = await ev("""() => { const N = window.__NR, sv = N.ov.ownerSVGElement, M = sv.getScreenCTM(), key = p => p.map(v => Math.round(v)).join(','), cnt = {};
+    for (const c of N.C) for (const p of c.seg) { const k = key(p); (cnt[k] = cnt[k] || [p, 0])[1]++; }
+    const [p, m] = Object.values(cnt).sort((a, b) => b[1] - a[1])[0]; const q = new DOMPoint(p[0], p[1]).matrixTransform(M); return [q.x, q.y, m]; }""")
+  vn = []
+  for _ in range(vx[2] + 1): await pg.mouse.click(vx[0], vx[1]); await pg.wait_for_timeout(120); vn.append(await ev("() => (window.__huntOn || []).length"))
+  check('C89G', vx[2] >= 2 and vn == list(range(1, vx[2] + 1)) + [vx[2]], 'صائد الأحرف (D289): اللمسات على رأسٍ واحد تعلّم أحرفه واحداً بعد واحد، ثم لا تزيد', [vx[2], vn])
+  st = st0
   check('C89G', far == 0 and t1 and on1 == 1 and c1 == '1' and keep == 1 and L == ['soEdgeMiss', 'soEdgeMiss'] and hp == 3 and hpd == 3, 'صائد الأحرف: لمسةٌ بعيدة لا تعلّم، والحقيقية تعلّم حرفاً والعدّاد ١، ويبقى معلَّماً بعد الخطأ، ونسيان حرفين soEdgeMiss، والمستوى الثاني الأوجه الظاهرة الثلاثة مختلفة', [far, t1, on1, c1, keep, L, hp, hpd])
   st = await act(st, 'ok'); s1 = await step(); d1 = await dashOut(); vis = await ev("() => { const t = document.querySelector('#stage svg [data-huntvis]'); return t ? t.textContent.replace(/[\\u2066-\\u2069\\s]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) : null; }")
   ks = await ev("() => [...document.querySelectorAll('#stage .choices.nums button')].map(b => +b.dataset.k).sort((a, b) => a - b)")
@@ -2172,6 +2180,11 @@ async def c89g(b):
   # ---- مغلّف المجسّمات: 5 × 3 × 1 (رتبة 1)، ثم 3 × 3 × 3 (رتبة 2)، ثم 6 × 1 × 2
   W1, W2, W3 = sp['m3.u8.d4']
   wkeys = lambda: ev("() => [...document.querySelectorAll('#stage .choices .pick')].map(b => +b.dataset.k).sort((a, b) => a - b)")
+  st = await run('m3.u8.d4', W1); bx = await ev("""() => { const N = window.__NR, sv = N.ov.ownerSVGElement, M = sv.getScreenCTM(), R = N.C.map(c => c.rect);
+    for (const a of R) for (const b of R) if (a !== b && Math.abs(a[0] + a[2] - b[0]) < 1 && b[1] < a[1] + a[3] && a[1] < b[1] + b[3]) { const y = (Math.max(a[1], b[1]) + Math.min(a[1] + a[3], b[1] + b[3])) / 2, q = new DOMPoint(b[0], y).matrixTransform(M); return [q.x, q.y]; } return null; }""")
+  wn = []
+  for _ in range(3): await pg.mouse.click(bx[0], bx[1]); await pg.wait_for_timeout(120); wn.append(await ev("() => (window.__wrapOn || []).length"))
+  check('C89G', wn[:2] == [1, 2], 'مغلّف المجسّمات (D289): لمستان على الحدّ بين وجهين تعلّمان الوجهين', wn)
   st = await run('m3.u8.d4', W1); t1 = await tapEl('#stage svg [data-wface]'); on1 = await ev("() => (window.__wrapOn || []).length")
   st = await act(st, 'wrong', 2); L = await logs(); hm = await help_('rect')
   st = await act(st, 'ok'); ks = await wkeys(); lb = await ev("() => [...document.querySelectorAll('#stage svg [data-alabs] text')].map(t => t.getAttribute('direction') === 'ltr' && / × /.test(t.textContent))"); lv = await ev("() => [...document.querySelectorAll('#stage svg [data-alabs] text')].map(t => t.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim()).sort()")

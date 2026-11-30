@@ -20,7 +20,7 @@ function shNear(svg, C, fn, o = {}) { const D = (c, x, y) => c.pt ? Math.hypot(x
   const dup = C.filter(c => plain(c.label) === plain(C[0].label)).length > 1;   /* أسماءٌ مميّزة بالرقم حين تتشابه («حرفٌ ٣») (المراجع B لدفعة U8/U9، 3) */
   C.forEach((c, i) => { c.g.classList.add('fz'); c.g.setAttribute('role', 'button'); c.g.setAttribute('tabindex', 0); c.g.setAttribute('aria-label', plain(c.label) + (dup ? ' ' + MS(String(i + 1)) : '')); c.g.style.pointerEvents = 'none'; c.g.onkeydown = e => { if (isActKey(e)) { e.preventDefault(); fn(c.k); } }; });
   const R = o.box || [20, 14, 320, 234], ov = el('rect', { x: R[0], y: R[1], width: R[2], height: R[3], fill: 'transparent', 'data-near': 1 }, svg); ov.style.cursor = 'pointer';
-  ov.onclick = e => { const p = svgPoint(svg, e); let best = null, bd = Infinity; for (const c of C) { const d = D(c, p.x, p.y); if (d < bd) { bd = d; best = c; } } if (best && bd <= (o.max || 30)) fn(best.k); };
+  ov.onclick = e => { const p = svgPoint(svg, e); let best = null, bd = Infinity; for (const c of C) { if (o.skip && o.skip(c.k)) continue; const d = D(c, p.x, p.y); if (d < bd) { bd = d; best = c; } } if (best && bd <= (o.max || 30)) fn(best.k); };   /* o.skip: في «علِّم الكل» تعلّم اللمسة أقرب ما لم يُعلَّم بعد، فما عُلّم لا يحجب جاره (D289) */
   /*T*/window.__NR = { ov, C, o, D };/*/T*/
   return { off() { ov.onclick = null; ov.remove(); C.forEach(c => { c.g.onkeydown = null; c.g.removeAttribute('role'); c.g.removeAttribute('tabindex'); }); } }; }
 ITEM.edgeHunterGame = {
@@ -37,7 +37,7 @@ ITEM.edgeHunterGame = {
       if (TG(0)) { const last = T.slice().reverse().find(t => !on.has(t.k)) || T[T.length - 1]; T.forEach(t => { if (t !== last) on.add(t.k); }); const m = helpG(svg);   /* ويبقى غير معلَّمٍ هدفٌ لم يلمسه الطفل (المراجع B، 6) */ if (ed) { const [A, B2] = last.seg; geoLine(m, A[0], A[1], B2[0], B2[1], { color: THINK_INK, w: 3, dash: '6 4' }); } else { const P = G.P[last.k]; el('circle', { cx: P[0], cy: P[1], r: 12, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.4, 'stroke-dasharray': '4 3' }, m); } await S(ed ? 'gen.so.together.huntE' : 'gen.so.together.huntV'); }   /* الحلّ المشترك: كلها معلَّمة إلا واحداً */
       else gmQ(tries === 0 && item.q || (ed ? 'gen.so.q.huntE' : 'gen.so.q.huntV'), liveAt(0));
       redraw();
-      const NR = shNear(svg, T.map(t => ({ ...t, ...(ed ? {} : { pt: G.P[t.k] }) })), k => { if (on.has(k)) return; on.add(k); SFX.tick(); redraw(); }, { max: ed ? 26 : 38, box: [0, 0, 360, 262] });   /* الرأس دائرةٌ قطرها 60 بكسلاً على 320×568، واللوح على المسرح كلّه (المراجع B، 1) */
+      const NR = shNear(svg, T.map(t => ({ ...t, ...(ed ? {} : { pt: G.P[t.k] }) })), k => { if (on.has(k)) return; on.add(k); SFX.tick(); redraw(); }, { max: ed ? 26 : 38, box: [0, 0, 360, 262], skip: k => on.has(k) });   /* الرأس دائرةٌ قطرها 60 بكسلاً على 320×568، واللوح على المسرح كلّه (المراجع B، 1) */
       /*T*/window.__huntT = T.map(t => t.k);/*/T*/
       const fin = rulDone(() => NR.off(), () => on.size > 0);   /* «تمّ» قبل أيّ لمسةٍ لا يُحسب جواباً (المراجع B، 5) */
       AUTO({ kind: 'hunt', ok: () => { T.forEach(t => on.add(t.k)); redraw(); const d = rulDoneBtn(); if (d) d.click(); }, wrong: () => { T.filter(t => !on.has(t.k)).slice(0, -2).forEach(t => on.add(t.k)); redraw(); const d = rulDoneBtn(); if (d) d.click(); } });
@@ -197,7 +197,7 @@ ITEM.wrapperGame = {
     const redraw = () => { labs.innerHTML = ''; if (ah) ah.innerHTML = ''; N.R.forEach(f => { if (done.has(f.k)) { el('rect', { x: f.x + 2, y: f.y + 2, width: f.W - 4, height: f.H - 4, fill: SO.ok, 'fill-opacity': .25 }, labs); lab(f); } }); item.faces = [...done]; /*T*/window.__wrapOn = [...done];/*/T*/ };
     if (item.step === 0) { if (TG(0)) { const f = N.R.slice().reverse().find(x => !done.has(x.k)) || N.R[5], m = helpG(svg); N.R.forEach(x => { if (x !== f) done.add(x.k); }); el('rect', { x: f.x + 3, y: f.y + 3, width: f.W - 6, height: f.H - 6, fill: 'none', stroke: THINK_INK, 'stroke-width': 2.4, 'stroke-dasharray': '5 4' }, m);   /* السادس وجهٌ لم يلمسه الطفل (المراجع B، 6) */ await S('gen.so.together.wfaces'); } else gmQ(tries === 0 && item.q || 'gen.so.q.wfaces', liveAt(0));   /* الحلّ المشترك: خمسة أوجهٍ محسوبة والسادس محاط */
       redraw(); const T = N.R.map(f => { const g = el('g', { 'data-wface': f.k }, svg); el('rect', { x: f.x, y: f.y, width: f.W, height: f.H, fill: 'transparent' }, g); return { g, k: f.k, rect: [f.x, f.y, f.W, f.H], label: labelText('soF.' + f.k) }; });
-      const NR = shNear(svg, T, k => { if (done.has(k)) return; done.add(k); SFX.tick(); redraw(); }, { max: 24 });
+      const NR = shNear(svg, T, k => { if (done.has(k)) return; done.add(k); SFX.tick(); redraw(); }, { max: 24, skip: k => done.has(k) });   /* D289 */
       const fin = rulDone(() => NR.off(), () => done.size > 0);   /* «تمّ» بلا وجهٍ لا يُحسب (المراجع B، 5) */
       AUTO({ kind: 'wface', ok: () => { N.R.forEach(f => done.add(f.k)); redraw(); const d = rulDoneBtn(); if (d) d.click(); }, wrong: () => { N.R.slice(0, 3).forEach(f => done.add(f.k)); redraw(); const d = rulDoneBtn(); if (d) d.click(); } });
       await fin; live = false; if (done.size < 6) return { ans: 'faces|' + done.size, ctx };
