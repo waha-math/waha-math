@@ -1065,6 +1065,10 @@ async def helpg(b):
     if h: bad.append([lid, spec.get('t'), s0, s1, h])
     await pg.evaluate("() => { hush(); show('home'); }")
   check('HELPG', seen >= 20 and not bad, 'مساعدة الخطوة الأولى (خطآن ثم صوابها) لا تبقى في انتظار الخطوة الثانية، في %d بنداً' % seen, bad[:6])
+  # السباق: حملٌ مُجدولٌ للّصق ثم أُجيبت الخطوة قبل أن يُلصق (بوابة ws810b: asCourt على CI)
+  race = await pg.evaluate("""async () => { hush(); const sv0 = m3Stage(200), g = helpG(sv0); el('circle', { cx: 10, cy: 10, r: 4 }, g); HELP_CARRY = { flow: FLOW, nodes: [g.cloneNode(true)] };
+    const sv = m3Stage(200); HELP_CARRY = null; await sleep(60); return sv.querySelectorAll('[data-help]').length; }""")
+  check('HELPG', race == 0, 'حملُ المستوى الثاني لا يُلصق إن مُحي قبل لصقه (أُجيبت الخطوة)', race)
   check('HELPG', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 # الرسم ثابتٌ بين انتظارات الجولة في اللعبة الحركية نفسها (SCENES.motion): موضعه ومقياسه حين تتبدّل الأزرار تحته

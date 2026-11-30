@@ -1295,6 +1295,7 @@ RUNTIME = [
   ('G89 B المغلّف: الحلّ المشترك بلا «2 ×»', '`2 × (${MS(String(w * h))}', '`1 × (${MS(String(w * h))}', ['test/games_run.py', '{F}'], {'ONLY': 'C89G'}, 'FAIL C89G مغلّف المجسّمات (المكعب)'),
   ('G89 B المغلّف: ما لُمس يُمحى بعد الخطأ', 'done = new Set(item.faces || [])', 'done = new Set()', ['test/games_run.py', '{F}'], {'ONLY': 'C89G'}, 'FAIL C89G مغلّف المجسّمات: ما لُمس'),
   ('G89 B امتلئ الصندوق: الصواب يكتب الطبقة', '= ${MS(String(item.V))}`, VO.ok, 16); },   /* العدّ', '= ${MS(String(item.w * item.d))}`, VO.ok, 16); },   /* العدّ', ['test/games_run.py', '{F}'], {'ONLY': 'C89G'}, 'FAIL C89G امتلئ الصندوق: بعد الطبقات'),
+  ('بوابة ws810b: الحمل يُلصق بعد محوه', 'setTimeout(() => { if (HELP_CARRY === hc && fl === FLOW', 'setTimeout(() => { if (fl === FLOW', ['test/games_run.py', '{F}'], {'ONLY': 'HELPG'}, 'FAIL HELPG حملُ المستوى الثاني'),
   ('G10 وصفة الفرقة: الدفعة الناقصة بوسم الزائدة', "err: +v < item.k ? 'rbBatchShort' : 'rbBatchOver'", "err: 'rbBatchOver'", ['test/games_run.py', '{F}'], {'ONLY': 'C10G'}, 'FAIL C10G وصفة الفرقة: تسعة أماكن'),
   ('G10 وصفة الفرقة: الدفعات تعود إلى واحدة بعد الخطأ', 'let n0 = item.bNow ?? 1;', 'let n0 = 1;', ['test/games_run.py', '{F}'], {'ONLY': 'C10G'}, 'FAIL C10G وصفة الفرقة: تسعة أماكن'),
   ('G10 وصفة الفرقة: المستوى الثاني بلا مكان الدفعة', 'if (n < item.k) rbFrame(m, c.X, n * c.z,', 'if (false) rbFrame(m, c.X, n * c.z,', ['test/games_run.py', '{F}'], {'ONLY': 'C10G'}, 'FAIL C10G وصفة الفرقة: تسعة أماكن'),
