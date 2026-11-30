@@ -1667,8 +1667,13 @@ async def c23g(b):
   S1, S2, S3 = sp['m3.u3.d3']
   st = await run('m3.u3.d3', S1); st = await act(st, 'wrong'); L = await logs(); st = await to_step(st, 1); st = await act(st, 'wrong'); L2 = await logs(); st = await act(st, 'wrong', 3); await pg.wait_for_timeout(500); rv = D(await txt('[data-landrv]'))
   check('C23G', L == ['heightSide'] and L2[-1] in ('areaHalf', 'areaSlant', 'perimArea') and '×' in rv, 'الأراضي المائلة: الضلع المائل ارتفاعاً heightSide، والمساحة الخطأ موسومة، والكشف يكتب الحساب', [L, L2, rv])
-  st = await run('m3.u3.d3', S1); await pg.wait_for_timeout(200); nm = await ev("() => { document.querySelectorAll('#stage .named').forEach(e => e.classList.remove('named')); const s = document.createElement('span'); s.textContent = 'القِطَعِ'; const h = hiliter([s]); h.start(1000); h.sync(0); const n = document.querySelectorAll('#stage .named').length; h.stop(); return n; }")
-  check('C23G', nm == 0, 'الأراضي المائلة: كلمة «القطع» في السؤال لا تُضيء قطعةً بعينها (المراجعان A وB لدفعة S3-U4/U5، 1)', nm)
+  st = await run('m3.u3.d3', S1); await pg.wait_for_timeout(200)
+  # القطع على المسرح أهداف لمسٍ مستثناةٌ من الإضاءة (المراجع B لدفعة U6/U7، 2)، فالفحص يضع صنفاً بعنوانين ليسا زرّين، واسماً واحداً، ليبقى قاعدة «الصنف لا يضيء أوّله» مفحوصة (بوابة ws67c: نجت طفرتها)
+  nm = await ev("""() => { const st = document.querySelector('#stage'); document.querySelectorAll('#stage .named').forEach(e => e.classList.remove('named'));
+    const box = document.createElement('div'); box.setAttribute('data-nmtest', 1); for (const l of ['قِطْعَةٌ أُولَى', 'قِطْعَةٌ ثَانِيَةٌ', 'مُعَيَّنٌ']) { const e = document.createElement('span'); e.setAttribute('aria-label', l); box.appendChild(e); } st.appendChild(box);
+    const say = w => { const s = document.createElement('span'); s.textContent = w; const h = hiliter([s]); h.start(1000); h.sync(0); const n = [...document.querySelectorAll('#stage .named')].map(e => e.getAttribute('aria-label')); h.stop(); document.querySelectorAll('#stage .named').forEach(e => e.classList.remove('named')); return n; };
+    const r = [say('القِطَعِ'), say('المُعَيَّنُ')]; box.remove(); return r; }""")
+  check('C23G', nm[0] == [] and nm[1] == ['مُعَيَّنٌ'], 'الأراضي المائلة: كلمة «القطع» في السؤال لا تُضيء قطعةً بعينها، والاسم الواحد يُضيء صاحبه (المراجعان A وB لدفعة S3-U4/U5، 1)', nm)
   st = await run('m3.u3.d3', S2); st = await to_step(st, 1); st = await act(st, 'ok'); r = st['res']
   check('C23G', r and r['ok'], 'الأراضي المائلة (الثانية): الأعداد كلها بجملها، والجولة تنتهي (كان نصف 4.5 بلا جملة فتوقّفت)', r)
   st = await run('m3.u3.d3', S3); st = await to_step(st, 2); st = await act(st, 'wrong')
