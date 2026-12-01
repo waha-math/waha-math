@@ -26,7 +26,7 @@ function axLineOf(S, spec) { if (spec.thru && S.P) { const n = S.P.length, pt = 
   return { at: [0, 0], ang: spec.ang ?? 90 }; }
 const axIsAxis = (S, L) => S.axes === 'all' ? Math.hypot(L.at[0], L.at[1]) < 1 : S.P ? axHas(S.P, L.ang, L.at) : Math.hypot(L.at[0], L.at[1]) < 1 && S.axes.some(a => Math.abs(a - axNorm(L.ang)) < .6);
 let AX_ID = 0;
-async function axTween(ms, fn) { const N = 14; for (let i = 0; i <= N; i++) { fn(i / N); if (i < N) await sleep(ms / N); } }
+async function axTween(ms, fn) { if (RM) { fn(1); return; } const N = 14;   /* وتقليل الحركة كـ symTween (W02) */ for (let i = 0; i <= N; i++) { fn(i / N); if (i < N) await sleep(ms / N); } }
 /* شكل يُطوى على خطّه: نصفان مقصوصان بالخط، والمتحرّك ينعكس عليه ويُرى شفّافاً. يعيد { g، line، fold()، open()، flat()، match } */
 function axFoldAt(parent, spec, C, L, o = {}) { const S = o.S || axShape(spec), id = 'axc' + (++AX_ID), phi = 90 - L.ang, at = L.at, k = o.k || 1;
   if (S.sym) { const F = symFoldAt(parent, S.sym, C[0], C[1], o.symK || 1.7, L.ang, spec.rot || 0, { lineR: o.lineR || 60, lineColor: AXC.line, line: o.line }); F.match = axIsAxis(S, L); return F; }

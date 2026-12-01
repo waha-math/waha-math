@@ -239,7 +239,7 @@ function xfTween(poly, Pl, a, spec, ms = FAST ? 20 : 1400) { const n = 24, xf = 
     if (xf.k === 'tr') return [x + xf.dx * t, y + xf.dy * t];
     if (xf.k === 'ref') return xf.axis === 'v' ? [xf.at + (x - xf.at) * (1 - 2 * t), y] : [x, xf.at + (y - xf.at) * (1 - 2 * t)];
     const q = (xf.cw ? -1 : 1) * xf.q * t * Math.PI / 2, u = x - xf.c[0], v = y - xf.c[1]; return [xf.c[0] + u * Math.cos(q) - v * Math.sin(q), xf.c[1] + u * Math.sin(q) + v * Math.cos(q)]; };
-  (async () => { const fl = FLOW; await sleep(300); for (let k = 0; k <= n; k++) { if (!poly.isConnected || fl !== FLOW) return; poly.setAttribute('points', polyStr(a.map(p => Pl.P(...at(k / n, p))))); await sleep(ms / n); } })().catch(() => {}); }   /* بـ sleep: تقف بالإيقاف وتنقطع بالخروج (المراجع B لبوابة S3-U6/U7، 16) */
+  (async () => { const fl = FLOW; await sleep(300); for (let k = RM ? n : 0; k <= n; k++) { if (!poly.isConnected || fl !== FLOW) return; poly.setAttribute('points', polyStr(a.map(p => Pl.P(...at(k / n, p))))); await sleep(ms / n); } })().catch(() => {}); }   /* بـ sleep: تقف بالإيقاف وتنقطع بالخروج (المراجع B لبوابة S3-U6/U7، 16) */
 /* ================= ⑥ هل الشكلان متطابقان؟ (C314): ask yn | move («قاضي التطابق»: وبأيّ حركة؟) ================= */
 ITEM.congJudge = {
   make(spec) { const want = spec.ask === 'move' ? (spec.mv === 'scale' ? 'no' : spec.mv) : spec.mv === 'scale' ? 'no' : 'yes'; return { ...spec, want, tag: 'cong-' + (spec.ask || 'yn') }; },

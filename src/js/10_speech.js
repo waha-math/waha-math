@@ -67,8 +67,11 @@ document.addEventListener('visibilitychange', () => { const cov = openCover(), l
    أو حتى أول جملةٍ بعدها إن لم يرسم المشهد لوحاً جديداً؛ وبعد كل لوح جديد وقفةٌ قصيرة (STAGE_SETTLE) تستقرّ فيها العين على الصورة قبل أول جملة */
 let PEND_INTRO = null, STAGE_T = -1e9; const STAGE_SETTLE = 320;
 /* «تخطَّ» (D270): يقطع الجملة الجارية، وما بعدها حتى ينتظر الدرسُ فعلَ الطفل يُكتب في الفقاعة بلا صوت ولا انتظار (SKIPPING، يُلغيه AUTO عند كل انتظار
-   لفعله، وhush عند الإجابة). ولا يمسّ جملة غطاء. وIN_ITEM: نحن داخل بند (سؤاله وتلميحه وتنبيهه)، فوضع «الأسئلة فقط» يُسمعها ويكتب الشرح */
-let SKIPPING = false, IN_ITEM = 0, SKIP_AT = 0;
+   لفعله، وhush عند الإجابة). ولا يمسّ جملة غطاء. وIN_ITEM: نحن داخل بند (سؤاله وتلميحه وتنبيهه)، فوضع «الأسئلة فقط» يُسمعها ويكتب الشرح.
+   والعدّاد لمسار الدرس الذي فتحه (IN_ITEM_F): الخروج يجمّد المسار القديم عند انتظاره فلا تبلغ finally في runItem، فكان البند يبقى «جارياً» في الخريطة
+   وما بعدها حتى إعادة التحميل، فيُسمع الشرح الذي أسكته الكبير (تقرير الخصم الخارجي W04). inItem() لا يصدق إلا في المسار الجاري */
+let SKIPPING = false, IN_ITEM = 0, IN_ITEM_F = -1, SKIP_AT = 0;
+const inItem = () => IN_ITEM > 0 && IN_ITEM_F === FLOW;
 /* ما رسمه المستوى الثاني من التلميح ([data-help]) يُنسخ إلى مسرح المحاولة التالية فيبقى حتى يجيب الطفل (D240؛ المراجع B لبوابة S3-U2/U3، 3) */
 let HELP_CARRY = null;
 /* «السابق» (D271، قرار فراس): جمل الشاشة الجارية (منذ آخر لوح جديد) بما فيها ما تُخطّي، ولمس «السابق» يعيد الجملة التي قبل المعروضة، ثم التي قبلها،
@@ -148,7 +151,7 @@ function speakNow(who, id, text, opt = {}) {
     let quietRead = false;
     const readSilently = () => { if (done || quietRead) return; quietRead = true; if (opt.onSilent && !FAST) try { opt.onSilent(); } catch (e) {} clearTimeout(safety); clearInterval(poll); silent = setTimeout(finish, readTime(text)); HL.start(readTime(text) * .85); };
     if (SKIPPING && !opt.cover) { if (opt.onSilent) try { opt.onSilent(); } catch (e) {} finish(); return; }   /* تُخطّيت: مكتوبةٌ في الفقاعة، ولا تُنتظر */
-    if (SET.muted || READ.mode === 'none' || (READ.mode === 'questions' && !IN_ITEM && !opt.cover && !opt.question)) { readSilently(); return; }   /* question: سؤالٌ خارج البنود (بطاقات فوضى) يُسمع في «الأسئلة فقط» */
+    if (SET.muted || READ.mode === 'none' || (READ.mode === 'questions' && !inItem() && !opt.cover && !opt.question)) { readSilently(); return; }   /* question: سؤالٌ خارج البنود (بطاقات فوضى) يُسمع في «الأسئلة فقط» */
     let synth; try { synth = window.speechSynthesis; } catch (e) {}
     /* بصوت الجهاز؛ وما لا يعمل فيه النطق يُقرأ صامتاً بزمن قراءته */
     const viaDevice = () => {

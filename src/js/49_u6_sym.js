@@ -41,8 +41,8 @@ const SYM = {
 for (const [k, ch] of [['ltA', 'ا'], ['ltB', 'ب'], ['ltH', 'ح'], ['ltW', 'و']]) SYM[k] = { lines: [], letter: true, draw: g => { const t = el('text', { x: 0, y: 26, 'text-anchor': 'middle', 'font-size': 78, 'font-weight': 700, fill: SYMC.ink, 'font-family': css('--f') }, g); t.textContent = ch; } };
 const symHas = (kind, ang, rot = 0) => { const L = SYM[kind].lines; return L === 'all' || L.some(a => ((a - rot - ang) % 180 + 180) % 180 === 0); };   /* rotate(rot) في SVG مع عقارب الساعة: الخط a يصير a − rot */
 let SYM_ID = 0;
-/* تدرّج يحترم السرعة: يدعو fn بقيمٍ من 0 إلى 1 */
-async function symTween(ms, fn) { const N = 14; for (let i = 0; i <= N; i++) { fn(i / N); if (i < N) await sleep(ms / N); } }
+/* تدرّج يحترم السرعة: يدعو fn بقيمٍ من 0 إلى 1؛ ومع «تقليل الحركة» الحالُ الأخيرة وحدها كـ tween في النواة (تقرير الخصم الخارجي W02: كانت تمرّ بأربع عشرة قيمة) */
+async function symTween(ms, fn) { if (RM) { fn(1); return; } const N = 14; for (let i = 0; i <= N; i++) { fn(i / N); if (i < N) await sleep(ms / N); } }
 function symAt(parent, kind, x, y, k = 1, rot = 0) { const g = el('g', { transform: `translate(${x} ${y}) scale(${k}) rotate(${rot})`, 'data-sym': kind }, parent); SYM[kind].draw(g); return g; }
 /* شكل قابل للطيّ عند خط يمرّ بمركزه بزاوية ang (90 رأسي). يعيد { g, fold(), open(), match، line } */
 function symFoldAt(parent, kind, x, y, k = 1, ang = 90, rot = 0, opt = {}) {

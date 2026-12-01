@@ -55,7 +55,8 @@ head = ('<link rel="manifest" href="manifest.webmanifest">\n'
         '<meta name="apple-mobile-web-app-capable" content="yes">\n'
         '<meta name="apple-mobile-web-app-title" content="واحة الرياضيات">\n'
         '<script>/* نسخة الويب: تعمل بلا إنترنت بعد أول فتح، وتطلب من المتصفح ألّا يحذف تقدّم الأطفال */'
-        "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});"
+        "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});"
+        "navigator.serviceWorker.ready.then(function(r){if(r.active)r.active.postMessage('waha-voice');});});"   # وما بقي من الصوت المضمّن يُحفظ بعد التفعيل (W03)
         "try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}</script>\n")
 write(os.path.join(site, 'index.html'), once(html, '</head>', head + '</head>'))
 write(os.path.join(site, 'sw.js'), once(read(os.path.join(P, 'web', 'sw.js')), '@@BUILD@@', V + '-' + H))

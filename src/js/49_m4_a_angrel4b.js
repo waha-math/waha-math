@@ -70,7 +70,7 @@ function arVgDraw(h, item, G, v, o = {}) { h.innerHTML = ''; const { V, R, L } =
   arVdot(h, V); return X; }
 /* نسخةٌ شفّافة من الخضراء تدور نصف دورةٍ حول الرأس فتنطبق على مقابلتها بالرأس: التساوي يُرى (لا يُقال فقط) */
 function arVgHalf(svg, G, X, w) { const g = el('g', { 'pointer-events': 'none', 'data-half': 1 }, svg); arArc(g, G.V, X[0][0], X[0][1], { r: 36, col: AR.a, fill: true }); g.setAttribute('opacity', .55);
-  const [cx, cy] = G.V, T = FAST ? 1 : 700; return new Promise(res => { const t0 = performance.now(), f = now => { const p = Math.min(1, (now - t0) / T); g.setAttribute('transform', `rotate(${180 * p} ${cx} ${cy})`); if (p < 1 && svg.isConnected) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+  const [cx, cy] = G.V, T = FAST || RM ? 1 : 700; return new Promise(res => { const t0 = performance.now(), f = now => { const p = Math.min(1, (now - t0) / T); g.setAttribute('transform', `rotate(${180 * p} ${cx} ${cy})`); if (p < 1 && svg.isConnected) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
 ITEM.arVertGame = {
   make(spec) { const w = spec.want;   /* المشتّتات من أفعالٍ حقيقية: المجاورة مكانها، وقراءة الخضراء قبل الدوران (المراجع A لدفعة U2/U1، 7 (ب)) */
     return { ...spec, step: 0, nums: rkPick(w, [[180 - w, 'arVertSupp'], [spec.start, 'arVertOld']], 2), nums3: spec.all ? rkPick(180 - w, [[w, 'arVertAdj'], [360 - w, 'arVertFull']], 1) : null, tag: 'ar-vg' + (spec.all ? '-all' : '') }; },

@@ -3,6 +3,8 @@
 #   ويُكمل الطفل منها، وعامل الخدمة لا يحذف ذاكرة تطبيق آخر على العنوان نفسه.
 #   ومراجعة الخصم (C-03، C-15): اتصالٌ معلّق لا يترك الطفل أمام شاشة فارغة (المحفوظة خلال ثلاث ثوانٍ)، وصفحة دخول واي فاي
 #   بنصّ 200 لا تحلّ محلّ التطبيق المحفوظ ولا يراها الطفل، وتحديثٌ حقيقي يُحفظ (ضابط).
+#   وتقرير الخصم الخارجي W03: في أول فتح، صوتٌ مضمّن معلّق لا يُبقي عامل الخدمة «يُثبَّت»: يعمل خلال 4.5 ثانية ويفتح التطبيق بلا إنترنت
+#   (والضابط: فهرس الصوت 404 سريعاً)؛ وصوتٌ أبطأ من مهلة التثبيت يُحفظ بعد التفعيل.
 # الاستعمال: python3 platforms/tests/test_web.py [مجلد الإخراج=out]
 import asyncio, functools, http.server, json, os, shutil, sys, tempfile, threading
 from playwright.async_api import async_playwright
@@ -14,13 +16,27 @@ def check(ok, msg):
     checks.append(ok); print(('OK  ' if ok else 'FAIL'), msg, flush=True)
 
 
-MODE = {'m': 'normal'}   # normal | hang | portal | update
-SEEN = set()
+MODE = {'m': 'normal'}   # normal | hang | portal | update | vhang | vslow | v404 (الصوت المضمّن في أول فتح، W03)
+SEEN = set(); RELEASE = threading.Event()
+VIDX = b'window.WAHA_BUILTIN = {"files":{"sample":"sample.mp3"}};'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def end_headers(self):   # كل طلبٍ يبلغ الخادم (لا ذاكرة HTTP بحسب تاريخ الملف)، فكلّ حالة تقيس ما تدّعيه
         self.send_header('Cache-Control', 'no-cache'); super().end_headers()
     def do_GET(self):
+        path = self.path.split('?')[0]
+        if MODE['m'] in ('vhang', 'vslow', 'v404') and path.endswith('/voice/index.js'):   # فهرسٌ صالح بملفٍّ واحد، أو 404 سريع (الضابط)
+            if MODE['m'] == 'v404': self.send_error(404); return
+            self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(VIDX))); self.end_headers(); self.wfile.write(VIDX); return
+        if MODE['m'] in ('vhang', 'vslow') and path.endswith('/voice/sample.mp3'):
+            SEEN.add('voice-mp3')
+            if MODE['m'] == 'vhang':   # معلّقٌ حتى نهاية الحالة (وقد أغلق المتصفح طلبه بمهلته)
+                RELEASE.wait(60)
+                try: self.send_error(404)
+                except OSError: pass
+                return
+            import time; time.sleep(5); b = b'ID3' + bytes(400)   # أبطأ من مهلة التثبيت (ثلاث ثوانٍ)
+            self.send_response(200); self.send_header('Content-Type', 'audio/mpeg'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
         page = self.path.rstrip('/').endswith('/waha-math') or self.path.endswith('/index.html') or self.path.endswith('/waha-math/')
         if MODE['m'] == 'hang' and page:
             SEEN.add('hang-page'); import time; time.sleep(7); return super().do_GET()   # أطول من المهلة، وينتهي قبل الحالة التالية (كروم يُصفّ طلبات العنوان نفسه خلف المعلّق)
@@ -75,13 +91,33 @@ async def main():
         try: await pg.goto(base, wait_until='domcontentloaded', timeout=8000); await pg.wait_for_timeout(600); ok = await pg.evaluate(APP)
         except Exception: ok = False
         MODE['m'] = 'normal'; await pg.wait_for_timeout(300); cached = await pg.evaluate(CACHED)
+        cached += await pg.evaluate("async () => { let t = ''; for (const k of await caches.keys()) { const c = await caches.open(k); for (const q of await c.keys()) if (q.url.includes('/voice/')) t += await (await c.match(q)).text(); } return t; }")   # والصوت كذلك (W03: الصفحة تطلبه عند كل فتح)
         check(ok and 'portal-page' in SEEN and 'const CONTENT = ' in cached and 'Hotel WiFi' not in cached, 'C-15 صفحة دخول واي فاي بنصّ 200: يفتح التطبيق المحفوظ، ولا تحلّ الصفحة الغريبة محلّه في الذاكرة')
         # ضابط: تحديثٌ حقيقي من الشبكة يصل ويُحفظ
         MODE['m'] = 'update'; await pg.goto(base); await pg.wait_for_timeout(4000); MODE['m'] = 'normal'; cached = await pg.evaluate(CACHED)
         check('update-mark' in cached and await pg.evaluate(APP), 'ضابط: تحديثٌ حقيقي من الشبكة يُعرض ويُحفظ')
         check(not errs, 'لا أخطاء في الصفحة %s' % errs[:3])
+        # W03: أول فتحٍ في سياقٍ جديد (عامل خدمةٍ يُثبَّت من جديد) وصوتٌ مضمّن معلّق، والضابط فهرسٌ 404 سريع
+        SWST = "async () => { const r = await navigator.serviceWorker.getRegistration(); return { active: r && r.active ? r.active.state : null, installing: r && r.installing ? r.installing.state : null }; }"
+        for kind in ('vhang', 'v404'):
+            MODE['m'] = kind; SEEN.clear(); RELEASE.clear(); c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page(); e2 = []; p2.on('pageerror', lambda e: e2.append(str(e)))
+            await p2.goto(base); await p2.wait_for_timeout(4500); st = await p2.evaluate(SWST); await c2.set_offline(True)
+            try: await p2.reload(timeout=6000); await p2.wait_for_timeout(800); off = await p2.evaluate("!!document.getElementById('home') && !!document.getElementById('startBtn')")
+            except Exception as e: off = False
+            check(st['active'] == 'activated' and not st['installing'] and off and not e2 and (kind != 'vhang' or 'voice-mp3' in SEEN),
+                  'W03 أول فتح %s: عامل الخدمة يعمل خلال 4.5 ثانية، والتطبيق يفتح بلا إنترنت %s' % ('وصوتٌ مضمّن معلّق' if kind == 'vhang' else '(ضابط: فهرس الصوت 404)', [st, off, e2[:1]]))
+            RELEASE.set(); await c2.close()
+        # وصوتٌ أبطأ من مهلة التثبيت: التطبيق جاهز قبله، ثم يُحفظ الصوت بعد التفعيل (رسالة الصفحة)، فلا يضيع بالمهلة
+        MODE['m'] = 'vslow'; SEEN.clear(); c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page()
+        await p2.goto(base); await p2.wait_for_timeout(4500); st = await p2.evaluate(SWST); got = False
+        for _ in range(30):
+            got = await p2.evaluate("async () => { const r = await navigator.serviceWorker.getRegistration(); const ks = await caches.keys(); for (const k of ks) if (k.startsWith('waha-math-') && await (await caches.open(k)).match('./voice/sample.mp3')) return true; return false; }")
+            if got: break
+            await p2.wait_for_timeout(500)
+        check(st['active'] == 'activated' and got, 'W03 صوتٌ أبطأ من مهلة التثبيت: العامل يعمل قبله، ثم يُحفظ الصوت بعد التفعيل %s' % [st, got])
+        await c2.close(); MODE['m'] = 'normal'
         await b.close()
-    srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
+    RELEASE.set(); srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
     print('FAILS:', checks.count(False)); sys.exit(1 if False in checks else 0)
 
 asyncio.run(main())

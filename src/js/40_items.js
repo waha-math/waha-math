@@ -24,7 +24,8 @@ async function praiseFor(item, tries) {
 /* mode: practice | explore | remedial (بمساعدة) · mastery | review | test (بلا مساعدة، من المحاولة الأولى) */
 async function runItem(spec, mode = 'practice', ctx = {}) {
   /*T*/const outer = { item: window.__item, mode: window.__itemMode, twin: window.__itemTwin };/*/T*/
-  IN_ITEM++; HELP_CARRY = null; try { return await runItem0(spec, mode, ctx); } finally { HELP_CARRY = null; IN_ITEM = Math.max(0, IN_ITEM - 1); /*T*/window.__item = outer.item; window.__itemMode = outer.mode || ''; window.__itemTwin = !!outer.twin;/*/T*/ }   /* وضع الفحص: نمط البند الجاري لا يبقى بعد انتهائه */
+  const f = FLOW; if (IN_ITEM_F !== f) { IN_ITEM = 0; IN_ITEM_F = f; }   /* عدّاد مسارٍ تُرك لا يُحمل إلى ما بعده (W04) */
+  IN_ITEM++; HELP_CARRY = null; try { return await runItem0(spec, mode, ctx); } finally { HELP_CARRY = null; if (IN_ITEM_F === f) IN_ITEM = Math.max(0, IN_ITEM - 1); /*T*/window.__item = outer.item; window.__itemMode = outer.mode || ''; window.__itemTwin = !!outer.twin;/*/T*/ }   /* وضع الفحص: نمط البند الجاري لا يبقى بعد انتهائه */
 }
 /* مواصفة البند في السجلّ (مراجعة الخصم A-07): بلا توأمه، وحتى 200 حرف (فوقها يُقصّ وينتهي بـ«…»)؛ تكفي ليُعرف أيّ بندٍ أُجيب */
 function specText(spec) { let t = ''; try { const o = {}; for (const k of Object.keys(spec || {})) if (k !== 'twin') o[k] = spec[k]; t = JSON.stringify(o); } catch (e) { return ''; } return t.length <= 200 ? t : t.slice(0, 199) + '…'; }

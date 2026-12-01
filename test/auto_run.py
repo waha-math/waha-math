@@ -113,6 +113,19 @@ console.log(JSON.stringify(out));"""
 TRACE = os.environ.get('TRACE')   # كل فعلٍ للسائق سطراً (لتتبّع انتظارٍ لا ينتهي)
 # والهدف خارج نافذة الشريط المتحرّك (عربة القطار، بلاطة الطريق) مخفيّ لا يأخذ التركيز، كما يجب: فيحرّك السائق الشريط بزرّيه بلوحة المفاتيح أولاً
 # كما يفعل الطفل، ثم يضغط Enter على الهدف (المجموعة كاملة بعد الفحص المستقل C2: العربة الجواب خارج النافذة في ثلاثة بنود من S1-U3)
+# RM=1 (تقرير الخصم الخارجي W02، المبدأ 13): السياق بتفضيل «تقليل الحركة» الحقيقي، ويُرصد المسرح: حركةٌ متدرّجة كتبتها الشيفرة (عنصرٌ تأخذ صفةٌ هندسية
+# فيه ست قيم فأكثر، أو مجموعة SVG تُفرَّغ ويُعاد رسمها ست مرات؛ لا المسرح نفسه حين تتبدّل لوحاته) بين فعلين للطفل (انتظارٌ جديد أو لمسة أو مفتاح)؛ والقفزة إلى الحال الأخيرة قيمتان. والخطوات المعدودة (ثلاث طبقات، أربعة أرباع) أقلّ من ست
+RMDET = r"""(() => { const AT = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'd', 'points', 'transform', 'opacity'];
+  window.__rmV = []; let key = null, per = new Map(), reb = new Map(); const seen = new Set();
+  const sig = e => { const a = [e.tagName.toLowerCase() + (e.classList && e.classList.length ? '.' + [...e.classList].join('.') : '')]; for (let n = e, i = 0; n && n.id !== 'stage' && i < 4; n = n.parentElement, i++) for (const at of n.attributes || []) if (at.name.startsWith('data-')) a.push(at.name); return a.join(' '); };
+  const hit = (e, what, n) => { const it = window.__item, k = [CUR && CUR.id || window.__scene || '-', it ? (it.itype || it.t || '') : '', what, sig(e)].join(' | '); if (seen.has(k)) return; seen.add(k); window.__rmV.push([k, n]); };
+  const mo = new MutationObserver(recs => { const a = window.__auto, k = a ? a.n : null; if (k !== key) { key = k; per = new Map(); reb = new Map(); }
+    for (const r of recs) { const t = r.target; if (!t.closest || !t.closest('#stage')) continue;
+      if (r.type === 'attributes') { let m = per.get(t); if (!m) per.set(t, m = {}); const s = m[r.attributeName] || (m[r.attributeName] = new Set()); s.add(r.oldValue); s.add(t.getAttribute(r.attributeName)); if (s.size === 6) hit(t, r.attributeName, 6); }
+      else if (r.removedNodes.length && t instanceof SVGElement) { const n = (reb.get(t) || 0) + 1; reb.set(t, n); if (n === 6) hit(t, 'rebuild', 6); } } });
+  for (const ev of ['pointerdown', 'click', 'keydown']) addEventListener(ev, () => { mo.takeRecords(); per = new Map(); reb = new Map(); }, true);   /* وكل فعلٍ من السائق (لمسة أو مفتاح) يبدأ العدّ: سبع لمسات على «أضف طبقة» ليست حركة */
+  const go = () => mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: AT });
+  if (document.documentElement) go(); else document.addEventListener('DOMContentLoaded', go); })()"""
 KEYFOCUS = """() => { const e = window.__keyEl; if (!e) return false; e.focus(); return document.activeElement === e; }"""
 PANKEY = """(k) => { const b = document.querySelector('#stage [data-panbtn=' + k + ']'); if (!b || getComputedStyle(b).visibility === 'hidden') return false; b.focus(); return document.activeElement === b; }"""
 KEYGO = """() => { const e = window.__keyEl; window.__keyEl = null; if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true })); }"""
@@ -214,10 +227,11 @@ MATEXP = json.loads(__import__('subprocess').run(['node', '--input-type=module',
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(); ctx = await b.new_context(**p.devices[os.environ.get('DEVICE', 'Pixel 5')],   # DEVICE: جهاز آخر (الشاشة القصيرة: iPhone SE، Galaxy S5)
-                                      color_scheme='dark' if os.environ.get('DARK') == '1' else 'light'); pg = await ctx.new_page(); errs = []   # DARK=1: الوضع الليلي
+                                      color_scheme='dark' if os.environ.get('DARK') == '1' else 'light', reduced_motion='reduce' if os.environ.get('RM') == '1' else 'no-preference'); pg = await ctx.new_page(); errs = []   # DARK=1: الوضع الليلي
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e) + ' | ' + ' <- '.join(l.strip().split(' (')[0].replace('at ', '') + ':' + (l.rsplit(':', 2)[-2] if l.count(':') >= 2 else '?') for l in (e.stack or '').split('\n')[1:9]))); pg.on('console', lambda m: errs.append('console: ' + m.text) if (m.type == 'error' and 'ERR_TUNNEL' not in m.text and 'ERR_NAME' not in m.text and not ('ERR_FILE_NOT_FOUND' in m.text and (m.location or {}).get('url', '').endswith('/voice/index.js'))) or (m.type == 'warning' and 'keyframe' in m.text.lower()) else None)   # الخط من الشبكة يفشل في البيئة المغلقة فلا يُعدّ؛ وفهرس حزمة الصوت voice/index.js غائبٌ عن بيئة الفحص (يُبنى من مستودع الأصوات)، فغيابه وحده بالاسم لا يُعدّ (Gate، 18 نوفمبر 2026)
     cdp = await ctx.new_cdp_session(pg); await cdp.send('DOM.enable'); await cdp.send('CSS.enable'); fontfb = {}
-    if os.environ.get('TXDBG'): await pg.add_init_script('window.__TXDBG = 1')   # تفاصيل الرسم الخارج عن الإطار
+    if os.environ.get('TXDBG'): await pg.add_init_script('window.__TXDBG = 1')
+    if os.environ.get('RM') == '1': await pg.add_init_script(RMDET)   # تقليل الحركة: الكاشف قبل أيّ شيفرةٍ في الصفحة   # تفاصيل الرسم الخارج عن الإطار
     await pg.goto(URL); await pg.wait_for_timeout(500)
     await pg.evaluate("localStorage.setItem('hp_settings', JSON.stringify({sessionMax: 0}))"); await pg.reload(); await pg.wait_for_timeout(500)
     if SHOTS: await pg.screenshot(path=OUT + '/00_start.png')
@@ -399,6 +413,7 @@ async def main():
     if os.environ.get('CLIPS_OUT'): json.dump(sorted(clips), open(os.environ['CLIPS_OUT'], 'w'))   # تجمعها test/unspoken.py: جمل لم تُنطق في أي تشغيل
     # وما كتبه المسار كله يجتاز قواعد التخزين المتداخلة (الفحص الخصم A05): نسخته الاحتياطية تُقبل، وفتحه من جديد لا يُسقط شيئاً
     VALID = "() => { const c = backupCheck(JSON.stringify(backupData())); const bad = []; for (const k of backupKeysNow()) { const v = JSON.parse(localStorage.getItem(k)); const b = []; BACKUP_RULE[backupKind(k)](v, b, k); bad.push(...b); } return { ok: !!c.ok, why: c.why || null, at: c.at || null, bad: bad.slice(0, 8), repaired: STORE_ISSUES.repaired }; }"
+    rmv = await pg.evaluate('() => window.__rmV || []') if os.environ.get('RM') == '1' else []   # قبل إعادة فتح الصفحة
     sv1 = await pg.evaluate(VALID); await pg.goto('about:blank'); await pg.goto(URL); await pg.wait_for_timeout(600); sv2 = await pg.evaluate(VALID)
     store_bad = [x for x in (sv1, sv2) if not x['ok'] or x['bad'] or x['repaired']]
     await pg.screenshot(path=OUT + '/99_home.png'); await b.close()
@@ -418,6 +433,7 @@ async def main():
     print('text overlaps/out of frame:', len(textov3), '(m4: %d)' % (len(textov) - len(textov3))); [print(' ', *k) for k in (list(textov3) + [k for k in textov if k not in textov3])[:20]]   # المحسوبة أولاً
     json.dump({'textov': [list(k) for k in textov], 'clipt': [list(k) for k in clipt], 'small': [list(map(str, v)) for v in small.values()]}, open(os.path.join(OUT, 'findings.json'), 'w'), ensure_ascii=False, indent=0)   # القائمة كاملة للتحليل
     print('covered badges:', len(coverb)); [print(' ', *k) for k in list(coverb)[:20]]
+    print('reduced motion tweens:', len(rmv)); [print(' ', *k) for k in rmv[:40]]
     print('near targets:', len(nearT)); [print(' ', *k, v) for k, v in list(nearT.items())[:30]]
     if lessons and not kpress[0]: keyless.setdefault(('-', 'tap', 'لم يُضغط Enter حقيقي على أي هدف'), 0)   # فلا ينجح العدّاد فارغاً
     if lessons and kpress[0] > 1 and not kspace[0]: keyless.setdefault(('-', 'tap', 'لم تُضغط المسافة على أي هدف'), 0)
@@ -431,6 +447,6 @@ async def main():
     # STRICT=1 (لفحص الفحوص، الدرس 98): يخرج بـ 1 إن كان في العدّادات شيء، كما تحكم خلاصة المجموعة
     # والعدّادان الجديدان والتوائم المفقودة كما في الخلاصة (طفرة «تسمية الشيء تحت المسرح» نجت لأن STRICT لم يعدّ النصوص المقصوصة)
     # وأخطاء التقييم في نمط «ok» (كل جواب صحيح فيه): خطأٌ هنا لمسةٌ ذهبت إلى غير هدفها (الفحص المستقل D2 لبوابة S1-U4 (4))
-    return int(bool(errs or errlog or small or empty or squeeze or blocked or taps or noname or leaks or fontfb or miss or clipt or coverb or keyless or missing or matd or textov3 or contr3 or (bad and MODE == 'ok')))
+    return int(bool(errs or errlog or small or empty or squeeze or blocked or taps or noname or leaks or fontfb or miss or clipt or coverb or keyless or missing or matd or textov3 or contr3 or rmv or (bad and MODE == 'ok')))
 rc = asyncio.run(main())
 if os.environ.get('STRICT') == '1': sys.exit(rc or 0)
