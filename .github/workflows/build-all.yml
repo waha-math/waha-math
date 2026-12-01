@@ -400,6 +400,10 @@ jobs:
           - الويب: https://waha-math.github.io/waha-math/ ، أو waha-math-web.zip (افتح index.html)
           كلها تعمل بلا إنترنت، وتقدّم الأطفال على الجهاز نفسه، ويُنقل بين الأجهزة بالنسخة الاحتياطية في لوحة الكبار.
           آخر بناء: $(date -u '+%Y-%m-%d %H:%M') UTC، الإيداع ${GITHUB_SHA::7}، وبصمات الملفات وصفحة التطبيق في MANIFEST-SHA256.txt"
+          PRE=""
+          case "$V" in *-*) PRE="--prerelease"   # نسخةٌ مرشّحة (2.0.0-rc.1): تُنشر لفحص الأجهزة ولا تصير «الأحدث» (D288 (4))
+            NOTES="نسخةٌ مرشّحة لفحص الأجهزة الحقيقية (قائمة فحص الأجهزة)، وليست الإصدار بعد. الإصدار ${V%%-*} بعد نجاح الفحص.
+          $NOTES";; esac
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "::warning::الإصدار $TAG موجود: لا يُستبدل فيه ملفٌ موجود، فيُضاف الناقص فقط. شيفرة جديدة تحتاج رفع versionName وversionCode"
             have="$(gh release view "$TAG" --json assets -q '.assets[].name')"
@@ -408,5 +412,5 @@ jobs:
             # والملاحظات لا تتغيّر إلا إن أُضيف APK في هذا التشغيل: ملفات الإصدار من بنائه الأول، فلا يُنسب إلى آخر تشغيلٍ ما لم يبنه (إعادة الفحص المستقلة)
             if [ -n "${ADDED_APK:-}" ]; then gh release edit "$TAG" --notes "$NOTES"; fi
           else
-            gh release create "$TAG" rel/* --title "واحة الرياضيات $TAG" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create "$TAG" rel/* --title "واحة الرياضيات $TAG" --notes "$NOTES" --target "$GITHUB_SHA" $PRE
           fi
