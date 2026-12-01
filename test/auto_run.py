@@ -354,7 +354,7 @@ async def main():
               same = await pg.evaluate("() => window.__actG === undefined ? null : window.__actG === window.__keyEl")
               if same is False: keyless.setdefault((sc, a['kind'], key + ' لمس غير هدفه'), 0)
               elif same is None:
-                wr = await pg.evaluate("(n) => LOG.attempts.slice(n).filter(x => x.ok === false).map(x => x.scene + ':' + (x.tag || ''))", na)
+                wr = await pg.evaluate("(n) => LOG.attempts.slice(n).filter(x => x.ok === false && x.of === undefined).map(x => x.scene + ':' + (x.tag || ''))", na)   # سجلّ حكم المشهد («calc:result» بدرجته من n) ليس جواب المفتاح: يأتي بعد آخر بندٍ في فحص الحاسبة إن لم يبلغ «go» (بوابتا ws67d وws810c)
                 if wr and asy and await pg.evaluate("() => window.__race === true"): krace[0] += 1   # سبق الحلُّ المتتابع المفتاح: لا حكم على المفتاح
                 elif wr and await pg.evaluate("(n) => window.__drvWrongAt === n", na): kdrv[0] += 1   # خطوةٌ سابقة من البند نفسه أجابها السائق خطأً عمداً (المراجع B لبوابة S3-U4/U5، 11: «آلة التحويل» خطوتان)
                 elif wr and await pg.evaluate("() => { const e = window.__keyEl; return !!(e && e.closest && e.closest('.choices') && e.dataset.ok === ''); }"): pass   # خيارٌ بلا جواب (توقّع «gapsPredict» في m1.u4.d3): ما يُسجَّل حكمُ التوقّع لا خطأُ المفتاح (بوابة ws78a)
