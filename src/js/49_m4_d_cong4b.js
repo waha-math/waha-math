@@ -216,6 +216,9 @@ ITEM.enZoomGame = {
 const QD_NAMES = ['para', 'rect', 'rhom', 'square', 'other'];
 const qdNm = i => i.mid ? QD_OF(i) : 'other';
 function qdCan(rev) { const S2 = new Set(); for (const mid of [false, true]) for (const eq of [false, true]) for (const perp of [false, true]) { const i = { mid, eq, perp }; if (Object.keys(rev).every(k => rev[k] === i[k])) S2.add(qdNm(i)); } return S2; }   /* الأسماء الممكنة بما قُلب */
+/* الاسم بالتعريف الشمولي (D241): المربع مستطيلٌ ومعيّن، وكلّها متوازيات أضلاع؛ وqdSure: يصدق الاسم في كل رباعيٍّ يوافق ما قُلب */
+const QD_IS = { para: i => i.mid, rect: i => i.mid && i.eq, rhom: i => i.mid && i.perp, square: i => i.mid && i.eq && i.perp, other: i => !i.mid };
+function qdSure(rev, k) { for (const mid of [false, true]) for (const eq of [false, true]) for (const perp of [false, true]) { const i = { mid, eq, perp }; if (Object.keys(rev).every(x => rev[x] === i[x]) && !QD_IS[k](i)) return false; } return true; }
 const QD_DEC = { other: ['mid'], para: ['mid'], rect: ['mid', 'eq'], rhom: ['mid', 'perp'], square: ['mid', 'eq', 'perp'] };   /* البطاقات التي يقوم عليها الاسم */
 const QD_WHY = { rect: ['rect', 'eqOnly', 'looks'], other: ['other', 'eqRect', 'looks'], square: ['square', 'perpOnly', 'looks'], rhom: ['rhom', 'perpOnly', 'looks'], para: ['para', 'eqOnly', 'looks'] };
 ITEM.qdDetGame = {
@@ -247,7 +250,7 @@ ITEM.qdDetGame = {
     const k = await choosePick(item.whys.map(w => [w, labelText('qdWhy.' + w), '<i></i>', 'gen.cg.qdWhy.' + w]), item.want); live = false; gmOff(); return { ans: 'why|' + k, ctx }; },
   judge(item, a) { const [w, v] = String(a).split('|');
     if (w === 'name') { const k = v, want = item.want; if (k === want || qdCan(item.rev).has(k)) return { ok: false, err: 'qdEarly' };
-      if (+String(a).split('|')[2] !== 1) return { ok: false, err: 'qdContra' };   /* قبل أن تكفي البطاقات: اسمٌ تنقضه بطاقةٌ مقلوبة (A، 10 (د)) */
+      if (+String(a).split('|')[2] !== 1) return { ok: false, err: qdSure(item.rev, k) ? 'qdGeneral' : 'qdContra' };   /* قبل أن تكفي البطاقات: اسمٌ تنقضه بطاقةٌ مقلوبة (A، 10 (د))؛ واسمٌ تثبته المقلوبة وفيها ما يخصّصه (متوازي أضلاع بعد «يتناصفان» و«متعامدان») أعمّ لا منقوض (المراجع A لتقرير الخصم الخارجي، A2) */
       return { ok: false, err: want === 'other' ? (k === 'rect' ? 'qdEqOnly' : k === 'rhom' ? 'qdPerpOnly' : 'qdNoMid') : k === 'para' ? 'qdMissProp' : k === 'other' ? 'qdNoConv' : want === 'square' && (k === 'rect' || k === 'rhom') ? 'qdGeneral' : 'qdWrongName' }; }
     return v === item.want ? { ok: true } : { ok: false, err: v === 'looks' ? 'cgLooks' : v === 'perpOnly' ? 'qdPerpOnly' : 'qdEqOnly' }; },
   onOk() { SFX.good(); }, onWrong() { SFX.soft(); },

@@ -4,25 +4,31 @@
 #        وفي كل بند c5Detect في الدروس كلها؛ والرأس المحاذي للمحورين يُقبل (ضابط).
 #   W02  «تقليل الحركة» الحقيقي من المتصفح: صبّ «كوب الماء» يقفز إلى آخره (ارتفاعٌ واحد للماء بعد بدء الصبّ لا أربعة عشر)، والسؤال التالي حاضر؛
 #        ودوالّ التدرّج المشتركة (symTween وaxTween) تستدعي حالها الأخيرة وحدها، وسور الدائرة وبذورها ورسم الفرجار بلا قيمٍ وسطى.
-#        والمسح الكامل بكل الدروس في auto_run.py بـ RM=1 (عدّاد «reduced motion tweens»).
+#        وبنمط #test (وسائقه للمطلوب من الطفل) مع تقليل الحركة: مشاهد الاكتشاف التي كانت تتحرّك متدرّجة (المراجع B، B1 وB4 وB5) لا تعطي عنصراً
+#        أكثر من أربع قيم لصفةٍ هندسية (وعجلة الدوران أكثر من انطباقاتها)، ولا مجموعةً تُرسم أكثر من مرتين؛ و«طيّ الشبكة» ونصف دورة الزاوية
+#        والتحويل بلا قيمٍ وسطى؛ ولمسة «أدر» في عجلة م4 ربعٌ بلا إطاراتٍ بينه. والتدقيق الشامل باليد: RM=1 في auto_run.py.
+#   QD   (المراجع A للإصلاح، A1 وA2؛ D290 (1)) «محقّق الرباعيات» وبند بطاقات الأقطار في M4-U3: السؤال ومقدّمة اللعبة وسؤال الإعادة والحلّ المشترك تطلب «أدقّ اسم»
+#        (D284 (5))؛ ومتوازي أضلاع بعد قلب «يتناصفان» و«متعامدان» يُوسم «أعمّ» (qdGeneral) لا «منقوض»، و«مربع» بعد «غير متساويين» منقوضٌ (ضابط).
 #   W04  وضع «الأسئلة فقط»: داخل البند يُسمع (ضابط)، وبعد الخروج من لعبة حركية إلى الخريطة، أو فقد القفل، ثم في درسٍ جديد، لا يُسمع الشرح.
 #   (W03 عامل خدمة الويب في platforms/tests/test_web.py، لأنه لا يعمل من ملف.)
-# الاستعمال: python3 test/ext_run.py [ملف نسخة الفحص]   (ONLY=W01,W04 لبعضها؛ يخرج بـ 1 مع أي إخفاق)
+# الاستعمال: python3 test/ext_run.py [ملف نسخة الفحص]   (ONLY=W01,W02S,QD لبعضها، وSCN_ONLY=frameHook,fold لبعض مشاهد W02S؛ يخرج بـ 1 مع أي إخفاق)
 import asyncio, base64, io, json, os, re, sys, wave
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', 'dist', 'واحة_الرياضيات.dev.html'))
 ONLY = {x for x in os.environ.get('ONLY', '').split(',') if x}
+SCN_ONLY = {x for x in os.environ.get('SCN_ONLY', '').split(',') if x}   # W02S: مشهدٌ واحد أو أكثر (setSqShow…، half، fold، wheel)، فتقصر طفراتها
+def son(k): return not SCN_ONLY or k in SCN_ONLY
 FAILS = []
 def on(k): return not ONLY or k in ONLY
 def check(k, ok, what, info=''):
   print(('ok   ' if ok else 'FAIL ') + k + ' ' + what + ('' if ok else '  ' + json.dumps(info, ensure_ascii=False)[:900]), flush=True)
   if not ok: FAILS.append(k)
 KID = {'id': 'k1', 'name': 'سلمى', 'gender': 'f', 'photo': '', 'avatar': 'f3'}
-async def fresh(b, reduce=False):
+async def fresh(b, reduce=False, hash=''):
   ctx = await b.new_context(viewport={'width': 393, 'height': 851}, has_touch=True, is_mobile=True, reduced_motion='reduce' if reduce else 'no-preference')
   pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-  await pg.goto('file://' + FILE); await pg.wait_for_timeout(300)
+  await pg.goto('file://' + FILE + hash); await pg.wait_for_timeout(300)
   await pg.evaluate("""([kid]) => { localStorage.clear(); localStorage.setItem('hp_kids', JSON.stringify([kid])); localStorage.setItem('hp_kid', JSON.stringify(kid.id));
     localStorage.setItem('hp_settings:' + kid.id, JSON.stringify({ sessionMax: 0, muted: true })); localStorage.setItem('hp_prog:' + kid.id, JSON.stringify({ schema: 3, unlockAll: true })); }""", [KID])
   await pg.reload(); await pg.wait_for_timeout(400); return ctx, pg, errs
@@ -67,9 +73,15 @@ async def w02(b):
     const svg = newStage(250, {}); const g = el('g', {}, svg); let n = 0; const mo = new MutationObserver(rs => { for (const x of rs) if (x.removedNodes.length) n++; }); mo.observe(g, { childList: true });
     await cgFenceRun(g, 1); await new Promise(z => setTimeout(z, 0)); out.fence = n; n = 0; await cgSeedRun(g, 1); await new Promise(z => setTimeout(z, 0)); out.seed = n; mo.disconnect();
     const ds = new Set(); const mo2 = new MutationObserver(rs => { for (const x of rs) if (x.attributeName === 'd') ds.add(x.target.getAttribute('d')); }); mo2.observe(svg, { subtree: true, attributes: true, attributeFilter: ['d'] });
-    await drawCircleAnim(svg, [100, 100], 40); await new Promise(z => setTimeout(z, 0)); out.circle = ds.size; mo2.disconnect(); return out; }""")
+    await drawCircleAnim(svg, [100, 100], 40); await new Promise(z => setTimeout(z, 0)); out.circle = ds.size; mo2.disconnect();
+    /* فكّ المحيط (ciUnroll) وعجلة الدوران (rsSpin): قيم الرسم المتتالية */
+    const s2 = newStage(250, {}), dd = new Set(); const mo3 = new MutationObserver(rs => { for (const x of rs) if (x.attributeName === 'd') dd.add(x.target.getAttribute('d')); }); mo3.observe(s2, { subtree: true, attributes: true, attributeFilter: ['d'] });
+    await ciUnroll(s2, [180, 90], 40, 12.56); await new Promise(z => setTimeout(z, 0)); out.unroll = dd.size; mo3.disconnect();
+    const k = Object.keys(RS).find(x => RS[x].order >= 2), s3 = newStage(250, {}), tt = new Set(); const mo4 = new MutationObserver(rs => { for (const x of rs) if (x.attributeName === 'transform') tt.add(x.target.getAttribute('transform')); });
+    mo4.observe(s3, { subtree: true, attributes: true, attributeFilter: ['transform'] }); await rsSpin(s3, k, 180, 120, 50, { ms: 900 }); await new Promise(z => setTimeout(z, 0)); out.spin = [tt.size, RS[k].order]; mo4.disconnect(); return out; }""")
   check('W02', u['sym'] == [1] and u['ax'] == [1], 'symTween وaxTween مع تقليل الحركة: الحال الأخيرة وحدها', u)
   check('W02', u['fence'] <= 1 and u['seed'] <= 1 and u['circle'] <= 2, 'سور الدائرة وبذورها ورسم الفرجار مع تقليل الحركة بلا قيمٍ وسطى', u)
+  check('W02', u['unroll'] <= 2 and u['spin'][0] <= u['spin'][1] + 1, 'فكّ المحيط بلا قيمٍ وسطى، وعجلة الدوران تقفز من انطباقٍ إلى انطباق', u)
   check('W02', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
   # ضابط: بلا تقليل الحركة يبقى التدرّج (الصبّ يمرّ بقيمٍ كثيرة)
   ctx, pg, errs = await fresh(b)
@@ -80,10 +92,53 @@ async def w02(b):
   await pg.click('#stage .pick.done'); await pg.wait_for_timeout(1500); n = await pg.evaluate("() => new Set(hs).size")
   check('W02', n >= 10, 'ضابط: بلا تقليل الحركة يتدرّج الصبّ (%d ارتفاعاً)' % n); await ctx.close()
 
+AT = "['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'width', 'height', 'd', 'points', 'transform', 'opacity']"
+OBS = """window.__ob = { per: new Map(), reb: new Map(), tick: 0 }; window.__mo = new MutationObserver(rs => { const O = window.__ob; O.tick++; for (const r of rs) { const t = r.target; if (t.id === 'stage') continue;
+    if (r.type === 'attributes') { let m = O.per.get(t); if (!m) O.per.set(t, m = {}); (m[r.attributeName] = m[r.attributeName] || new Set()).add(t.getAttribute(r.attributeName)); }
+    else if (r.removedNodes.length && t.tagName !== 'text') { const q = O.reb.get(t) || new Set(); q.add(O.tick); O.reb.set(t, q); } } });
+  window.__mo.observe(document.querySelector('#stage'), { subtree: true, childList: true, attributes: true, attributeFilter: """ + AT + """ });"""
+OBSEND = """(() => { window.__mo.disconnect(); const O = window.__ob; let maxA = 0, at = '', maxR = 0, rt = ''; for (const [t, m] of O.per) for (const [k, s] of Object.entries(m)) if (s.size > maxA) { maxA = s.size; at = t.tagName + (t.getAttribute('data-half') ? '[half]' : '') + ':' + k; }
+  for (const [t, q] of O.reb) if (q.size > maxR) { maxR = q.size; rt = t.tagName; } return { maxA, at, maxR, rt, ticks: O.tick }; })()"""
+# مشهدٌ من درسه، والسائق يجيب ما يُطلب من الطفل (نمط #test)
+RUNSC = """async ([lid, name]) => { hush(); CUR = LDATA[lid]; FLOW++; show('lesson'); const sc = CUR.flow.find(s => s.scene === name); """ + OBS + """
+  let done = false, err = null; SCENES[name](sc, CUR).then(() => done = true, e => { done = true; err = String(e); });
+  let last = null; for (let i = 0; i < 1200 && !done; i++) { const a = window.__auto; if (a && a.n !== last) { last = a.n; await new Promise(z => setTimeout(z, 60)); try { a.ok(); } catch (e) {} } await new Promise(z => setTimeout(z, 50)); }
+  return { done, err, ...""" + OBSEND + """ }; }"""
+SCN = [('m2.u9.d2', 'setSqShow', 4, 2), ('m3.u2.d1', 'frameHook', 4, 2), ('m4.u3.d1', 'cgHook', 4, 2), ('m3.u10.d3', 'scHook', 4, 2), ('m4.u1.d2', 'arVertShow', 4, 2), ('m4.u9.d2', 'c9RotShow', 4, 2), ('m3.u6.d4', 'rsShow', 9, 2),
+       ('m3.u7.d2', 'ciStringShow', 4, 4)]   # (الدرس، المشهد، أقصى قيمٍ لصفة، أقصى رسمٍ لمجموعة): ثلاث علبٍ ثم الجدول أربع لوحاتٍ معدودة
+async def w02s(b):
+  ctx, pg, errs = await fresh(b, reduce=True, hash='#test')
+  for lid, name, cap, rcap in SCN:
+    if not son(name): continue
+    r = await pg.evaluate(RUNSC, [lid, name])
+    check('W02', r['done'] and not r['err'] and r['maxA'] <= cap and r['maxR'] <= rcap, 'مع تقليل الحركة: المشهد %s (%s) بلا حركةٍ متدرّجة' % (name, lid), r)
+  # الدوالّ في الألعاب: نصف دورة الزاوية (arVgHalf) والتحويل (xfTween)
+  if son('half'): r = await pg.evaluate("""async () => { hush(); FLOW++; show('lesson'); const svg = newStage(250, {}); """ + OBS + """
+    await arVgHalf(svg, { V: [180, 120] }, [[10, 70], [70, 190]], 60); const poly = el('polygon', { points: '0,0 10,0 0,10' }, svg);
+    xfTween(poly, { P: (x, y) => [100 + 20 * x, 200 - 20 * y] }, [[0, 0], [2, 0], [0, 2]], { xf: { k: 'tr', dx: 3, dy: 2 } }, 900); await new Promise(z => setTimeout(z, 1600)); return """ + OBSEND + """; }""")
+  if son('half'): check('W02', r['maxA'] <= 2, 'مع تقليل الحركة: نصف دورة الزاوية والتحويل بلا قيمٍ وسطى', r)
+  # «المفتاح المطوي» (م3/و8/د3): الشبكة تختفي ولا تذوب؛ وعجلة م4/و9: لمسة «أدر» ربعٌ واحد بلا إطاراتٍ بينه
+  if son('fold'): r = await pg.evaluate("""async () => { hush(); CUR = LDATA['m3.u8.d3']; FLOW++; show('lesson'); const spec = CUR.flow.filter(s => s.s === 'game').flatMap(s => s.items).find(s => s.t === 'foldKeyGame');
+    """ + OBS + """ window.xRes = null; runItem(spec, 'practice', { scene: 'practice' }).then(r => xRes = r); let last = null; for (let i = 0; i < 400 && !xRes; i++) { const a = window.__auto;
+      if (a && a.n !== last) { last = a.n; await new Promise(z => setTimeout(z, 60)); try { a.ok(); } catch (e) {} } await new Promise(z => setTimeout(z, 50)); }
+    return """ + OBSEND + """; }""")
+  if son('fold'): check('W02', r['maxA'] <= 3, 'مع تقليل الحركة: «المفتاح المطوي» تختفي شبكته ولا تذوب', r)
+  if son('wheel'): await wheel(pg)
+  check('W02', not errs, 'بلا خطأ في الصفحة (المشاهد)', errs[:2]); await ctx.close()
+
+async def wheel(pg):
+  r = await pg.evaluate("""async () => { hush(); const L = Object.values(LDATA).find(L => L.flow.some(s => (s.items || []).some(x => x.t === 'c9Whl'))); CUR = L; FLOW++; show('lesson');
+    const spec = L.flow.flatMap(s => s.items || []).find(x => x.t === 'c9Whl'); window.xRes = null; runItem(spec, 'practice', { scene: 'practice' }).then(r => xRes = r);
+    let last = null; for (let i = 0; i < 200; i++) { const a = window.__auto; if (a && a.n !== last) { last = a.n; if (a.kind === 'c9Turn') break; await new Promise(z => setTimeout(z, 60)); try { a.ok(); } catch (e) {} } await new Promise(z => setTimeout(z, 50)); }
+    await new Promise(z => setTimeout(z, 300)); return { kind: window.__auto && window.__auto.kind, lid: L.id }; }""")
+  await pg.evaluate("() => { " + OBS + " }"); await pg.locator('#stage .choices.icons button').nth(0).click(); await pg.wait_for_timeout(1500)
+  t = await pg.evaluate("() => " + OBSEND); await pg.evaluate("() => { const a = window.__auto; if (a) a.ok(); }")
+  check('W02', r['kind'] == 'c9Turn' and t['ticks'] <= 3, 'مع تقليل الحركة: لمسة «أدر» في عجلة الدوران (%s) ربعٌ بلا إطاراتٍ بينه' % r['lid'], [r, t])
+
 async def w04(b):
   buf = io.BytesIO()
   with wave.open(buf, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b'\0\0' * 2400)
-  ctx, pg, errs = await fresh(b)
+  ctx, pg, errs = await fresh(b, hash='#test')
   # تسجيلٌ صامت بطول 300 م.ث لجملةٍ غير سؤال، فيُرصد تشغيل الصوت لا صوت الجهاز (لا صوت عربي في المتصفح الآلي)
   SETUP = """async b64 => { const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); await VPACK.importFiles([new File([bytes], 'gen.first.hello.wav', { type: 'audio/wav' })]); SET.muted = false;
     window.plays = 0; const p0 = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function (...a) { this.addEventListener('playing', () => plays++, { once: true }); return p0.apply(this, a); }; }"""
@@ -103,9 +158,14 @@ async def w04(b):
   # (ب) درسٌ جديد بعد الخروج: شرحه خارج البنود لا يُسمع
   await pg.evaluate("() => { hush(); CUR = LDATA['m1.u1.d1']; FLOW++; show('lesson'); }"); rb = await pg.evaluate("async () => { hush(); " + PROBE[len('async () => {'):])
   check('W04', rb['quiet'] and not rb['played'], 'وفي الدرس التالي لا يُسمع الشرح', rb)
+  # وبعد بندٍ كاملٍ في الدرس التالي (المراجع B، B6: طفرةٌ تُسقط تصفير العدّاد كانت تنجو لأن الفحص كان قبل أي بند)
+  await pg.evaluate("""async () => { hush(); const L = LDATA['m4.u5.d2'], spec = L.flow.filter(s => s.s === 'game').flatMap(s => s.items)[1]; CUR = L; FLOW++; show('lesson'); window.xRes = null;
+    runItem(spec, 'practice', { scene: 'practice' }).then(r => xRes = r); let last = null; for (let i = 0; i < 300 && !xRes; i++) { const a = window.__auto; if (a && a.n !== last) { last = a.n; await new Promise(z => setTimeout(z, 80)); try { a.ok(); } catch (e) {} } await new Promise(z => setTimeout(z, 50)); } }""")
+  rb2 = await pg.evaluate("async () => { hush(); " + PROBE[len('async () => {'):]); rb2['done'] = await pg.evaluate("() => !!window.xRes")
+  check('W04', rb2['done'] and rb2['quiet'] and not rb2['played'], 'وبعد بندٍ كاملٍ في درسٍ جديد لا يُسمع الشرح', rb2)
   check('W04', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
   # (ج) فقد القفل أثناء بندٍ منتظر (نافذةٌ أخرى أخذت التطبيق)، في سياقٍ جديد فلا يحمل ما قبله
-  ctx, pg, errs = await fresh(b); await pg.evaluate(SETUP, base64.b64encode(buf.getvalue()).decode())
+  ctx, pg, errs = await fresh(b, hash='#test'); await pg.evaluate(SETUP, base64.b64encode(buf.getvalue()).decode())
   await pg.evaluate("() => openPanel()"); await pg.click('#segRead [data-m="questions"]'); await pg.click('#closePanel')
   await pg.evaluate("() => { hush(); CUR = LDATA['m4.u5.d2']; FLOW++; show('lesson'); window.__keep = runItem(LDATA['m4.u5.d2'].flow.filter(s => s.s === 'game').flatMap(s => s.items)[0], 'practice', { scene: 'practice' }).catch(() => {}); }")
   await pg.wait_for_selector('#stage [role=gridcell]'); await pg.evaluate("() => showTabLost()"); await pg.wait_for_timeout(300)
@@ -113,11 +173,27 @@ async def w04(b):
   check('W04', rc['quiet'] and not rc['played'], 'وبعد فقد القفل أثناء بند لا يُسمع الشرح', rc)
   check('W04', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
+async def qd(b):
+  ctx, pg, errs = await fresh(b, hash='#test')
+  rows = await pg.evaluate("""() => { const out = [], tx = (id, L) => plain(G(lineOf(id, L)[2])), DEF = { qdDetGame: 'gen.cg.q.qdDet', quadDiag: 'gen.cg.q.qd' };
+    const walk = (o, lid, L, intro) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(x => walk(x, lid, L, intro)); return; } const it2 = o.intro || intro;
+      if (DEF[o.t]) out.push([lid, o.t, o.q || '', tx(o.q || DEF[o.t], L), o.t === 'qdDetGame' && it2 ? tx(it2, L) : '']); for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, lid, L, it2); };
+    for (const [lid, L] of Object.entries(LDATA)) for (const k of ['flow', 'practice', 'mastery', 'review', 'test', 'challenge']) walk(L[k], lid, L, null);
+    return [out, ['gen.cg.q.qdDet', 'gen.cg.together.qdDet', 'gen.cg.q.qd'].map(k => tx(k))]; }""")
+  items, gl = rows; prec = lambda t: 'أدق' in BARE(t)
+  bad = [r for r in items if not prec(r[3]) or (r[4] and not prec(r[4]))]
+  check('QD', len(items) >= 5 and any(r[1] == 'quadDiag' for r in items) and not bad and all(prec(t) for t in gl), 'كل بند تسمية رباعيٍّ بأقطاره (%d) وسؤال الإعادة والحلّ المشترك تطلب «أدقّ اسم»' % len(items), [bad[:3], gl])
+  r = await pg.evaluate("""() => { const T = ITEM.qdDetGame, mk = rev => { const it = T.make({ info: { mid: true, eq: false, perp: true } }); it.rev = rev; return it; };
+    return [T.judge(mk({ mid: true, perp: true }), 'name|para|0').err, T.judge(mk({ mid: true, eq: false }), 'name|square|0').err]; }""")
+  check('QD', r[0] == 'qdGeneral', 'المحقق: «متوازي أضلاع» بعد قلب «يتناصفان» و«متعامدان» أعمّ (qdGeneral) لا منقوض', r)
+  check('QD', r[1] == 'qdContra', 'ضابط: «مربع» بعد «يتناصفان» و«غير متساويين» تنقضه بطاقة', r)
+  check('QD', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+
 async def main():
   print('file: ' + os.path.relpath(FILE, os.path.join(HERE, '..')), flush=True)
   async with async_playwright() as p:
     b = await p.chromium.launch()
-    for k, f in (('W01', w01), ('W02', w02), ('W04', w04)):
+    for k, f in (('W01', w01), ('W02', w02), ('W02S', w02s), ('QD', qd), ('W04', w04)):
       if on(k): await f(b)
     await b.close()
   print('FAILS:', len(FAILS)); sys.exit(1 if FAILS else 0)

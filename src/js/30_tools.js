@@ -107,7 +107,7 @@ async function traceTool(svg, shapes, opt = {}) {   /* تتبّع الحافة �
   async function demo(speed = 1) { for (const st of state) { const s = st.s; if (st.done) continue;
       const pts = s.type === 'circle' ? Array.from({ length: 46 }, (_, i) => { const a = i / 44 * 2 * Math.PI - Math.PI / 2, r = shapeGeom(s).r; return [s.x + r * Math.cos(a), s.y + r * Math.sin(a)]; })
         : (() => { const P = worldPoly(s); const out = []; for (let k = 0; k <= P.length; k++) { const a = P[k % P.length], b = P[(k + 1) % P.length]; for (let t = 0; t < 1; t += .1) out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } return out; })();
-      if (speed > .2) { for (let i = 0; i < pts.length; i += 3) { input.sim(pts.slice(Math.max(0, i - 1), i + 3)); await sleep(60 * speed); } } else input.sim(pts); } }
+      if (speed > .2 && !RM) { for (let i = 0; i < pts.length; i += 3) { input.sim(pts.slice(Math.max(0, i - 1), i + 3)); await sleep(60 * speed); } } else input.sim(pts); } }
   AUTO({ kind: 'trace', ok: () => demo(.05) });
   if (firstTime('trace')) { const s = shapes.find(x => x.type !== 'circle') || shapes[0]; const P = s.type === 'circle' ? [[s.x + 60, s.y], [s.x, s.y + 60]] : worldPoly(s).slice(0, 2);
     await ghostHand(svg, P.map(([x, y]) => [x, y]), 1100); }

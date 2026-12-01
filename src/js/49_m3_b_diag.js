@@ -213,7 +213,7 @@ ITEM.quadIs = {
 /* ================= المشاهد ================= */
 /* الإشعال (د1): إطار فوضى 8 × 6 مستطيل، تدفعه فيميل */
 SCENES.frameHook = async c => { const L = c.lines, svg = m3Stage(250), fr = p => ITEM.diagJudge.make({ p, r: Math.sqrt(200 - p * p) }); let R = dqDraw(svg, fr(10), [180, 112, 220, 150], { diag: false, level: true }); await S(L[0]);
-  const fz = chaosAt(svg, 318, 40, .4); chaosGiggle(fz); for (const p of [10.5, 11, 11.5, 12]) { await sleep(FAST ? 5 : 140); R.g.remove(); R = dqDraw(svg, fr(p), [180, 112, 220, 150], { diag: false, level: true }); }
+  const fz = chaosAt(svg, 318, 40, .4); chaosGiggle(fz); for (const p of RM ? [12] : [10.5, 11, 11.5, 12]) { await sleep(FAST ? 5 : 140); R.g.remove(); R = dqDraw(svg, fr(p), [180, 112, 220, 150], { diag: false, level: true }); }
   SFX.tick(); await axPredictYN('no', 'gen.dq.pr.still'); for (const l of L.slice(1)) await S(l); };   /* توقّعٌ قبل الفحص (المراجع A لبوابة S3-U2/U3، 20) */
 /* الاكتشاف (د1): فحص النجّار، ثم طيّ المستطيل على محوره فينطبق القطر على الآخر */
 SCENES.carpenterShow = async c => { const L = c.lines, svg = m3Stage(262); let R = dqDraw(svg, ITEM.diagJudge.make({ p: 10, r: 10 }), [180, 112, 220, 150], { lens: true, level: true }); await S(L[0]);

@@ -437,7 +437,7 @@ SCENES.c9RotHook = async c => { const L = c.lines, svg = m3Stage(262), Pl = c4Pl
   const w = c4Dot(svg, Pl, -3, -1, { pair: true, col: C9.q }); SFX.tick(); await c9Say(L, 1); w.remove(); for (const l of L.slice(2)) await S(l); };
 SCENES.c9RotShow = async c => { const L = c.lines, svg = m3Stage(262), Pl = c4Plane(svg, { n: 4, ny: 4, top: 30 }), O = Pl.P(0, 0); c9Mark(svg, Pl, 'rot90'); c4Dot(svg, Pl, 3, 1, { pair: true, col: C9.org });
   const arm = el('g', { 'pointer-events': 'none' }, svg), A = Pl.P(3, 1); el('line', { x1: O[0], y1: O[1], x2: A[0], y2: A[1], stroke: C9.arc, 'stroke-width': 3, 'stroke-dasharray': '7 4' }, arm);
-  const turn = async to => { for (let k = 1; k <= 12; k++) { arm.setAttribute('transform', `rotate(${-(to - 90) - 90 * k / 12} ${O[0]} ${O[1]})`); await sleep(FAST ? 1 : 45); } };
+  const turn = async to => { for (let k = RM ? 12 : 1; k <= 12; k++) { arm.setAttribute('transform', `rotate(${-(to - 90) - 90 * k / 12} ${O[0]} ${O[1]})`); await sleep(FAST ? 1 : 45); } };
   for (const [i, q] of [[-1, 3], [-3, -1], [1, -3]].entries()) { await turn(90 * (i + 1)); c4Dot(svg, Pl, ...q, { pair: true, col: C9.img }); SFX.tick(); await c9Say(L, i); }
   c9Clear(svg); const g = el('g', { 'pointer-events': 'none' }, svg); c9RuleCard(g, 180, 130, 'rot90'); for (const l of L.slice(3)) await S(l); };
 /* د3: الدوران بالمنقلة والفرجار خطوةً خطوة، والانعكاسان على المحورين */

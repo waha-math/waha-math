@@ -2,19 +2,23 @@
    الصفحة من الشبكة أولاً (فيصل كل تحديث حين يتصل الجهاز)، ومن الذاكرة إن انقطع الاتصال أو أبطأ (C-03).
    ويحذف ذاكرته هو وحدها (waha-math-*)، فلا يمسّ تطبيقاً آخر على العنوان نفسه (C-19). */
 const CACHE = 'waha-math-@@BUILD@@';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
+/* الصفحة وحدها شرط التثبيت (تُطلب مرةً وتُحفظ باسميها)؛ وملف التثبيت والأيقونات والصوت إضافاتٌ لا يعمل التطبيق بها (المراجع B لتقرير الخصم الخارجي، B8:
+   أيقونةٌ معلّقة كانت تُبقي العامل «يُثبَّت» كالصوت، والصفحة نحو 8 ميغابايت كانت تُطلب مرتين) */
+const PAGE = './index.html', EXTRA = ['./manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
 const MARK = 'const CONTENT = ', WAIT = 2500;   // علامة التطبيق في نصّ صفحته، ومهلة الشبكة للصفحة
 /* والصوت المضمّن اختياري (تقرير الخصم الخارجي W03): التثبيت ينتظره ثلاث ثوانٍ على الأكثر، وكل ملفٍّ منه عشرين ثانية، ثم يكمل بعد التفعيل حين تطلبه الصفحة.
    كان التثبيت ينتظر الأصوات كلها بلا حدّ، فطلبٌ معلّق يُبقي العامل «يُثبَّت» فلا يفتح التطبيق بلا إنترنت مع أن صفحته محفوظة */
-const VOICE_WAIT = 3000, VOICE_FILE = 20000;
+const VOICE_WAIT = 3000, VOICE_FILE = 20000, PAGE_MS = 120000;
 /* والتثبيت كذلك: الصفحة لا تُحفظ إلا وهي التطبيق نفسه، وإلا لا يُثبَّت عامل الخدمة (C-15) */
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(async c => { for (const f of FILES) { const res = await fetch(f, { cache: 'reload' }); if (!res.ok) throw new Error(f);
-    if (f === './' || f === './index.html') { const t = await res.clone().text(); if (!t.includes(MARK)) throw new Error('not the app: ' + f); } await c.put(f, res); } })
-    .then(() => Promise.race([voice(CACHE), new Promise(r => setTimeout(r, VOICE_WAIT))])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c => { const ok = await timed(PAGE, { cache: 'reload' }, PAGE_MS, async r => { if (!r.ok || !(await r.clone().text()).includes(MARK)) return false;
+      await c.put('./', r.clone()); await c.put(PAGE, r); return true; }); if (!ok) throw new Error('not the app'); })
+    .then(() => Promise.race([extras(CACHE), new Promise(r => setTimeout(r, VOICE_WAIT))])).then(() => self.skipWaiting()));
 });
 /* وما لم يُحفظ في مهلة التثبيت تطلبه الصفحة بعد التفعيل (رسالة waha-voice عند كل فتح)، فيُكمل العامل حفظه في حدثٍ ممتدّ لا يمسّ جاهزية التطبيق */
-self.addEventListener('message', e => { if (e.data === 'waha-voice') e.waitUntil(voice(CACHE)); });
+self.addEventListener('message', e => { if (e.data === 'waha-voice') e.waitUntil(extras(CACHE)); });
+/* الإضافات: ملف التثبيت والأيقونات ثم الصوت، كلٌّ بمهلته، وما حُفظ لا يُطلب ثانية */
+const extras = name => Promise.all([caches.open(name).then(c => Promise.all(EXTRA.map(async f => { if (await c.match(f)) return; await timed(f, { cache: 'reload' }, VOICE_FILE, r => r.ok ? c.put(f, r) : null); }))).catch(() => {}), voice(name)]);
 /* الأصوات المضمّنة (D274): فهرسها voice/index.js وملفاتها تُحفظ عند التثبيت ليُسمع صوتها بلا إنترنت. وفقدها لا يمنع التثبيت:
    ما لم يُحفظ يُطلب من الشبكة حين يُشغَّل ويُحفظ، وبلا شبكة يقرؤه صوت الجهاز */
 /* طلبٌ بمهلة: يُلغى إن لم ينته (رأسه وجسمه) خلال ms، فلا يبقى وعدٌ معلّق */

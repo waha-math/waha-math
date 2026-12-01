@@ -54,7 +54,7 @@ SKIP=X-03,N-01 timeout 6600 python3 test/adv_run.py            > "$O/adv.txt" 2>
 timeout 1800 python3 test/fresh_run.py                         > "$O/fresh.txt" 2>&1         || echo fresh >> "$O/FAILED"   # قبول المراجعة بعين جديدة (13 نوفمبر 2026)
 timeout 2400 python3 test/decisions_run.py                     > "$O/decisions.txt" 2>&1     || echo decisions >> "$O/FAILED"   # قبول قرارات فراس (14 نوفمبر 2026، D266)
 timeout 900 python3 test/m4dec_run.py                        > "$O/m4dec.txt" 2>&1         || echo m4dec >> "$O/FAILED"   # قبول قرارات فراس (27 نوفمبر 2026): العدسة والأسّ المرفوع ولون المنشور
-timeout 1200 python3 test/ext_run.py                         > "$O/ext.txt" 2>&1           || echo ext >> "$O/FAILED"     # قبول تقرير المهندس الخصم الخارجي W01 وW02 وW04 (1 ديسمبر 2026)؛ وW03 في فحص الويب
+timeout 1800 python3 test/ext_run.py                         > "$O/ext.txt" 2>&1           || echo ext >> "$O/FAILED"     # قبول تقرير المهندس الخصم الخارجي W01 وW02 وW04 (1 ديسمبر 2026)؛ وW03 في فحص الويب
 echo ok > "$O/PART_a"
 fi
 if in_part g; then   # فحوص الألعاب في جزءٍ وحدها: تجاوزت نصف الساعة في الجزء a فقُطعت (بوابة ws67b: EPIPE؛ 44 دقيقة محلياً على 3babb96)
@@ -124,7 +124,6 @@ fi
 if in_part b3; then
 SHOTS=0 CLIPS_OUT="$O/clips/auto_failreview_screen_m.json" timeout 5400 python3 test/auto_run.py failreview screen m > "$O/auto_failreview_screen_m.txt" 2>&1   # المبدأ 14
 SHOTS=0 DEVICE='iPhone SE' CLIPS_OUT="$O/clips/auto_se_ok_screen_f.json" timeout 3600 python3 test/auto_run.py ok screen f > "$O/auto_se_ok_screen_f.txt" 2>&1        # 320×568، أضيق شاشة
-SHOTS=0 RM=1 CLIPS_OUT="$O/clips/auto_rm_mixed_screen_f.json" timeout 3600 python3 test/auto_run.py mixed screen f > "$O/auto_rm_mixed_screen_f.txt" 2>&1   # «تقليل الحركة» الحقيقي: لا حركة متدرّجة في أي درس (W02، المبدأ 13)
 echo ok > "$O/PART_b3"
 fi
 # وكل جزءٍ منفرد يخرج بـ 1 إن سُجّل إخفاق (مراجعة الخصم C-14: كانت الأجزاء a وm وn وb تخرج بـ 0 ولو امتلأ FAILED، فلا يرى الإخفاقَ إلا الجزء c)
@@ -146,14 +145,14 @@ import sys, os, re, glob
 O = sys.argv[1]; bad = [l.strip() for l in open(os.path.join(O, 'FAILED'))] if os.path.exists(os.path.join(O, 'FAILED')) else []
 for p in ('a', 'g', 'm', 'n', 'o', 'p', 'l1', 'l2', 'l3', 'l4', 'b', 'b2', 'b3'):   # كل جزءٍ انتهى ورُفعت نواتجه (المراجع B لدفعة ألعاب U9، 8: جزءٌ قطعته مهلة المهمة أو فُقدت نواتجه كان لا يُرى)
   if not os.path.exists(os.path.join(O, 'PART_' + p)): bad.append(f'الجزء {p} لم ينتهِ أو لم تُرفع نواتجه')
-for f in ('auto_ok_screen_f', 'auto_ok_mat_m', 'auto_mixed_screen_m', 'auto_failmastery_screen_f', 'auto_failtest_mat_m', 'auto_replay_screen_f', 'auto_dark_ok_mat_f', 'auto_s5_mixed_screen_m', 'auto_failreview_screen_m', 'auto_se_ok_screen_f', 'auto_rm_mixed_screen_f', 'auto_deep_mat_f', 'auto_deepall_screen_f', 'auto_deepall_chal_mat_m', 'auto_remedialdeep_screen_m', 'auto_se_remedialdeep_d5ws'):
+for f in ('auto_ok_screen_f', 'auto_ok_mat_m', 'auto_mixed_screen_m', 'auto_failmastery_screen_f', 'auto_failtest_mat_m', 'auto_replay_screen_f', 'auto_dark_ok_mat_f', 'auto_s5_mixed_screen_m', 'auto_failreview_screen_m', 'auto_se_ok_screen_f', 'auto_deep_mat_f', 'auto_deepall_screen_f', 'auto_deepall_chal_mat_m', 'auto_remedialdeep_screen_m', 'auto_se_remedialdeep_d5ws'):
   if not os.path.exists(os.path.join(O, f + '.txt')): bad.append(f'{f}.txt مفقود')   # وأنماط السائق كلها بأسمائها، لا ما وُجد منها
 for f in ('adv.txt', 'ext.txt', 'adv_land1.txt', 'adv_land2.txt', 'adv_land3.txt', 'adv_land4.txt', 'games.txt', 'items.txt', 'ladder.txt', 'realtap.txt'):   # وما ينتهي بعدّاد إخفاقاته يُقرأ لا يُكتفى بـ FAILED
   t = open(os.path.join(O, f)).read() if os.path.exists(os.path.join(O, f)) else ''
   if not re.search(r'^FAILS: 0$', t, re.M): bad.append(f'{f}: لم يتمّ أو أخفق')
 for f in sorted(glob.glob(os.path.join(O, 'auto_*.txt'))):
   t = open(f).read(); name = os.path.basename(f)
-  for k in ['errors', 'LOG.errors', 'small targets', 'unnamed targets', 'tap conflicts', 'chaos leaks', 'font fallbacks', 'NOT in script', 'blocked lessons', 'lessons not done', 'empty drags', 'squeezed stages', 'twins missing', 'clipped texts', 'covered badges', 'keyless targets', 'mat distractors', 'storage invalid', 'reduced motion tweens'] + ([] if re.search(r'_(fail[a-z]*|remedialdeep)_', name) else ['assessment misses']):   # النمط كلمة بين شرطتين في اسم الملف أينما كانت (auto_se_remedialdeep_…: كان الفحص يطلبها من أوله وحده)
+  for k in ['errors', 'LOG.errors', 'small targets', 'unnamed targets', 'tap conflicts', 'chaos leaks', 'font fallbacks', 'NOT in script', 'blocked lessons', 'lessons not done', 'empty drags', 'squeezed stages', 'twins missing', 'clipped texts', 'covered badges', 'keyless targets', 'mat distractors', 'storage invalid'] + ([] if re.search(r'_(fail[a-z]*|remedialdeep)_', name) else ['assessment misses']):   # النمط كلمة بين شرطتين في اسم الملف أينما كانت (auto_se_remedialdeep_…: كان الفحص يطلبها من أوله وحده)
     v = re.findall(r'(?:^|; )' + re.escape(k) + r': (\d+)', t, re.M)
     if not v: bad.append(f'{name}: {k} مفقود')
     elif any(int(x) for x in v): bad.append(f'{name}: {k} = {v}')

@@ -196,7 +196,8 @@ function rsDraw(parent, k, cx, cy, s, o = {}) { const D = RS[k], g = el('g', { t
 /* الدوران الكامل مرسوماً: النسخة تدور فوق الأصل، ويومض كل انطباق ويُعدّ */
 async function rsSpin(svg, k, cx, cy, s, o = {}) { const D = RS[k], m = helpG(svg); rsDraw(m, k, cx, cy, s, { fill: 'none', col: XF.ghost, mark: false }); const top = rsDraw(m, k, cx, cy, s, { fill: 'none', col: XF.img }); let n = 0; const cnt = el('text', { x: cx + s + 18, y: cy - s + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: THINK_INK }, m);
   const steps = 72, per = FAST ? 1 : (o.ms || 2600) / steps;
-  for (let i = 1; i <= steps; i++) { const a = 360 * i / steps; top.inner.setAttribute('transform', `rotate(${-a})`); if (Math.abs((a * D.order / 360) - Math.round(a * D.order / 360)) < 1e-9) { n++; cnt.textContent = String(n); SFX.tick(); top.inner.setAttribute('opacity', .4); await sleep(FAST ? 1 : 260); top.inner.setAttribute('opacity', 1); } await sleep(per); }
+  for (let i = 1; i <= steps; i++) { const a = 360 * i / steps, hit = Math.abs((a * D.order / 360) - Math.round(a * D.order / 360)) < 1e-9; if (RM && !hit) continue;   /* ومع تقليل الحركة: من انطباقٍ إلى انطباق (D290 (2)) */
+    top.inner.setAttribute('transform', `rotate(${-a})`); if (hit) { n++; cnt.textContent = String(n); SFX.tick(); top.inner.setAttribute('opacity', .4); await sleep(FAST ? 1 : 260); top.inner.setAttribute('opacity', 1); } await sleep(per); }
   return m; }
 
 /* ================= ⑤ التماثل الدوراني (C317): k الشكل، ask count (عدد الانطباقات) | angle (أصغر زاوية) | kinds (محور، دوراني، كلاهما، لا شيء) ================= */

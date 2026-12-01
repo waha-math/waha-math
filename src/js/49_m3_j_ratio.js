@@ -304,7 +304,7 @@ SCENES.enRuleShow = async c => { const L = c.lines, svg = m3Stage(250), g = el('
 SCENES.scHook = async c => { const L = c.lines, svg = m3Stage(250), g = el('g', { 'pointer-events': 'none' }, svg);
   el('rect', { x: 120, y: 60, width: 120, height: 160, rx: 4, fill: RA.paper, stroke: RA.grid, 'stroke-width': 2 }, g); htLab(g, [180, 46], labelText('scSheet'), RA.ink, 14);
   const ln = geoLine(g, 140, 140, 140, 140, { color: RA.bad, w: 5 }); await raSay(L, 0);
-  for (let x = 140; x <= 320; x += 12) { ln.setAttribute('x2', x); await sleep(FAST ? 1 : 40); } geoArrow(g, 326, 140, 0, RA.bad, 9);   /* يخرج عن الورقة الصغيرة ويبقى في الإطار */ htLab(g, [300, 126], `${MS('15')} ${labelText('lenM')}`, RA.bad, 16); await raSay(L, 1); for (const l of L.slice(2)) await S(l); };
+  for (let x = RM ? 320 : 140; x <= 320; x += 12) { ln.setAttribute('x2', x); await sleep(FAST ? 1 : 40); } geoArrow(g, 326, 140, 0, RA.bad, 9);   /* يخرج عن الورقة الصغيرة ويبقى في الإطار */ htLab(g, [300, 126], `${MS('15')} ${labelText('lenM')}`, RA.bad, 16); await raSay(L, 1); for (const l of L.slice(2)) await S(l); };
 /* د3 الاكتشاف (أ): المقياس «1 سم : 3 م»، وجدارٌ 6 م يُرسم 2 سم */
 SCENES.scShow = async c => { const L = c.lines, svg = m3Stage(250), g = el('g', { 'pointer-events': 'none' }, svg); scBadge(g, 180, 34, 3); scPaper(g, 84, 12); scRuler(g, 130, 12);
   for (let i = 0; i < 6; i++) { const x = 36 + i * SCU; htLab(g, [x + SCU / 2, 74], MS('3'), RA.a, 12); SFX.tick(); await sleep(FAST ? 2 : 200); }

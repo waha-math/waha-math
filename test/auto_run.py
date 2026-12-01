@@ -113,17 +113,19 @@ console.log(JSON.stringify(out));"""
 TRACE = os.environ.get('TRACE')   # كل فعلٍ للسائق سطراً (لتتبّع انتظارٍ لا ينتهي)
 # والهدف خارج نافذة الشريط المتحرّك (عربة القطار، بلاطة الطريق) مخفيّ لا يأخذ التركيز، كما يجب: فيحرّك السائق الشريط بزرّيه بلوحة المفاتيح أولاً
 # كما يفعل الطفل، ثم يضغط Enter على الهدف (المجموعة كاملة بعد الفحص المستقل C2: العربة الجواب خارج النافذة في ثلاثة بنود من S1-U3)
-# RM=1 (تقرير الخصم الخارجي W02، المبدأ 13): السياق بتفضيل «تقليل الحركة» الحقيقي، ويُرصد المسرح: حركةٌ متدرّجة كتبتها الشيفرة (عنصرٌ تأخذ صفةٌ هندسية
-# فيه ست قيم فأكثر، أو مجموعة SVG تُفرَّغ ويُعاد رسمها ست مرات؛ لا المسرح نفسه حين تتبدّل لوحاته) بين فعلين للطفل (انتظارٌ جديد أو لمسة أو مفتاح)؛ والقفزة إلى الحال الأخيرة قيمتان. والخطوات المعدودة (ثلاث طبقات، أربعة أرباع) أقلّ من ست
+# RM=1 (تقرير الخصم الخارجي W02، المبدأ 13، D290 (2)): تدقيقٌ يُشغَّل باليد لا عدّادٌ في الخلاصة. السياق بتفضيل «تقليل الحركة» الحقيقي، ويُرصد المسرح:
+# حركةٌ متدرّجة كتبتها الشيفرة (صفةٌ هندسية في عنصرٍ تتغيّر في ستة إطارات فأكثر، أو مجموعة g تُفرَّغ ويُعاد رسمها في ستة؛ والإطار استدعاءٌ للمراقب) بين فعلين للطفل (انتظارٌ جديد
+# أو لمسة أو سحب أو مفتاح)؛ والقفزة إلى الحال الأخيرة قيمتان، والخطوات المعدودة (ثلاث طبقات، أربعة أرباع) أقلّ من ست. وما يفعله السائق بدوالّ البند
+# نفسها (عجلة الحظّ، إصبع التتبّع) يُرى هنا أيضاً فيُراجع باليد، ولذا لا يُحسب في الخلاصة؛ وكل حلقةٍ أُصلحت لها فحصٌ مباشر في ext_run.py (W02)
 RMDET = r"""(() => { const AT = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'd', 'points', 'transform', 'opacity'];
-  window.__rmV = []; let key = null, per = new Map(), reb = new Map(); const seen = new Set();
+  window.__rmV = []; let key = null, per = new Map(), reb = new Map(), tick = 0; const seen = new Set();   /* tick: كل استدعاءٍ للمراقب إطار، فما تغيّر في مهمةٍ واحدة إطارٌ واحد (المراجع B، B2) */
   const sig = e => { const a = [e.tagName.toLowerCase() + (e.classList && e.classList.length ? '.' + [...e.classList].join('.') : '')]; for (let n = e, i = 0; n && n.id !== 'stage' && i < 4; n = n.parentElement, i++) for (const at of n.attributes || []) if (at.name.startsWith('data-')) a.push(at.name); return a.join(' '); };
   const hit = (e, what, n) => { const it = window.__item, k = [CUR && CUR.id || window.__scene || '-', it ? (it.itype || it.t || '') : '', what, sig(e)].join(' | '); if (seen.has(k)) return; seen.add(k); window.__rmV.push([k, n]); };
-  const mo = new MutationObserver(recs => { const a = window.__auto, k = a ? a.n : null; if (k !== key) { key = k; per = new Map(); reb = new Map(); }
+  const mo = new MutationObserver(recs => { tick++; const a = window.__auto, k = a ? a.n : null; if (k !== key) { key = k; per = new Map(); reb = new Map(); }
     for (const r of recs) { const t = r.target; if (!t.closest || !t.closest('#stage')) continue;
-      if (r.type === 'attributes') { let m = per.get(t); if (!m) per.set(t, m = {}); const s = m[r.attributeName] || (m[r.attributeName] = new Set()); s.add(r.oldValue); s.add(t.getAttribute(r.attributeName)); if (s.size === 6) hit(t, r.attributeName, 6); }
-      else if (r.removedNodes.length && t instanceof SVGElement) { const n = (reb.get(t) || 0) + 1; reb.set(t, n); if (n === 6) hit(t, 'rebuild', 6); } } });
-  for (const ev of ['pointerdown', 'click', 'keydown']) addEventListener(ev, () => { mo.takeRecords(); per = new Map(); reb = new Map(); }, true);   /* وكل فعلٍ من السائق (لمسة أو مفتاح) يبدأ العدّ: سبع لمسات على «أضف طبقة» ليست حركة */
+      if (r.type === 'attributes') { let m = per.get(t); if (!m) per.set(t, m = {}); const s = m[r.attributeName] || (m[r.attributeName] = new Map()); if (!s.has(tick)) s.set(tick, 1); if (s.size === 6) hit(t, r.attributeName, 6); }
+      else if (r.removedNodes.length && t.tagName === 'g') { const q = reb.get(t) || new Set(); q.add(tick); reb.set(t, q); if (q.size === 6) hit(t, 'rebuild', 6); } } });
+  for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown', 'input', 'change']) addEventListener(ev, () => { mo.takeRecords(); per = new Map(); reb = new Map(); }, true);   /* وكل فعلٍ من السائق (لمسة أو مفتاح) يبدأ العدّ: سبع لمسات على «أضف طبقة» ليست حركة */
   const go = () => mo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: AT });
   if (document.documentElement) go(); else document.addEventListener('DOMContentLoaded', go); })()"""
 KEYFOCUS = """() => { const e = window.__keyEl; if (!e) return false; e.focus(); return document.activeElement === e; }"""
@@ -433,7 +435,7 @@ async def main():
     print('text overlaps/out of frame:', len(textov3), '(m4: %d)' % (len(textov) - len(textov3))); [print(' ', *k) for k in (list(textov3) + [k for k in textov if k not in textov3])[:20]]   # المحسوبة أولاً
     json.dump({'textov': [list(k) for k in textov], 'clipt': [list(k) for k in clipt], 'small': [list(map(str, v)) for v in small.values()]}, open(os.path.join(OUT, 'findings.json'), 'w'), ensure_ascii=False, indent=0)   # القائمة كاملة للتحليل
     print('covered badges:', len(coverb)); [print(' ', *k) for k in list(coverb)[:20]]
-    print('reduced motion tweens:', len(rmv)); [print(' ', *k) for k in rmv[:40]]
+    if os.environ.get('RM') == '1': print('reduced motion tweens (audit):', len(rmv)); [print(' ', *k) for k in rmv[:40]]
     print('near targets:', len(nearT)); [print(' ', *k, v) for k, v in list(nearT.items())[:30]]
     if lessons and not kpress[0]: keyless.setdefault(('-', 'tap', 'لم يُضغط Enter حقيقي على أي هدف'), 0)   # فلا ينجح العدّاد فارغاً
     if lessons and kpress[0] > 1 and not kspace[0]: keyless.setdefault(('-', 'tap', 'لم تُضغط المسافة على أي هدف'), 0)
@@ -447,6 +449,6 @@ async def main():
     # STRICT=1 (لفحص الفحوص، الدرس 98): يخرج بـ 1 إن كان في العدّادات شيء، كما تحكم خلاصة المجموعة
     # والعدّادان الجديدان والتوائم المفقودة كما في الخلاصة (طفرة «تسمية الشيء تحت المسرح» نجت لأن STRICT لم يعدّ النصوص المقصوصة)
     # وأخطاء التقييم في نمط «ok» (كل جواب صحيح فيه): خطأٌ هنا لمسةٌ ذهبت إلى غير هدفها (الفحص المستقل D2 لبوابة S1-U4 (4))
-    return int(bool(errs or errlog or small or empty or squeeze or blocked or taps or noname or leaks or fontfb or miss or clipt or coverb or keyless or missing or matd or textov3 or contr3 or rmv or (bad and MODE == 'ok')))
+    return int(bool(errs or errlog or small or empty or squeeze or blocked or taps or noname or leaks or fontfb or miss or clipt or coverb or keyless or missing or matd or textov3 or contr3 or (bad and MODE == 'ok')))
 rc = asyncio.run(main())
 if os.environ.get('STRICT') == '1': sys.exit(rc or 0)

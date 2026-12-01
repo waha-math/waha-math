@@ -139,7 +139,7 @@ const cgSay = async (L, i) => { if (L[i]) await S(L[i]); };
 SCENES.cgHook = async c => { const L = c.lines, svg = m3Stage(250), g = el('g', { 'pointer-events': 'none' }, svg); const a = c.a || [3, 4, 5], k = c.k || 2;
   cgTri(g, a, { cx: 280, y: 196, u: 16 }); cgTri(g, a.map(v => v * k), { cx: 110, y: 206, u: 16, col: CG.b, fill: CG.fb }); await cgSay(L, 0);
   const t = el('g', { opacity: .55 }, g); el('polygon', { points: polyStr(cgTriPts(a, { cx: 280, y: 196, u: 16 })), fill: 'none', stroke: CG.q, 'stroke-width': 3, 'stroke-dasharray': '6 4' }, t);
-  for (let i = 0; i <= 10; i++) { t.setAttribute('transform', `translate(${-170 * i / 10} ${10 * i / 10})`); await sleep(FAST ? 1 : 50); } SFX.tick(); for (const l of L.slice(1)) await S(l); };
+  for (let i = RM ? 10 : 0; i <= 10; i++) { t.setAttribute('transform', `translate(${-170 * i / 10} ${10 * i / 10})`); await sleep(FAST ? 1 : 50); } SFX.tick(); for (const l of L.slice(1)) await S(l); };
 /* د1 الاكتشاف: الإنشاء بالفرجار من ثلاثة أضلاع، قوسان يتقاطعان في نقطة واحدة في كل جهة */
 SCENES.sssBuild = async c => { const L = c.lines, svg = m3Stage(262), g = el('g', { 'pointer-events': 'none' }, svg), s = c.sides || [6, 5, 4], u = 22, P = cgTriPts(s, { cx: 180, y: 160, u }), [A, B, C] = P;
   geoLine(g, A[0], A[1], B[0], B[1], { color: CG.a, w: 4 }); preLab(g, 180, 184, MS(String(s[0])), { fs: 15 }); await cgSay(L, 0);

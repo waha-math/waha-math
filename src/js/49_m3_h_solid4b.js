@@ -129,7 +129,7 @@ ITEM.foldKeyGame = {
       else gmQ(tries === 0 && item.q || 'gen.so.q.fold', liveAt(0));
       const k = await choosePick(item.order.map((x, i) => ['p' + i, labelText('soNet.' + (i + 1)), '<i></i>', 'gen.so.net.' + (i + 1)]), 'p' + item.want); gmOff(); live = false; const i = +k.slice(1); if (i === item.want) tapAnswered();   /* القبول لحظة الاختيار قبل الطيّ: «أعد الجملة» لا يعيد سؤالاً أُجيب (المراجع B، 15) */
       svg.querySelectorAll('[data-help]').forEach(e => e.remove());
-      for (let a = 1; a >= 0; a -= .25) { G[i].setAttribute('opacity', a); await sleep(FAST ? 2 : 90); }   /* الطيّ: تذوب الشبكة فيظهر ما يُطوى منها في مكانها */
+      for (let a = RM ? 0 : 1; a >= 0; a -= .25) { G[i].setAttribute('opacity', a); await sleep(FAST ? 2 : RM ? 300 : 90); }   /* الطيّ: تذوب الشبكة فيظهر ما يُطوى منها في مكانها */
       const made = el('g', { transform: `translate(${FK_X[i] - 40.5} ${item.order[i].endsWith('Pyr') ? 80 : 96}) scale(.45)`, 'pointer-events': 'none', 'data-fkmade': item.order[i] }, svg); soSolid(made, item.order[i], { cy: item.order[i].endsWith('Pyr') ? 196 : 112, cx: 90, sc: .9, s: 26, dims: item.dims }); /*T*/window.__fkMade = made.querySelector('polygon,path,rect,line') ? item.order[i] : null;/*/T*/ await sleep(FAST ? 10 : 700);
       if (i !== item.want) return { ans: 'net|' + i, ctx }; item.step = 1; tapAnswered(); SFX.tick(); return ITEM.foldKeyGame.ask(item, mode, 0); }
     if (item.pyr) { const g = fkIcon(svg, item.solid, 180, 118, 1.9); ctx.g = g;   /* الهرم: الشبكة كبيرةً، والطفل يعدّ أوجهها */

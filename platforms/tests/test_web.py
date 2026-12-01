@@ -4,7 +4,8 @@
 #   ومراجعة الخصم (C-03، C-15): اتصالٌ معلّق لا يترك الطفل أمام شاشة فارغة (المحفوظة خلال ثلاث ثوانٍ)، وصفحة دخول واي فاي
 #   بنصّ 200 لا تحلّ محلّ التطبيق المحفوظ ولا يراها الطفل، وتحديثٌ حقيقي يُحفظ (ضابط).
 #   وتقرير الخصم الخارجي W03: في أول فتح، صوتٌ مضمّن معلّق لا يُبقي عامل الخدمة «يُثبَّت»: يعمل خلال 4.5 ثانية ويفتح التطبيق بلا إنترنت
-#   (والضابط: فهرس الصوت 404 سريعاً)؛ وصوتٌ أبطأ من مهلة التثبيت يُحفظ بعد التفعيل.
+#   (والضابط: فهرس الصوت 404 سريعاً)؛ وصوتٌ أبطأ من مهلة التثبيت يُحفظ بعد التفعيل. والمراجع B (B7 وB8): الطلب المعلّق يُلغى بمهلة الملف فتعيده
+#   رسالة الصفحة، وصوتٌ لم يُحفظ في التثبيت تحفظه رسالة الصفحة في فتحٍ تالٍ، ولا تُحفظ صفحة دخول واي فاي مكان ملف صوت، وأيقونةٌ معلّقة لا تُبقي العامل «يُثبَّت».
 # الاستعمال: python3 platforms/tests/test_web.py [مجلد الإخراج=out]
 import asyncio, functools, http.server, json, os, shutil, sys, tempfile, threading
 from playwright.async_api import async_playwright
@@ -16,8 +17,8 @@ def check(ok, msg):
     checks.append(ok); print(('OK  ' if ok else 'FAIL'), msg, flush=True)
 
 
-MODE = {'m': 'normal'}   # normal | hang | portal | update | vhang | vslow | v404 (الصوت المضمّن في أول فتح، W03)
-SEEN = set(); RELEASE = threading.Event()
+MODE = {'m': 'normal'}   # normal | hang | portal | update | vhang | vslow | v404 | vok | vportal | shellhang (الصوت والإضافات في أول فتح، W03)
+SEEN = set(); RELEASE = threading.Event(); NMP3 = [0]
 VIDX = b'window.WAHA_BUILTIN = {"files":{"sample":"sample.mp3"}};'
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -25,11 +26,19 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-cache'); super().end_headers()
     def do_GET(self):
         path = self.path.split('?')[0]
-        if MODE['m'] in ('vhang', 'vslow', 'v404') and path.endswith('/voice/index.js'):   # فهرسٌ صالح بملفٍّ واحد، أو 404 سريع (الضابط)
+        if MODE['m'] == 'shellhang' and path.endswith('/icons/icon-512.png'):   # أيقونةٌ معلّقة في أول فتح (B8)
+            SEEN.add('icon'); RELEASE.wait(60)
+            try: self.send_error(404)
+            except OSError: pass
+            return
+        if MODE['m'] in ('vhang', 'vslow', 'v404', 'vok', 'vportal') and path.endswith('/voice/index.js'):   # فهرسٌ صالح بملفٍّ واحد، أو 404 سريع (الضابط)
             if MODE['m'] == 'v404': self.send_error(404); return
             self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(VIDX))); self.end_headers(); self.wfile.write(VIDX); return
-        if MODE['m'] in ('vhang', 'vslow') and path.endswith('/voice/sample.mp3'):
-            SEEN.add('voice-mp3')
+        if MODE['m'] in ('vhang', 'vslow', 'vok', 'vportal') and path.endswith('/voice/sample.mp3'):
+            SEEN.add('voice-mp3'); NMP3[0] += 1
+            if MODE['m'] == 'vportal':   # صفحة دخول بنصّ 200 مكان الصوت
+                b = b'<!doctype html><html><body>Hotel WiFi login</body></html>'; self.send_response(200); self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
+            if MODE['m'] == 'vok': b = b'ID3' + bytes(400); self.send_response(200); self.send_header('Content-Type', 'audio/mpeg'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
             if MODE['m'] == 'vhang':   # معلّقٌ حتى نهاية الحالة (وقد أغلق المتصفح طلبه بمهلته)
                 RELEASE.wait(60)
                 try: self.send_error(404)
@@ -106,7 +115,12 @@ async def main():
             except Exception as e: off = False
             check(st['active'] == 'activated' and not st['installing'] and off and not e2 and (kind != 'vhang' or 'voice-mp3' in SEEN),
                   'W03 أول فتح %s: عامل الخدمة يعمل خلال 4.5 ثانية، والتطبيق يفتح بلا إنترنت %s' % ('وصوتٌ مضمّن معلّق' if kind == 'vhang' else '(ضابط: فهرس الصوت 404)', [st, off, e2[:1]]))
+            if kind == 'vhang':   # مهلة الملف (20 ثانية): الطلب المعلّق يُلغى، فرسالة الصفحة بعدها تطلبه ثانيةً (لا تنتظر الوعد المعلّق نفسه)
+                await c2.set_offline(False); n0 = NMP3[0]; await p2.wait_for_timeout(18000)
+                await p2.evaluate("async () => { const r = await navigator.serviceWorker.getRegistration(); r.active.postMessage('waha-voice'); }"); await p2.wait_for_timeout(2500)
+                check(NMP3[0] > n0, 'W03 الطلب المعلّق يُلغى بمهلة الملف، فتعيده رسالة الصفحة (%d طلباً بعد %d)' % (NMP3[0], n0))
             RELEASE.set(); await c2.close()
+        HASV = "async () => { for (const k of await caches.keys()) if (k.startsWith('waha-math-')) { const r = await (await caches.open(k)).match('./voice/sample.mp3'); if (r) return /^audio\\//.test(r.headers.get('content-type') || '') ? true : 'html'; } return false; }"
         # وصوتٌ أبطأ من مهلة التثبيت: التطبيق جاهز قبله، ثم يُحفظ الصوت بعد التفعيل (رسالة الصفحة)، فلا يضيع بالمهلة
         MODE['m'] = 'vslow'; SEEN.clear(); c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page()
         await p2.goto(base); await p2.wait_for_timeout(4500); st = await p2.evaluate(SWST); got = False
@@ -115,7 +129,25 @@ async def main():
             if got: break
             await p2.wait_for_timeout(500)
         check(st['active'] == 'activated' and got, 'W03 صوتٌ أبطأ من مهلة التثبيت: العامل يعمل قبله، ثم يُحفظ الصوت بعد التفعيل %s' % [st, got])
-        await c2.close(); MODE['m'] = 'normal'
+        await c2.close()
+        # رسالة الصفحة: صوتٌ لم يُحفظ في التثبيت (فهرسه 404 حينها) يُحفظ في الفتح التالي بلا تثبيتٍ جديد
+        MODE['m'] = 'v404'; c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page(); await p2.goto(base); await p2.wait_for_timeout(4500)
+        MODE['m'] = 'vok'; await p2.reload(); got = False
+        for _ in range(16):
+            got = await p2.evaluate(HASV); await p2.wait_for_timeout(500)
+            if got is True: break
+        check(got is True, 'W03 رسالة الصفحة: صوتٌ لم يُحفظ في التثبيت يُحفظ في الفتح التالي (%s)' % got); await c2.close()
+        # صفحة دخول واي فاي مكان ملف الصوت: لا تُحفظ
+        MODE['m'] = 'vportal'; NMP3[0] = 0; c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page(); await p2.goto(base); await p2.wait_for_timeout(4500); await p2.reload(); await p2.wait_for_timeout(2500)
+        hv = await p2.evaluate(HASV)
+        check(NMP3[0] >= 1 and hv is False, 'W03 صفحة دخول واي فاي بنصّ 200 مكان ملف الصوت لا تُحفظ (%d طلباً، %s)' % (NMP3[0], hv)); await c2.close()
+        # أيقونةٌ معلّقة في أول فتح لا تُبقي العامل «يُثبَّت» (B8)
+        MODE['m'] = 'shellhang'; SEEN.clear(); RELEASE.clear(); c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page(); await p2.goto(base); await p2.wait_for_timeout(4500)
+        st = await p2.evaluate(SWST); await c2.set_offline(True)
+        try: await p2.reload(timeout=6000); await p2.wait_for_timeout(800); off = await p2.evaluate("!!document.getElementById('home') && !!document.getElementById('startBtn')")
+        except Exception: off = False
+        check(st['active'] == 'activated' and off and 'icon' in SEEN, 'W03 أيقونةٌ معلّقة في أول فتح: العامل يعمل خلال 4.5 ثانية والتطبيق يفتح بلا إنترنت %s' % [st, off])
+        RELEASE.set(); await c2.close(); MODE['m'] = 'normal'
         await b.close()
     RELEASE.set(); srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
     print('FAILS:', checks.count(False)); sys.exit(1 if False in checks else 0)

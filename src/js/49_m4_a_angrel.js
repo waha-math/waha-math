@@ -204,7 +204,7 @@ SCENES.arCrossShow = async c => { const L = c.lines, svg = m3Stage(250), g = el(
 /* د2 الاكتشاف (ب): ورقٌ شفّاف يدور نصف دورة حول الرأس، فتنطبق الزاوية على مقابلتها */
 SCENES.arVertShow = async c => { const L = c.lines, svg = m3Stage(250), g = el('g', { 'pointer-events': 'none' }, svg), V = [180, 126], X = arCross(g, V, 50);
   arArc(g, V, X[0][0], X[0][1], { r: 30, col: AR.a, deg: 50, dl: 18, fill: true }); const q = arArc(g, V, X[2][0], X[2][1], { r: 30, col: AR.a, lab: '؟', dl: 18, fill: true }); await arSay(L, 0);
-  const t = el('g', {}, g); arArc(t, V, X[0][0], X[0][1], { r: 30, col: AR.par, w: 4 }); for (let d = 0; d <= 180; d += 15) { t.setAttribute('transform', `rotate(${-d} ${V[0]} ${V[1]})`); await sleep(FAST ? 1 : 60); } SFX.tick(); arSetDeg(q, 50, AR.a);   /* بعد الانطباق يُكتب قياسها (المراجع A لبوابة M4-U1/U2، 32) */
+  const t = el('g', {}, g); arArc(t, V, X[0][0], X[0][1], { r: 30, col: AR.par, w: 4 }); for (let d = RM ? 180 : 0; d <= 180; d += 15) { t.setAttribute('transform', `rotate(${-d} ${V[0]} ${V[1]})`); await sleep(FAST ? 1 : 60); } SFX.tick(); arSetDeg(q, 50, AR.a);   /* بعد الانطباق يُكتب قياسها (المراجع A لبوابة M4-U1/U2، 32) */
   arArc(g, V, X[1][0], X[1][1], { r: 22, col: AR.b, deg: 130, dl: 18 }); arArc(g, V, X[3][0], X[3][1], { r: 22, col: AR.b, deg: 130, dl: 18 }); await arSay(L, 1); for (const l of L.slice(2)) await S(l); };
 /* د3 الإشعال والاكتشاف (أ): القاطع على سكّتين، والزوايا الثماني بأرقامها */
 SCENES.arTransShow = async c => { const L = c.lines, svg = m3Stage(250), g = el('g', { 'pointer-events': 'none' }, svg), R = arTrans(g, 60); await arSay(L, 0);
