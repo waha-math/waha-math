@@ -231,7 +231,7 @@ async def w06(b):
   check('W06', r['skips'] == 1 and not r['repaired'], 'بعد إعادة الفتح يبقى skips ولا يُصلَح التقدّم', r)
   check('W06', r['cor'] == ['hp_corrupt:hp_prog:k1:222', 'hp_corrupt:hp_prog:k1:333'], 'نسخة «التالف» الكاذبة القديمة (skips وحده) تُحذف، والتالف حقاً يبقى (ضابط)', r)
   # وجملة لوحة الكبار (المراجع A): الفعل بجنس الطفل والعدد بتمييزه
-  t = await pg.evaluate("""() => { const q = () => { openPanel(); const m = /تخطّ[^.]*\\./.exec(document.body.textContent); return m ? m[0] : ''; }; const a = q(); PROG['m1.u1.d1'].skips = 3; const c = q(); PROG['m1.u1.d1'].skips = 1; return [a, c]; }""")
+  t = await pg.evaluate("""() => { const q = () => { openPanel(); const sr = document.getElementById('segRead'), m = sr && /تخطّ[^.]*\\./.exec(sr.parentElement.textContent); return m ? m[0] : ''; }; const a = q(); PROG['m1.u1.d1'].skips = 3; const c = q(); PROG['m1.u1.d1'].skips = 1; return [a, c]; }""")
   check('W06', t[0] == 'تخطّت سلمى القراءة مرةً واحدة.' and re.fullmatch(r'تخطّت سلمى القراءة [٣3] مرات\.', t[1]), 'لوحة الكبار: «تخطّت سلمى القراءة مرةً واحدة» و«٣ مرات»', t)
   check('W06', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
   # الورشة الحرّة (المراجع A): سقفها سقف المخطط، فلا يصير تصميمٌ بـ 61 لمسة نسخةً «تالفة»
@@ -240,7 +240,7 @@ async def w06(b):
   await pg.wait_for_selector('[data-ws-spawn]', timeout=20000); sp = pg.locator('[data-ws-spawn]').first
   for _ in range(61): await sp.click(force=True)
   await pg.locator('#wsSave').click(); await pg.wait_for_timeout(300)
-  r = await pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('hp_designs:k1') || '[]'); const c = backupCheck(JSON.stringify(backupData())); return { n: d[0] && d[0].pieces.length, max: DESIGN_PIECES, ok: c.ok, why: c.why, at: c.at }; }")
+  r = await pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('hp_designs:k1') || '[]'); const c = backupCheck(JSON.stringify(backupData())); return { n: d[0] && d[0].pieces.length, max: typeof DESIGN_PIECES === 'number' ? DESIGN_PIECES : null, ok: c.ok, why: c.why, at: c.at }; }")
   await pg.reload(); await pg.wait_for_timeout(500); rep2 = await pg.evaluate("() => STORE_ISSUES.repaired.slice()")
   check('W06', r['n'] == r['max'] == 60 and r['ok'] and not rep2, 'الورشة الحرّة: 61 لمسة تعطي 60 قطعة، والنسخة الاحتياطية تُقبل، ولا إصلاح عند الفتح', [r, rep2])
   check('W06', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
