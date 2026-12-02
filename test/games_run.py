@@ -2003,7 +2003,10 @@ async def c67g(b):
   check('C67G', ht == 2, 'عجلة الحظ: الحلّ المشترك للعدّ يرقّم العلامات إلا الأخيرة', ht)
   C1s = sp['m3.u6.d5'][0]
   st = await run('m3.u6.d5', C1s); st = await act(st, 'ok'); st = await act(st, 'wrong'); st = await act(st, 'wrong')
-  ends = await ev("() => { const it = window.__item, L = [...document.querySelectorAll('#stage svg [data-help] line')]; return L.map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]); }")
+  for _ in range(40):   # تُرسم الواصلات في المساعدة قبل الانتظار التالي، وعلى خادم البوابة المثقل قد تتأخّر قراءتها: يُنتظر حتى ثلاث أو أربع ثوانٍ (بوابة ext1: أخفق الأصل مرّتين في شرائح الطفرات، ونجح محلياً وفي الجزء g)
+    ends = await ev("() => { const it = window.__item, L = [...document.querySelectorAll('#stage svg [data-help] line')]; return L.map(l => [+l.getAttribute('x1'), +l.getAttribute('y1'), +l.getAttribute('x2'), +l.getAttribute('y2')]); }")
+    if len(ends) >= 3: break
+    await asyncio.sleep(0.1)
   pairs = await ev("() => { const it = window.__item; return it.A.map((p, j) => [p, it.B[j]]); }")
   dx = await ev("() => { const it = window.__item; return [it.B[0][0] - it.A[0][0], it.B[0][1] - it.A[0][1]]; }")
   par = len(ends) == 3 and all(abs((e[2] - e[0]) - (ends[0][2] - ends[0][0])) < 0.6 and abs((e[3] - e[1]) - (ends[0][3] - ends[0][1])) < 0.6 for e in ends)
