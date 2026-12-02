@@ -132,7 +132,10 @@ const coord = Pr(v => isNum(v) && Math.abs(v) <= 2000), dim = Pr(v => isNum(v) &
 const V_PIECE = vRec({ k: Pr(pieceKind), x: coord, y: coord, size: dim, w: dim, h: dim, rot: Pr(v => isNum(v) && Math.abs(v) <= 3600), sc: dim, pose: Pr(v => typeof v === 'string' && /^[a-z]{1,16}$/i.test(v)) }, ['k', 'x', 'y']);
 /* والتصميم قطعٌ (pieces)، أو بناءُ مكعّبات من ورشة م3 وم4 (cubes: خريطة ارتفاعات حتى 4 × 4 وأربعة طوابق)، أحدهما لا كلاهما */
 const V_CUBES = Pr(v => Array.isArray(v) && v.length >= 1 && v.length <= 4 && v.every(r => Array.isArray(r) && r.length === v[0].length && r.length >= 1 && r.length <= 4 && r.every(h => isInt(h, 0, 4))) && v.some(r => r.some(h => h > 0)));
-const V_DESIGN_REC = vRec({ t: time, unit: Pr(v => typeof v === 'string' && UNIT_ID.test(v)), pieces: (a, bad, at) => { const r = vArr(V_PIECE, 60)(a, bad, at); if (r !== NO && !r.length) { bad.push(at); return NO; } return r; }, cubes: V_CUBES }, ['t']);
+/* وقطع التصميم حتى DESIGN_PIECES، وهو سقف الورشة الحرّة نفسه (62_workshop.js): كانت الورشة بلا سقف، فتصميمٌ بـ 61 قطعة يجعل النسخة الاحتياطية «تالفة»
+   ويُسقط الفتحُ قطعته الأولى وينذر الكبار بتلفٍ كاذب (المراجع A لتقرير الخصم الخارجي W05–W08) */
+const DESIGN_PIECES = 60;
+const V_DESIGN_REC = vRec({ t: time, unit: Pr(v => typeof v === 'string' && UNIT_ID.test(v)), pieces: (a, bad, at) => { const r = vArr(V_PIECE, DESIGN_PIECES)(a, bad, at); if (r !== NO && !r.length) { bad.push(at); return NO; } return r; }, cubes: V_CUBES }, ['t']);
 const V_DESIGNS = vArr((o, bad, at) => { const r = V_DESIGN_REC(o, bad, at); if (r === NO) return NO; if (('pieces' in r) === ('cubes' in r)) { bad.push(at); return NO; } return r; }, 30);
 /* الطفل (D200): المعرّف بصيغة مفاتيح التخزين (فلا يحمل علامة تخرج إلى الصفحة)، والصورة صورةٌ مضمّنة لا عنوان شبكة، والشكل من الأشكال */
 const kidOk = k => isObj(k) && typeof k.id === 'string' && KID_ID.test(k.id) && (k.gender === 'm' || k.gender === 'f') && ['name', 'photo', 'avatar'].every(f => k[f] == null || typeof k[f] === 'string');
@@ -224,6 +227,11 @@ const PROG = (() => { const P = store.read(kk('hp_prog'), null, isObj) || {};
   const bad = [], F = V_PROG(P, bad, kk('hp_prog')); if (bad.length) { STORE_ISSUES.repaired.push(kk('hp_prog')); if (store.corrupt(kk('hp_prog'), JSON.stringify(P), true)) store.set(kk('hp_prog'), F); }
   F.schema = SCHEMA; return F; })();
 if (!isObj(PROG.srs)) PROG.srs = {}; if (!isObj(PROG.ws)) PROG.ws = {}; if (!isObj(PROG.streams)) PROG.streams = {};
+/* نسخ «التالف» التي لم تكن تالفة (تقرير الخصم الخارجي W06، المراجع B): من 1.1.1 إلى 2.0.0-rc.2 كان الفتح يُسقط skips من التقدّم ويحفظ التقدّم كاملاً
+   في hp_corrupt:hp_prog:… لكل جلسةٍ فيها «تخطَّ»، ولا يقرؤها شيء فتملأ مساحة الجهاز. فما صحّ منها بالقاعدة الحالية وفيه skips يُحذف، وما خالفها في غيره يبقى */
+try { const pre = 'hp_corrupt:' + kk('hp_prog') + ':', ks = []; for (let i = 0; i < localStorage.length; i++) { const x = localStorage.key(i); if (x && x.startsWith(pre)) ks.push(x); }
+  for (const x of ks) { let v; try { v = JSON.parse(localStorage.getItem(x)); } catch (e) { continue; } if (!isObj(v) || v.schema !== SCHEMA) continue;
+    const bad = []; V_PROG(v, bad, 'p'); if (!bad.length && Object.values(v).some(r => isObj(r) && 'skips' in r)) localStorage.removeItem(x); } } catch (e) {}
 const saveProg = () => { if (PROG_HOLD) { if (!PROG_HOLD()) return false; PROG_HOLD = null; STORE_ISSUES.migrateHeld = false; } return store.set(kk('hp_prog'), PROG); };
 /* إخفاقٌ في اختبار سُجّل وساعة الجهاز متقدّمة (وقته في المستقبل) لا يقفل الإعادة إلى ذلك الوقت: يُعدّ كأنه الآن، ويُحفظ (الفحص المستقل للقرارات، 7) */
 { let fixed = false; for (const v of Object.values(PROG)) if (isObj(v) && typeof v.failAt === 'number' && v.failAt > Date.now() + 6e4) { v.failAt = Date.now(); fixed = true; } if (fixed) saveProg(); }

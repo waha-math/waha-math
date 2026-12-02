@@ -1451,6 +1451,11 @@ RUNTIME = [
   ('EXT W05 الانطباق في غير زاويته', 'steps = D.order * k1,', 'steps = 72,', ['test/ext_run.py', '{F}'], {'ONLY': 'W05'}, 'FAIL W05 عجلة الدوران مع تقليل الحركة'),
   ('EXT W06 skips خارج مخطط الدرس', 'runs: int0, skips: int0,', 'runs: int0,', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 النسخة الاحتياطية بعد «تخطَّ»'),
   ('EXT W06 skips بلا فحص نوع', 'runs: int0, skips: int0,', 'runs: int0, skips: Pr(() => true),', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 ضابط'),
+  # ومن المراجعَين A وB لإصلاحها
+  ('EXT W06 الورشة الحرّة بلا سقف', 'g.onclick = () => { if (placed.length >= DESIGN_PIECES) { SFX.soft(); return; } spawn(p); };', 'g.onclick = () => spawn(p);', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 الورشة الحرّة'),
+  ('EXT W06 نسخ «التالف» الكاذبة تبقى', "if (!bad.length && Object.values(v).some(r => isObj(r) && 'skips' in r)) localStorage.removeItem(x);", 'void 0;', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 نسخة «التالف» الكاذبة'),
+  ('EXT W06 التنظيف يحذف التالف حقاً', "if (!bad.length && Object.values(v).some(r => isObj(r) && 'skips' in r))", "if (Object.values(v).some(r => isObj(r) && 'skips' in r))", ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 نسخة «التالف» الكاذبة'),
+  ('EXT W06 جملة التخطّي بلا جنسٍ ولا تمييز', "تخطّ${PROFILE && PROFILE.gender === 'f' ? 'ت' : 'ى'} ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة ${nw(n, 'مرةً واحدة', 'مرتين', 'مرات', 'مرة')}.", "تخطّى ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة ${DG(n)} مرة.", ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 لوحة الكبار'),
 ]
 if os.environ.get('MUT_COUNT'): print(len(RUNTIME)); sys.exit(0)   # عدد طفرات المتصفح وحده، لتقسيمها شرائح في run_all.sh (الدرس 299)
 def run(args, env, f):

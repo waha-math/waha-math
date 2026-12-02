@@ -15,7 +15,8 @@
 #   W05  عجلة الدوران (rsSpin) لكل شكلٍ في RS، مع تقليل الحركة وبدونه: العدّاد يمرّ بـ 1…الرتبة ويقف عندها، وكل عدّةٍ عند زاويتها 360×ي÷الرتبة؛
 #        ومع تقليل الحركة لا إطار إلا الانطباقات، وبدونه تبقى الإطارات بينها (ضابط). كانت 72 إطاراً لا تمرّ بـ 72° فيعدّ الخماسي «١».
 #   W06  النسخة الاحتياطية بعد «تخطَّ» بمسار التطبيق نفسه (skipNow ثم backupData ثم backupCheck): تُقبل وفيها skips كما هو،
-#        وskips سالبٌ أو كسرٌ أو نصٌّ يُرفض (ضابط: المخطط ما زال صارماً).
+#        وskips سالبٌ أو كسرٌ أو نصٌّ يُرفض (ضابط: المخطط ما زال صارماً)؛ وبعد إعادة الفتح يبقى skips بلا «إصلاح»، ونسخ «التالف» الكاذبة القديمة
+#        تُحذف والتالف حقاً يبقى (المراجع B)؛ والورشة الحرّة سقفها سقف المخطط، 60 قطعة (المراجع A).
 #   (W07 إضافات عامل خدمة الويب في platforms/tests/test_web.py. وW08: فحص W02 لعجلة الدوران صار «انطباقاتٌ بعدد الرتبة تماماً» لا «على الأكثر».)
 # الاستعمال: python3 test/ext_run.py [ملف نسخة الفحص]   (ONLY=W01,W02S,QD,W05,W06 لبعضها، وSCN_ONLY=frameHook,fold لبعض مشاهد W02S؛ يخرج بـ 1 مع أي إخفاق)
 import asyncio, base64, io, json, os, re, sys, wave
@@ -222,6 +223,26 @@ async def w06(b):
     return { skips: (p['m1.u1.d1'] || {}).skips, ok: c.ok, why: c.why, at: c.at, back: c.ok ? JSON.parse(c.d.data[key])['m1.u1.d1'] : null, neg: bad(-1), frac: bad(1.5), str: bad('1') }; }""")
   check('W06', r['skips'] == 1 and r['ok'] and (r['back'] or {}).get('skips') == 1, 'النسخة الاحتياطية بعد «تخطَّ» تُقبل وفيها skips كما هو', r)
   check('W06', all(str(r[k]).startswith('badValue:') and r[k].endswith('.skips') for k in ('neg', 'frac', 'str')), 'ضابط: skips سالبٌ أو كسرٌ أو نصٌّ يُرفض في موضعه', r)
+  # وبعد إعادة الفتح يبقى skips ولا «إصلاح» (المراجع B: كان الفتح يُسقطه ويحفظ نسخة «تالف» كل جلسة)؛ ونسخ «التالف» الكاذبة القديمة تُحذف، والتالف حقاً يبقى
+  await pg.evaluate("""() => { const P = JSON.parse(localStorage.getItem('hp_prog:k1')), bad = JSON.parse(JSON.stringify(P)); bad['m1.u1.d1'].foo = 1;
+    localStorage.setItem('hp_corrupt:hp_prog:k1:111', JSON.stringify(P)); localStorage.setItem('hp_corrupt:hp_prog:k1:222', JSON.stringify(bad)); localStorage.setItem('hp_corrupt:hp_prog:k1:333', '{not json'); }""")
+  await pg.reload(); await pg.wait_for_timeout(500)
+  r = await pg.evaluate("() => ({ skips: (PROG['m1.u1.d1'] || {}).skips, repaired: STORE_ISSUES.repaired.slice(), cor: Object.keys(localStorage).filter(k => k.startsWith('hp_corrupt:')).sort() })")
+  check('W06', r['skips'] == 1 and not r['repaired'], 'بعد إعادة الفتح يبقى skips ولا يُصلَح التقدّم', r)
+  check('W06', r['cor'] == ['hp_corrupt:hp_prog:k1:222', 'hp_corrupt:hp_prog:k1:333'], 'نسخة «التالف» الكاذبة القديمة (skips وحده) تُحذف، والتالف حقاً يبقى (ضابط)', r)
+  # وجملة لوحة الكبار (المراجع A): الفعل بجنس الطفل والعدد بتمييزه
+  t = await pg.evaluate("""() => { const q = () => { openPanel(); const m = /تخطّ[^.]*\\./.exec(document.body.textContent); return m ? m[0] : ''; }; const a = q(); PROG['m1.u1.d1'].skips = 3; const c = q(); PROG['m1.u1.d1'].skips = 1; return [a, c]; }""")
+  check('W06', t[0] == 'تخطّت سلمى القراءة مرةً واحدة.' and re.fullmatch(r'تخطّت سلمى القراءة [٣3] مرات\.', t[1]), 'لوحة الكبار: «تخطّت سلمى القراءة مرةً واحدة» و«٣ مرات»', t)
+  check('W06', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+  # الورشة الحرّة (المراجع A): سقفها سقف المخطط، فلا يصير تصميمٌ بـ 61 لمسة نسخةً «تالفة»
+  ctx, pg, errs = await fresh(b)
+  await pg.locator('[data-workshop="m1.u1"]').first.click(); await pg.wait_for_selector('#stage .pick[data-k="free"]', timeout=20000); await pg.locator('#stage .pick[data-k="free"]').click()
+  await pg.wait_for_selector('[data-ws-spawn]', timeout=20000); sp = pg.locator('[data-ws-spawn]').first
+  for _ in range(61): await sp.click(force=True)
+  await pg.locator('#wsSave').click(); await pg.wait_for_timeout(300)
+  r = await pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('hp_designs:k1') || '[]'); const c = backupCheck(JSON.stringify(backupData())); return { n: d[0] && d[0].pieces.length, max: DESIGN_PIECES, ok: c.ok, why: c.why, at: c.at }; }")
+  await pg.reload(); await pg.wait_for_timeout(500); rep2 = await pg.evaluate("() => STORE_ISSUES.repaired.slice()")
+  check('W06', r['n'] == r['max'] == 60 and r['ok'] and not rep2, 'الورشة الحرّة: 61 لمسة تعطي 60 قطعة، والنسخة الاحتياطية تُقبل، ولا إصلاح عند الفتح', [r, rep2])
   check('W06', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
 async def main():

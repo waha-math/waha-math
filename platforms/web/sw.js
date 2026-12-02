@@ -25,7 +25,10 @@ async function validExtra(f, res) { try { if (!res || !res.ok || /text\/html/i.t
     if (f.endsWith('.webmanifest')) { const j = JSON.parse(await res.clone().text()); return !!j && typeof j.name === 'string' && Array.isArray(j.icons); }
     if (f.endsWith('.png')) { const b = new Uint8Array(await res.clone().arrayBuffer()); return b.length > PNG.length && PNG.every((x, i) => b[i] === x); }
     return false; } catch (e) { return false; } }
-const extras = name => Promise.all([caches.open(name).then(c => Promise.all(EXTRA.map(async f => { const hit = await c.match(f); if (hit && await validExtra(f, hit)) return; if (hit) await c.delete(f);
+/* ومرةً واحدة في كل وقت كالصوت (المراجع B): تشغيلان معاً من التثبيت ورسالة الصفحة كان الثاني منهما قد يحذف ما حفظه الأول صالحاً */
+let EXTRAS = null;
+const extras = name => EXTRAS || (EXTRAS = extras0(name).finally(() => { EXTRAS = null; }));
+const extras0 = name => Promise.all([caches.open(name).then(c => Promise.all(EXTRA.map(async f => { const hit = await c.match(f); if (hit && await validExtra(f, hit)) return; if (hit) await c.delete(f);
   await timed(f, { cache: 'reload' }, VOICE_FILE, async r => await validExtra(f, r) ? c.put(f, r) : null); }))).catch(() => {}), voice(name)]);
 /* الأصوات المضمّنة (D274): فهرسها voice/index.js وملفاتها تُحفظ عند التثبيت ليُسمع صوتها بلا إنترنت. وفقدها لا يمنع التثبيت:
    ما لم يُحفظ يُطلب من الشبكة حين يُشغَّل ويُحفظ، وبلا شبكة يقرؤه صوت الجهاز */
