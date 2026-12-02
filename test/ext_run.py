@@ -17,6 +17,9 @@
 #   W06  النسخة الاحتياطية بعد «تخطَّ» بمسار التطبيق نفسه (skipNow ثم backupData ثم backupCheck): تُقبل وفيها skips كما هو،
 #        وskips سالبٌ أو كسرٌ أو نصٌّ يُرفض (ضابط: المخطط ما زال صارماً)؛ وبعد إعادة الفتح يبقى skips بلا «إصلاح»، ونسخ «التالف» الكاذبة القديمة
 #        تُحذف والتالف حقاً يبقى (المراجع B)؛ والورشة الحرّة سقفها سقف المخطط، 60 قطعة (المراجع A).
+#   RMT  مع تقليل الحركة لا انتقال CSS لعنصرٍ لم يُعلن انتقالاً (المفتوح من إغلاق W01–W04: تدقيق RM=1 في م1/و1/د1 «خارج الشاشة»): قاعدة
+#        الأنماط كانت تضع مدّة .01ms على كل عنصر وخاصية الانتقال الافتراضية all، فيُرسم خيار «المختلف» الجديد إطاراً في أعلى المسرح ويساره قبل مكانه.
+#        والضابط: بلا تقليل الحركة كذلك لا انتقال.
 #   (W07 إضافات عامل خدمة الويب في platforms/tests/test_web.py. وW08: فحص W02 لعجلة الدوران صار «انطباقاتٌ بعدد الرتبة تماماً» لا «على الأكثر».)
 # الاستعمال: python3 test/ext_run.py [ملف نسخة الفحص]   (ONLY=W01,W02S,QD,W05,W06 لبعضها، وSCN_ONLY=frameHook,fold لبعض مشاهد W02S؛ يخرج بـ 1 مع أي إخفاق)
 import asyncio, base64, io, json, os, re, sys, wave
@@ -216,6 +219,17 @@ async def w05(b):
     else: check('W05', all(x['frames'] > 2 * x['n'] for x in r), 'ضابط: بلا تقليل الحركة تبقى الإطارات بين الانطباقات', [x for x in r if x['frames'] <= 2 * x['n']][:3])
     check('W05', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
+async def rmt(b):
+  for reduce in (True, False):
+    ctx, pg, errs = await fresh(b, reduce=reduce)
+    await pg.evaluate("""() => { hush(); CUR = LDATA['m1.u1.d1']; FLOW++; show('lesson'); const spec = CUR.practice.normal.find(x => x.t === 'pick'); window.__seen = { tr: [], off: [] };
+      const look = () => { for (const e of document.querySelectorAll('#stage *')) { for (const a of e.getAnimations()) if (a.constructor.name === 'CSSTransition') __seen.tr.push(e.tagName + ':' + a.transitionProperty);
+        if (e.onclick && e.tagName === 'g') { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) __seen.off.push(e.getAttribute('aria-label') + ':' + Math.round(r.left)); } } };
+      runItem(spec, 'practice', { scene: 'practice' }); look(); let n = 0; const t = setInterval(() => { look(); if (++n > 20) clearInterval(t); }, 15); }""")
+    await pg.wait_for_timeout(600); r = await pg.evaluate("() => ({ RM, tr: [...new Set(__seen.tr)].slice(0, 6), off: [...new Set(__seen.off)].slice(0, 6) })")
+    check('RMT', r['RM'] == reduce and not r['tr'] and not r['off'], ('مع تقليل الحركة' if reduce else 'ضابط: بلا تقليل الحركة') + ': خيارات «المختلف» في مكانها من أول رسمها، ولا انتقال CSS على المسرح', r)
+    check('RMT', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+
 async def w06(b):
   ctx, pg, errs = await fresh(b)
   r = await pg.evaluate("""() => { CUR = LDATA['m1.u1.d1']; PEND_INTRO = []; skipNow(); PEND_INTRO = null; const d = backupData(), c = backupCheck(JSON.stringify(d)), key = 'hp_prog:k1';
@@ -249,7 +263,7 @@ async def main():
   print('file: ' + os.path.relpath(FILE, os.path.join(HERE, '..')), flush=True)
   async with async_playwright() as p:
     b = await p.chromium.launch()
-    for k, f in (('W01', w01), ('W02', w02), ('W02S', w02s), ('QD', qd), ('W04', w04), ('W05', w05), ('W06', w06)):
+    for k, f in (('W01', w01), ('W02', w02), ('W02S', w02s), ('QD', qd), ('W04', w04), ('W05', w05), ('W06', w06), ('RMT', rmt)):
       if on(k): await f(b)
     await b.close()
   print('FAILS:', len(FAILS)); sys.exit(1 if FAILS else 0)

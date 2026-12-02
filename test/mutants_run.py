@@ -1456,6 +1456,7 @@ RUNTIME = [
   ('EXT W06 نسخ «التالف» الكاذبة تبقى', "if (!bad.length && Object.values(v).some(r => isObj(r) && 'skips' in r)) localStorage.removeItem(x);", 'void 0;', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 نسخة «التالف» الكاذبة'),
   ('EXT W06 التنظيف يحذف التالف حقاً', "if (!bad.length && Object.values(v).some(r => isObj(r) && 'skips' in r))", "if (Object.values(v).some(r => isObj(r) && 'skips' in r))", ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 نسخة «التالف» الكاذبة'),
   ('EXT W06 جملة التخطّي بلا جنسٍ ولا تمييز', "تخطّ${PROFILE && PROFILE.gender === 'f' ? 'ت' : 'ى'} ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة ${nw(n, 'مرةً واحدة', 'مرتين', 'مرات', 'مرة')}.", "تخطّى ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة ${DG(n)} مرة.", ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 لوحة الكبار'),
+  ('EXT RMT تقليل الحركة يُنشئ انتقالاتٍ قصيرة', 'animation-iteration-count: 1 !important; transition: none !important; }', 'animation-iteration-count: 1 !important; transition-duration: .01ms !important; }', ['test/ext_run.py', '{F}'], {'ONLY': 'RMT'}, 'FAIL RMT مع تقليل الحركة'),
 ]
 if os.environ.get('MUT_COUNT'): print(len(RUNTIME)); sys.exit(0)   # عدد طفرات المتصفح وحده، لتقسيمها شرائح في run_all.sh (الدرس 299)
 def run(args, env, f):

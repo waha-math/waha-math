@@ -309,7 +309,9 @@ html.lpause body > :not(.cover):not(.panel), html.lpause body > :not(.cover):not
 html.lpause #confetti { visibility: hidden; }
 .confetti i { position: absolute; top: -30px; width: 16px; height: 16px; animation: fall 1.7s cubic-bezier(.3,.6,.5,1) forwards; }
 @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(var(--r)); } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } .confetti { display: none; } }
+/* ولا انتقال مع تقليل الحركة (none لا مدّةٌ قصيرة): خاصية الانتقال الافتراضية «all»، فمدّةٌ على كل عنصر كانت تُنشئ انتقالاً لكل تغيّرٍ في رسم SVG، فيُرسم
+   الشكل الجديد إطاراً في أعلى المسرح ويساره قبل مكانه، ويتأخّر كل تغيّرٍ إطاراً (تدقيق RM=1، م1/و1/د1: «خارج الشاشة»). ولا شيفرة تنتظر نهاية انتقال */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } .confetti { display: none; } }
 /* الشاشة القصيرة أو الضيقة (D250 (3)): الفقاعة أصغر خطاً وأقصر (تُمرَّر إن طالت، والجملة مسموعة وتُعاد بزرّها)، والمسرح يأخذ كل ما بقي،
    فيكبر الرسم ولا تقلّ أهداف اللمس عن 56 بكسلاً، ولا يتغيّر حجم المسرح مع طول الجملة */
 @media (max-height: 700px), (max-width: 380px) {
