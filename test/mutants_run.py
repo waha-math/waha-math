@@ -1444,6 +1444,13 @@ RUNTIME = [
   ('EXT W02 شبكة المفتاح تذوب', 'for (let a = RM ? 0 : 1; a >= 0; a -= .25)', 'for (let a = 1; a >= 0; a -= .25)', ['test/ext_run.py', '{F}'], {'ONLY': 'W02S', 'SCN_ONLY': 'fold'}, 'FAIL W02 مع تقليل الحركة: «المفتاح المطوي»'),
   ('EXT W02 ذراع الدوران تتدرّج', 'const turn = async to => { for (let k = RM ? 12 : 1; k <= 12; k++) {', 'const turn = async to => { for (let k = 1; k <= 12; k++) {', ['test/ext_run.py', '{F}'], {'ONLY': 'W02S', 'SCN_ONLY': 'c9RotShow'}, 'FAIL W02 مع تقليل الحركة: المشهد c9RotShow'),
   ('EXT W04 البند يبقى جارياً بعد الخروج', 'const inItem = () => IN_ITEM > 0 && IN_ITEM_F === FLOW;', 'const inItem = () => IN_ITEM > 0;', ['test/ext_run.py', '{F}'], {'ONLY': 'W04'}, 'FAIL W04 بعد الخروج من لعبة حركية'),
+  # وتقريره الثاني على rc.2 (2 ديسمبر 2026، W05–W08): كل طفرة تعيد الخطأ الذي أثبته على 025cc02
+  ('EXT W08 عجلة الدوران لا تعرض شيئاً مع تقليل الحركة', 'if (RM && !hit) continue;', 'if (RM) continue;', ['test/ext_run.py', '{F}'], {'ONLY': 'W02'}, 'FAIL W02 فكّ المحيط'),
+  ('EXT W08 عجلة الدوران لا تعرض شيئاً مع تقليل الحركة (W05)', 'if (RM && !hit) continue;', 'if (RM) continue;', ['test/ext_run.py', '{F}'], {'ONLY': 'W05'}, 'FAIL W05 عجلة الدوران مع تقليل الحركة'),
+  ('EXT W05 اثنان وسبعون إطاراً لكل رتبة', ('const k1 = Math.max(1, Math.round(72 / D.order)), steps = D.order * k1,', 'hit = i % k1 === 0;'), ('const k1 = 1, steps = 72,', 'hit = Math.abs((a * D.order / 360) - Math.round(a * D.order / 360)) < 1e-9;'), ['test/ext_run.py', '{F}'], {'ONLY': 'W05'}, 'FAIL W05 عجلة الدوران بلا تقليل الحركة'),
+  ('EXT W05 الانطباق في غير زاويته', 'steps = D.order * k1,', 'steps = 72,', ['test/ext_run.py', '{F}'], {'ONLY': 'W05'}, 'FAIL W05 عجلة الدوران مع تقليل الحركة'),
+  ('EXT W06 skips خارج مخطط الدرس', 'runs: int0, skips: int0,', 'runs: int0,', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 النسخة الاحتياطية بعد «تخطَّ»'),
+  ('EXT W06 skips بلا فحص نوع', 'runs: int0, skips: int0,', 'runs: int0, skips: Pr(() => true),', ['test/ext_run.py', '{F}'], {'ONLY': 'W06'}, 'FAIL W06 ضابط'),
 ]
 if os.environ.get('MUT_COUNT'): print(len(RUNTIME)); sys.exit(0)   # عدد طفرات المتصفح وحده، لتقسيمها شرائح في run_all.sh (الدرس 299)
 def run(args, env, f):

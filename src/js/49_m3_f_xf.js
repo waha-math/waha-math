@@ -195,8 +195,10 @@ function rsDraw(parent, k, cx, cy, s, o = {}) { const D = RS[k], g = el('g', { t
   el('circle', { cx: 0, cy: 0, r: 3, fill: XF.ctr }, g); return { g, inner }; }
 /* الدوران الكامل مرسوماً: النسخة تدور فوق الأصل، ويومض كل انطباق ويُعدّ */
 async function rsSpin(svg, k, cx, cy, s, o = {}) { const D = RS[k], m = helpG(svg); rsDraw(m, k, cx, cy, s, { fill: 'none', col: XF.ghost, mark: false }); const top = rsDraw(m, k, cx, cy, s, { fill: 'none', col: XF.img }); let n = 0; const cnt = el('text', { x: cx + s + 18, y: cy - s + 8, 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 800, fill: THINK_INK }, m);
-  const steps = 72, per = FAST ? 1 : (o.ms || 2600) / steps;
-  for (let i = 1; i <= steps; i++) { const a = 360 * i / steps, hit = Math.abs((a * D.order / 360) - Math.round(a * D.order / 360)) < 1e-9; if (RM && !hit) continue;   /* ومع تقليل الحركة: من انطباقٍ إلى انطباق (D290 (2)) */
+  /* الإطارات مضاعفُ الرتبة، فكل انطباقٍ (360 ÷ الرتبة) إطارٌ بعينه، والعدّ صحيحٌ لكل رتبة (تقرير الخصم الخارجي W05: 72 إطاراً كانت لا تمرّ بـ 72° و144°…
+     فيعدّ الخماسي انطباقاً واحداً، والدرس يعلّم أن رتبته خمس)؛ والإطار نحو خمس درجات كما كان */
+  const k1 = Math.max(1, Math.round(72 / D.order)), steps = D.order * k1, per = FAST ? 1 : (o.ms || 2600) / steps;
+  for (let i = 1; i <= steps; i++) { const a = 360 * i / steps, hit = i % k1 === 0; if (RM && !hit) continue;   /* ومع تقليل الحركة: من انطباقٍ إلى انطباق (D290 (2)) */
     top.inner.setAttribute('transform', `rotate(${-a})`); if (hit) { n++; cnt.textContent = String(n); SFX.tick(); top.inner.setAttribute('opacity', .4); await sleep(FAST ? 1 : 260); top.inner.setAttribute('opacity', 1); } await sleep(per); }
   return m; }
 

@@ -17,7 +17,7 @@ def check(ok, msg):
     checks.append(ok); print(('OK  ' if ok else 'FAIL'), msg, flush=True)
 
 
-MODE = {'m': 'normal'}   # normal | hang | portal | update | vhang | vslow | v404 | vok | vportal | shellhang (الصوت والإضافات في أول فتح، W03)
+MODE = {'m': 'normal'}   # normal | hang | portal | update | vhang | vslow | v404 | vok | vportal | shellhang (الصوت والإضافات في أول فتح، W03) | xportal (W07)
 SEEN = set(); RELEASE = threading.Event(); NMP3 = [0]
 VIDX = b'window.WAHA_BUILTIN = {"files":{"sample":"sample.mp3"}};'
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -31,6 +31,8 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             try: self.send_error(404)
             except OSError: pass
             return
+        if MODE['m'] == 'xportal' and (path.endswith('/manifest.webmanifest') or '/icons/' in path):   # صفحة دخول واي فاي بنصّ 200 مكان ملف التثبيت والأيقونات (W07)
+            SEEN.add('xportal'); b = b'<!doctype html><html><body>Hotel WiFi login</body></html>'; self.send_response(200); self.send_header('Content-Type', 'text/html'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b); return
         if MODE['m'] in ('vhang', 'vslow', 'v404', 'vok', 'vportal') and path.endswith('/voice/index.js'):   # فهرسٌ صالح بملفٍّ واحد، أو 404 سريع (الضابط)
             if MODE['m'] == 'v404': self.send_error(404); return
             self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(VIDX))); self.end_headers(); self.wfile.write(VIDX); return
@@ -148,6 +150,23 @@ async def main():
         except Exception: off = False
         check(st['active'] == 'activated' and off and 'icon' in SEEN, 'W03 أيقونةٌ معلّقة في أول فتح: العامل يعمل خلال 4.5 ثانية والتطبيق يفتح بلا إنترنت %s' % [st, off])
         RELEASE.set(); await c2.close(); MODE['m'] = 'normal'
+        # W07 (تقرير الخصم الخارجي على rc.2): صفحة دخول واي فاي بنصّ 200 مكان ملف التثبيت والأيقونات في أول فتح لا تُحفظ، وبعد عودة الشبكة
+        # تُحفظ الملفات الصحيحة في الفتح التالي؛ وما حُفظ تالفاً من نسخةٍ سابقة يُحذف ويُطلب من جديد
+        XC = """async () => { const out = {}; for (const k of await caches.keys()) { if (!k.startsWith('waha-math-')) continue; const c = await caches.open(k);
+          for (const f of ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png']) { const r = await c.match(new URL(f, location.href).href); if (!r) { out[f] = 'none'; continue; }
+            const ty = r.headers.get('content-type') || '', b = new Uint8Array(await r.arrayBuffer()), t = new TextDecoder().decode(b);
+            out[f] = /Hotel WiFi/.test(t) ? 'portal' : f.endsWith('.png') ? (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 ? 'png' : 'bad') : (() => { try { return Array.isArray(JSON.parse(t).icons) ? 'json' : 'bad'; } catch (e) { return 'bad'; } })(); } } return out; }"""
+        MODE['m'] = 'xportal'; SEEN.clear(); c2 = await b.new_context(**p.devices['Pixel 5']); p2 = await c2.new_page(); await p2.goto(base); await p2.wait_for_timeout(4500); await p2.reload(); await p2.wait_for_timeout(2500)
+        x1 = await p2.evaluate(XC)
+        check('xportal' in SEEN and x1 and 'portal' not in x1.values() and 'bad' not in x1.values(), 'W07 صفحة دخول واي فاي مكان ملف التثبيت والأيقونات في أول فتح لا تُحفظ %s' % x1)
+        MODE['m'] = 'normal'; await p2.reload(); await p2.wait_for_timeout(3000); x2 = await p2.evaluate(XC)
+        check(x2.get('manifest.webmanifest') == 'json' and all(x2.get(f) == 'png' for f in x2 if f.endswith('.png')) and len(x2) == 4, 'W07 بعد عودة الشبكة: يُحفظ ملف التثبيت والأيقونات الصحيحة في الفتح التالي %s' % x2)
+        await p2.evaluate("""async () => { const BAD = '<!doctype html><html><body>Hotel WiFi login</body></html>';
+          for (const k of await caches.keys()) if (k.startsWith('waha-math-')) { const c = await caches.open(k); for (const f of ['manifest.webmanifest', 'icons/icon-192.png'])
+            await c.put(new URL(f, location.href).href, new Response(BAD, { headers: { 'content-type': 'text/html' } })); } }""")
+        x3 = await p2.evaluate(XC); await p2.reload(); await p2.wait_for_timeout(3000); x4 = await p2.evaluate(XC)
+        check(x3.get('manifest.webmanifest') == 'portal' and x4.get('manifest.webmanifest') == 'json' and x4.get('icons/icon-192.png') == 'png', 'W07 ما حُفظ تالفاً من نسخةٍ سابقة يُحذف ويُستبدل في الفتح التالي %s' % [x3, x4])
+        await c2.close(); MODE['m'] = 'normal'
         await b.close()
     RELEASE.set(); srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
     print('FAILS:', checks.count(False)); sys.exit(1 if False in checks else 0)

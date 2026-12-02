@@ -93,7 +93,8 @@ const V_SRS2 = vRec({ cs: vMap(CONCEPT_ID, vRec(V_STEP, ['step', 'due'])), k: vM
 const V_SRS = (v, bad, at) => (isObj(v) && 'cs' in v ? V_SRS2 : V_SRS1)(v, bad, at);
 const V_CS = vRec({ ok: int0, of: int0, round: Pr(v => isInt(v, 0, 9)), at: time, mastered: bool, deferred: bool, entry: bool, appOk: bool, byAdult: bool, viaReview: bool });
 const V_LESSON = vRec({ done: bool, mastered: bool, deferred: bool, entry: bool, at: time, path: Pr(v => v === 'mat' || v === 'screen'), resume: vRec({ stage: Pr(v => isInt(v, 0, 99)), t: time }, ['stage']),
-  runs: int0, chose: Pr(v => v === 'normal' || v === 'challenge'), cs: vMap(CONCEPT_ID, V_CS), face: Pr(v => v === 'easy' || v === 'ok' || v === 'hard'),
+  runs: int0, skips: int0,   // ضغطات «تخطَّ» في الدرس (10_speech.js)؛ كانت تُكتب ولا يعرفها المخطط فتُرفض النسخة الاحتياطية (تقرير الخصم الخارجي W06)
+  chose: Pr(v => v === 'normal' || v === 'challenge'), cs: vMap(CONCEPT_ID, V_CS), face: Pr(v => v === 'easy' || v === 'ok' || v === 'hard'),
   score: Pr(v => v === null || isInt(v)), of: Pr(v => v === null || isInt(v)),
   calc: Pr(v => v === 'go' || v === 'help' || v === 'build'),   // إحماء الحساب (الوحدات الحسابية المصغّرة، م2)
   band: Pr(v => v === 'support' || v === 'low'), failAt: time, weak: Pr(v => typeof v === 'string' && LESSON_ID.test(v)),

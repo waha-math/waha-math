@@ -11,7 +11,13 @@
 #        (D284 (5))؛ ومتوازي أضلاع بعد قلب «يتناصفان» و«متعامدان» يُوسم «أعمّ» (qdGeneral) لا «منقوض»، و«مربع» بعد «غير متساويين» منقوضٌ (ضابط).
 #   W04  وضع «الأسئلة فقط»: داخل البند يُسمع (ضابط)، وبعد الخروج من لعبة حركية إلى الخريطة، أو فقد القفل، ثم في درسٍ جديد، لا يُسمع الشرح.
 #   (W03 عامل خدمة الويب في platforms/tests/test_web.py، لأنه لا يعمل من ملف.)
-# الاستعمال: python3 test/ext_run.py [ملف نسخة الفحص]   (ONLY=W01,W02S,QD لبعضها، وSCN_ONLY=frameHook,fold لبعض مشاهد W02S؛ يخرج بـ 1 مع أي إخفاق)
+# ومن تقريره الثاني على v2.0.0-rc.2 (الإيداع 025cc02):
+#   W05  عجلة الدوران (rsSpin) لكل شكلٍ في RS، مع تقليل الحركة وبدونه: العدّاد يمرّ بـ 1…الرتبة ويقف عندها، وكل عدّةٍ عند زاويتها 360×ي÷الرتبة؛
+#        ومع تقليل الحركة لا إطار إلا الانطباقات، وبدونه تبقى الإطارات بينها (ضابط). كانت 72 إطاراً لا تمرّ بـ 72° فيعدّ الخماسي «١».
+#   W06  النسخة الاحتياطية بعد «تخطَّ» بمسار التطبيق نفسه (skipNow ثم backupData ثم backupCheck): تُقبل وفيها skips كما هو،
+#        وskips سالبٌ أو كسرٌ أو نصٌّ يُرفض (ضابط: المخطط ما زال صارماً).
+#   (W07 إضافات عامل خدمة الويب في platforms/tests/test_web.py. وW08: فحص W02 لعجلة الدوران صار «انطباقاتٌ بعدد الرتبة تماماً» لا «على الأكثر».)
+# الاستعمال: python3 test/ext_run.py [ملف نسخة الفحص]   (ONLY=W01,W02S,QD,W05,W06 لبعضها، وSCN_ONLY=frameHook,fold لبعض مشاهد W02S؛ يخرج بـ 1 مع أي إخفاق)
 import asyncio, base64, io, json, os, re, sys, wave
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,7 +87,7 @@ async def w02(b):
     mo4.observe(s3, { subtree: true, attributes: true, attributeFilter: ['transform'] }); await rsSpin(s3, k, 180, 120, 50, { ms: 900 }); await new Promise(z => setTimeout(z, 0)); out.spin = [tt.size, RS[k].order]; mo4.disconnect(); return out; }""")
   check('W02', u['sym'] == [1] and u['ax'] == [1], 'symTween وaxTween مع تقليل الحركة: الحال الأخيرة وحدها', u)
   check('W02', u['fence'] <= 1 and u['seed'] <= 1 and u['circle'] <= 2, 'سور الدائرة وبذورها ورسم الفرجار مع تقليل الحركة بلا قيمٍ وسطى', u)
-  check('W02', u['unroll'] <= 2 and u['spin'][0] <= u['spin'][1] + 1, 'فكّ المحيط بلا قيمٍ وسطى، وعجلة الدوران تقفز من انطباقٍ إلى انطباق', u)
+  check('W02', u['unroll'] <= 2 and u['spin'][0] == u['spin'][1], 'فكّ المحيط بلا قيمٍ وسطى، وعجلة الدوران تقفز من انطباقٍ إلى انطباق (إطاراتٌ بعدد الرتبة تماماً، W08)', u)
   check('W02', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
   # ضابط: بلا تقليل الحركة يبقى التدرّج (الصبّ يمرّ بقيمٍ كثيرة)
   ctx, pg, errs = await fresh(b)
@@ -189,11 +195,40 @@ async def qd(b):
   check('QD', r[1] == 'qdContra', 'ضابط: «مربع» بعد «يتناصفان» و«غير متساويين» تنقضه بطاقة', r)
   check('QD', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
 
+# عجلة الدوران: تسجيل الإطارات (زاوية النسخة الدائرة) والعدّاد بترتيبهما، لكل شكلٍ في RS
+SPIN = r"""async () => { const out = []; for (const k of Object.keys(RS)) { const svg = newStage(250, {}), ev = [];
+    const mo = new MutationObserver(rs => { for (const x of rs) { if (x.type === 'attributes') { const m = /rotate\((-?[\d.e+-]+)\)/.exec(x.target.getAttribute('transform') || ''); if (m) ev.push(['t', -parseFloat(m[1])]); }
+      else if (x.target.tagName === 'text') ev.push(['c', parseInt(x.target.textContent.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10)]); } });
+    mo.observe(svg, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['transform'] });
+    await rsSpin(svg, k, 180, 120, 50, { ms: 140 }); await new Promise(z => setTimeout(z, 0)); mo.disconnect();
+    let a = null; const hits = [], frames = []; for (const [t, v] of ev) { if (t === 't') { a = v; frames.push(v); } else if (!hits.length || hits[hits.length - 1][0] !== v) hits.push([v, a]); }
+    const n = RS[k].order, bad = hits.length !== n || hits.some(([c, g], j) => c !== j + 1 || g == null || Math.abs(g - 360 * (j + 1) / n) > 1e-6);
+    out.push({ k, n, hits: hits.map(([c, g]) => c + '@' + (g == null ? '-' : +g.toFixed(3))).join(' '), frames: frames.length, bad }); svg.remove(); } return out; }"""
+
+async def w05(b):
+  for reduce in (True, False):
+    ctx, pg, errs = await fresh(b, reduce=reduce)
+    rm = await pg.evaluate('() => RM'); r = await pg.evaluate(SPIN); bad = [x for x in r if x['bad']]
+    tag = 'مع تقليل الحركة' if reduce else 'بلا تقليل الحركة'
+    check('W05', rm == reduce and len(r) >= 7 and not bad, 'عجلة الدوران %s: العدّاد 1…الرتبة عند 360×ي÷الرتبة لكل شكل (%d شكلاً، الرتب %s)' % (tag, len(r), sorted({x['n'] for x in r})), bad[:3] or r[:2])
+    if reduce: check('W05', all(x['frames'] == x['n'] for x in r), 'مع تقليل الحركة: لا إطار إلا الانطباقات', [x for x in r if x['frames'] != x['n']][:3])
+    else: check('W05', all(x['frames'] > 2 * x['n'] for x in r), 'ضابط: بلا تقليل الحركة تبقى الإطارات بين الانطباقات', [x for x in r if x['frames'] <= 2 * x['n']][:3])
+    check('W05', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+
+async def w06(b):
+  ctx, pg, errs = await fresh(b)
+  r = await pg.evaluate("""() => { CUR = LDATA['m1.u1.d1']; PEND_INTRO = []; skipNow(); PEND_INTRO = null; const d = backupData(), c = backupCheck(JSON.stringify(d)), key = 'hp_prog:k1';
+    const p = JSON.parse(d.data[key] || '{}'), bad = v => { const e = JSON.parse(JSON.stringify(d)), q = JSON.parse(e.data[key]); q['m1.u1.d1'].skips = v; e.data[key] = JSON.stringify(q); const x = backupCheck(JSON.stringify(e)); return x.ok ? 'ok' : x.why + ':' + (x.at || ''); };
+    return { skips: (p['m1.u1.d1'] || {}).skips, ok: c.ok, why: c.why, at: c.at, back: c.ok ? JSON.parse(c.d.data[key])['m1.u1.d1'] : null, neg: bad(-1), frac: bad(1.5), str: bad('1') }; }""")
+  check('W06', r['skips'] == 1 and r['ok'] and (r['back'] or {}).get('skips') == 1, 'النسخة الاحتياطية بعد «تخطَّ» تُقبل وفيها skips كما هو', r)
+  check('W06', all(str(r[k]).startswith('badValue:') and r[k].endswith('.skips') for k in ('neg', 'frac', 'str')), 'ضابط: skips سالبٌ أو كسرٌ أو نصٌّ يُرفض في موضعه', r)
+  check('W06', not errs, 'بلا خطأ في الصفحة', errs[:2]); await ctx.close()
+
 async def main():
   print('file: ' + os.path.relpath(FILE, os.path.join(HERE, '..')), flush=True)
   async with async_playwright() as p:
     b = await p.chromium.launch()
-    for k, f in (('W01', w01), ('W02', w02), ('W02S', w02s), ('QD', qd), ('W04', w04)):
+    for k, f in (('W01', w01), ('W02', w02), ('W02S', w02s), ('QD', qd), ('W04', w04), ('W05', w05), ('W06', w06)):
       if on(k): await f(b)
     await b.close()
   print('FAILS:', len(FAILS)); sys.exit(1 if FAILS else 0)
