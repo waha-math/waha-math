@@ -36,6 +36,10 @@ function speakNow(who, id, text, opt = {}) {
   if (!opt.keep && !opt.num && !opt.aside) lastLine = { who, id, text, lesson: CUR ? CUR.id : null, hideText: !!opt.hideText };
   if (opt.onStart) try { opt.onStart(); } catch (e) {}
   const raw = text; text = G(text);
+  /* opt.lc: مقطعٌ يُلحق في وسط جملة وهو يُقال وحده أيضاً بحرفٍ كبير («We measure it» + «With a ruler.» ← «with a ruler.»؛ رقعة 49_m2_r_len.js) */
+  if (opt.lc) text = String(text).replace(/^([\s⁦-⁩]*)(\p{Lu})(?=\p{Ll})/u, (m, a, c) => a + c.toLowerCase());
+  /* وعكسه: مقطعٌ يُلحق بعد جملةٍ تامّة («Touch its end.» + «four centimetres») يبدأ بحرفٍ كبير */
+  { const bb = opt.cover ? opt.cover.querySelector('.coversay') : $('#say'); if (opt.append && bb && /[.!?][”’")]?\s*$/.test(bb.textContent || '')) text = String(text).replace(/^([\s⁦-⁩]*)(\p{Ll})/u, (m, a, c) => a + c.toUpperCase()); }
   const bubble = opt.cover ? opt.cover.querySelector('.coversay') : $('#say');
   if (!opt.cover) { $('#who').innerHTML = CHAR[who](); $('#bubble').classList.toggle('chaos', who === 'chaos'); $('#bubble').classList.toggle('hidetext', !!opt.hideText); }
   let words = [];

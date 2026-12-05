@@ -15,7 +15,9 @@ import { ROOT, loadGlossary, loadConfig, translateContent, loadPart } from './ca
 import { enModules, translateHtml, translateGuard } from './jscode.mjs';
 import { flipCss } from './flipcss.mjs';
 import { lintEn } from './lint_en.mjs';
-const SRC = join(ROOT, 'src'), DIST = join(ROOT, 'dist'), FONTS = join(ROOT, 'assets', 'fonts', 'en');
+import { applyContentPatches } from '../../src/en/content_en.mjs';
+const SRC = join(ROOT, 'src'), DIST = process.env.EN_DIST || join(ROOT, 'dist'),   /* EN_DIST: مجلّد الإخراج للفحص (test/en_run.py) */
+  FONTS = join(ROOT, 'assets', 'fonts', 'en');
 const read = p => readFileSync(p, 'utf8');
 export const OUT_NAME = dev => dev ? 'math_oasis.dev.html' : 'math_oasis.html';
 
@@ -44,9 +46,9 @@ export function buildEn({ dev = false, draft = false, termRepeat = null } = {}) 
   /* المحتوى العربي يُفحص كما في البناء العربي (المصدر واحد) */
   const L = lint(arContent, readModules()); if (L.errors.length) { console.error(L.summary); for (const e of L.errors) console.error('  مخالفة:', e); throw new Error('أوقف البناءَ فحصُ المحتوى'); }
   const G = loadGlossary();
-  const T = translateContent(arContent, G, repeat); const content = T.content;
+  const T = translateContent(arContent, G, repeat); const content = applyContentPatches(T.content, arContent);   /* خطواتٌ وجملٌ لا معنى لها في الإنجليزية (src/en/content_en.mjs) */
   for (const u of content.units) for (const Ls of u.lessons) for (const st of Ls.flow || []) if (st && st.mat && Array.isArray(st.mat.facts)) st.mat.avoid = [...matNums(st.mat.facts).nums].filter(n => n !== 10).sort((a, b) => a - b);
-  const M = enModules({ termRepeat: repeat });
+  const M = enModules({ termRepeat: repeat, glossary: G });
   /* HTML: الرأس والجسم والحارس */
   const hcat = loadPart('html'), hmiss = new Set();
   let head = translateHtml(read(join(SRC, 'head.html')), hcat, hmiss).replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">');

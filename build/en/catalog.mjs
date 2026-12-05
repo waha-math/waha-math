@@ -5,7 +5,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AR } from './jstok.mjs';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const I18N = join(ROOT, 'i18n'), CAT = join(I18N, 'en');
+export const I18N = join(ROOT, 'i18n');
+/* EN_CATALOG: كتالوجٌ آخر بدل i18n/en (للفحص وحده: test/en_run.py يبني بنسخةٍ مؤقتة ينقصها مفتاح، فيتحقّق أن البناء الكامل يتوقّف عند نصٍّ بلا ترجمة) */
+export const CAT = process.env.EN_CATALOG || join(I18N, 'en');
 const json = p => JSON.parse(readFileSync(p, 'utf8'));
 
 /* ---------- المسرد ---------- */

@@ -38,6 +38,8 @@ export const LTR_PATCHES = [
   W('49_u5_pattern.js', 'const xL = row.X(b) - row.size / 2 - pad, xRr = row.X(a) + row.size / 2 + pad;', 'const xL = row.X(a) - row.size / 2 - pad, xRr = row.X(b) + row.size / 2 + pad;', 'حلقات الوحدات'),
   W('49_u5_pattern.js', 'const pad = 5, xL = row.X(b) - row.size / 2 - pad, xRr = row.X(a) + row.size / 2 + pad;', 'const pad = 5, xL = row.X(a) - row.size / 2 - pad, xRr = row.X(b) + row.size / 2 + pad;', 'حلقة الوحدة (patLoopAt)'),
   W('49_u5_pattern.js', 'tx = i => 180 + (tn - 1) * 48 - i * 96;', 'tx = i => 180 - (tn - 1) * 48 + i * 96;', 'صينية الخيارات تحت صفّ النمط', 3),
+  W('49_u5_pattern.js', "el('rect', { x: b.x - row.size / 2 - 3, y: row.y - row.size / 2 - 4, width: a.x - b.x + row.size + 6,", "el('rect', { x: Math.min(a.x, b.x) - row.size / 2 - 3, y: row.y - row.size / 2 - 4, width: Math.abs(a.x - b.x) + row.size + 6,",
+    'منطقة لمس الزوج في «العدّ بالاثنين» (skipBeads): كانت عرضها سالباً بعد قلب الصفّ (رسالة المتصفح، وهدفٌ بعرض 45)'),
   /* ---------- المواضع (i18n/js_audit.md، «رسومٌ مرتّبة من اليمين») ---------- */
   W('22_chars.js', 'hostAt(s, k, 176 - i * 50, 50, 54)', 'hostAt(s, k, 24 + i * 50, 50, 54)', 'ضيوف الوحدة على بطاقتها (عرضها 200)'),
   W('41_items_num.js', 'cubeAt(svg, 300 - i * 34, 104, 26, CUBE.lemon)', 'cubeAt(svg, 60 + i * 34, 104, 26, CUBE.lemon)', 'مكعّبات الرفّ الأعلى'),

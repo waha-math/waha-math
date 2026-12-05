@@ -9,8 +9,8 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { scan, flat, transform, ownArabic, AR, tplText } from './jstok.mjs';
-import { ROOT, I18N, CAT, loadPart } from './catalog.mjs';
-import { PATCHES, STORE_PREFIX } from '../../src/en/patches.mjs';
+import { ROOT, I18N, CAT, loadPart, loadGlossary, expandTerms } from './catalog.mjs';
+import { PATCHES, STORE_PREFIX, WORDS } from '../../src/en/patches.mjs';
 const SRC = join(ROOT, 'src');
 const read = p => readFileSync(p, 'utf8');
 export const jsFiles = () => readdirSync(join(SRC, 'js')).filter(f => f.endsWith('.js')).sort();
@@ -58,24 +58,30 @@ export function collectJs() {
   return out;
 }
 /* يترجم ملفّاً: الرقع، ثم النصوص. missing: Set لنصوص text بلا ترجمة */
-export function translateFile(f, js, cat, L, C, missing, hooksOf) {
+export function translateFile(f, js, cat, L, C, missing, xp = s => s) {
   const hooks = hookSpans(js);
   return transform(js, (raw, t) => {
     const o = C[raw]; const cls = o && o.c;
-    if (t.kind === 'str' && (!cls || cls === 'letter') && !hooks.some(([a, b]) => t.start >= a && t.end <= b)) { const l = letterOf(raw, L); if (l) return l; }
+    /* الترجمة أولاً: نصٌّ في الكتالوج كلمةٌ لا رمز، ولو كانت حروفه كلها حروف نقاط («سهل» لا x E L)؛ وعلامة المصطلح [[id]] فيها تُوسَّع كما في المحتوى
+       (كانت تبقى «[[perimeter]]» حرفياً في لوحة الكبار، وpfGivenLines تبحث عن «[[to_prove|To prove]]» في نصٍّ موسَّع فلا تجده) */
     if (cat[raw] === null) return '';   /* null: ترجمته فراغٌ مقصود (جملةٌ لا مقابل لها في الإنجليزية) */
-    if (typeof cat[raw] === 'string' && cat[raw] !== '') return cat[raw];
+    if (typeof cat[raw] === 'string' && cat[raw] !== '') return xp(cat[raw]);
+    if (t.kind === 'str' && Object.hasOwn(WORDS, raw)) return WORDS[raw];   /* كلمةٌ لا رمز (src/en/patches.mjs، WORDS) */
+    if (t.kind === 'str' && (!cls || cls === 'letter') && !hooks.some(([a, b]) => t.start >= a && t.end <= b)) { const l = letterOf(raw, L); if (l) return l; }
     if ((!cls || cls === 'punct') && punctOnly(raw)) return punctOf(raw);
     if (cls === 'logic' || cls === 'hidden' || cls === 'letter') return null;
     if (hooks.some(([a, b]) => t.start >= a && t.end <= b) || devCall(js, t.start)) return null;
     missing.add(raw); return null; });
 }
 /* الشيفرة الإنجليزية كلها: src/js بعد الرقع والترجمة، وsrc/en/*.js في مواضعها بترتيب أسماء الملفات */
-export function enModules({ termRepeat = 'every' } = {}) {
-  const cat = loadPart('js'), L = loadLetters(), C = loadClasses(), missing = new Set(), used = new Set();
-  const all = [...jsFiles().map(f => ({ f, js: translateFile(f, applyPatches(f, read(join(SRC, 'js', f)), used), cat, L, C, missing) })),
+export function enModules({ termRepeat = 'every', glossary = null } = {}) {
+  const cat = loadPart('js'), L = loadLetters(), C = loadClasses(), missing = new Set(), used = new Set(), G = glossary || loadGlossary(), bad = [];
+  const q = x => (String(x).match(/['`\\\n]/g) || []).length;   /* المسرد لا يُدخل في نصّ الشيفرة علامة تنصيص ولا شرطة مائلة ولا سطراً */
+  const xp = v => { const r = expandTerms(v, G, termRepeat, bad); if (q(r) !== q(v)) bad.push('المسرد يُدخل في الشيفرة علامة تنصيص أو شرطة مائلة: ' + v); return r; };
+  const all = [...jsFiles().map(f => ({ f, js: translateFile(f, applyPatches(f, read(join(SRC, 'js', f)), used), cat, L, C, missing, xp) })),
     ...enFiles().map(f => ({ f, js: read(join(SRC, 'en', f)).replace("'@@TERM_REPEAT@@'", JSON.stringify(termRepeat)) }))].sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0);
   const unused = PATCHES.filter(p => !used.has(p)); if (unused.length) throw new Error('رقع لا ملفّ لها: ' + unused.map(p => p.file).join('، '));
+  if (bad.length) throw new Error('علامات المصطلح في js.json: ' + [...new Set(bad)].join('، '));
   let js = all.map(x => x.js).join('');
   js = js.replace(/\bhp_/g, STORE_PREFIX);
   return { js, missing };

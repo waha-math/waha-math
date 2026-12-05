@@ -57,10 +57,15 @@ timeout 900 python3 test/m4dec_run.py                        > "$O/m4dec.txt" 2>
 timeout 1800 python3 test/ext_run.py                         > "$O/ext.txt" 2>&1           || echo ext >> "$O/FAILED"     # قبول تقرير المهندس الخصم الخارجي W01 وW02 وW04 (1 ديسمبر 2026)؛ وW03 في فحص الويب
 echo ok > "$O/PART_a"
 fi
-if in_part en; then   # النسخة الإنجليزية «Math Oasis» (test/en_run.py، نحو عشر دقائق): التطابق العربي بايتاً بايتاً، وعلامة المصطلح، والصوت بثلاث لغات، والدرس النموذجي بلا عربية خارج المصطلحات، وبادئة التخزين mo_.
+if in_part en; then   # النسخة الإنجليزية «Math Oasis» (test/en_run.py نحو عشر دقائق، وen_lessons.py نحو ساعة، وen_compound.py نحو ربع ساعة): التطابق العربي بايتاً بايتاً، وعلامة المصطلح، والصوت بثلاث لغات، والدرس النموذجي بلا عربية خارج المصطلحات، وبادئة التخزين mo_.
 # جزءٌ مستقل لا تطلبه الخلاصة (من لا يشغّله لا يُحسب عليه)، وإخفاقه يُسجَّل في FAILED كغيره فتراه الخلاصة إن شُغّل
 [ -f "$O/FAILED" ] && sed -i '/^en$/d' "$O/FAILED"
 timeout 3600 python3 test/en_run.py                         > "$O/en.txt" 2>&1            || echo en >> "$O/FAILED"
+# والدروس الـ228 كلها بالإنجليزية (test/en_lessons.py، نحو ساعة على متصفحَين معاً): كلها تنتهي، وعدّادات السائق صفر، ولا عربيٌّ ولا صينيٌّ ظاهر خارج المصطلحات؛
+# ثم الجمل المركّبة (test/en_compound.py: الترتيب والفاصل «, » والصوت بالمحاكاة على عيّنة)
+[ -f "$O/FAILED" ] && sed -i '/^en_lessons$/d; /^en_compound$/d' "$O/FAILED"
+SHOTS=0 timeout 7200 python3 test/en_lessons.py "$O/en_lessons" > "$O/en_lessons.txt" 2>&1  || echo en_lessons >> "$O/FAILED"
+timeout 3600 python3 test/en_compound.py                    > "$O/en_compound.txt" 2>&1   || echo en_compound >> "$O/FAILED"
 echo ok > "$O/PART_en"
 fi
 if in_part g; then   # فحوص الألعاب في جزءٍ وحدها: تجاوزت نصف الساعة في الجزء a فقُطعت (بوابة ws67b: EPIPE؛ 44 دقيقة محلياً على 3babb96)

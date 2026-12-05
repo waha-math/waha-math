@@ -40,8 +40,34 @@ export const PATCHES = [
   /* ---------- جملٌ تُركَّب من مقاطع عربية بنحوها (الجنس) ---------- */
   { file: '85_panel.js', find: "تخطّ${PROFILE && PROFILE.gender === 'f' ? 'ت' : 'ى'} ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة", replace: "تخطّى ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة",
     why: 'لاحقة الجنس في الفعل («تخطّت/تخطّى») لا مقابل لها في الإنجليزية: الجملة بلا العنصر، فتُترجم كاملةً في js.json' },
+  /* ---------- التسمية التي تُطوى سطرين (labelFit) لا تشقّ المصطلح: كانت تقسم عند المسافة في وسط «⁨balance (⁧ميزان⁩ · 天平 tiānpíng)⁩»
+     فيبقى نصفا البيان في سطرين ويسقط ما بينهما، ثم يعجز عرض المصطلح عن قراءته (انهيار m1.u4.d2 في التشغيل الآلي) ---------- */
+  { file: '25_ui.js', find: "const w = G(text).split(' '); if (w.length < 2) {", replace: "const w = enLabelWords(G(text)); if (!w) { t.dataset.maxw = maxW; return t; } if (w.length < 2) {",
+    why: 'كلمات التسمية بلا شقّ المصطلح، والتسمية ذات المصطلح الواحد يطويها termSvg (src/en/03_en_terms.js)' },
+  { file: '49_m3_b_diag4b.js', find: "const W = labelText('famReflex').split(' '),", replace: "const W = enWords(labelText('famReflex')),", why: 'تسمية «أكبر من نصف دورة» سطران بالكلمات لا يُشقّ فيهما المصطلح' },
+  { file: '49_m4_c_proof.js', find: 'for (const L of [P, [P[0], ...P[1].split(/\\s+/)]]) {', replace: 'for (const L of [P, [P[0], ...enHalves(P[1])]]) {',
+    why: 'بطاقة المستوى الثاني بثلاثة أسطر: شطرها الثاني نصفان بالكلمات لا كلمةٌ في كل سطر، ولا يُشقّ مصطلح (enHalves في src/en/03_en_terms.js)' },
+  /* ---------- بطاقات البرهان (pfFitW): الحيّز معروف، فيعرفه عرض المصطلح (data-maxw)؛ والنصّ الذي لا يتّسع إلا بخطٍّ أصغر من 12.5 يُكتب بسطوح مصطلحاته
+     (كانت «angle (زاوية · 角 jiǎo) 1 = I, and angle (…) 2 = J» تخرج من بطاقتها بخطّ 11) ---------- */
+  { file: '49_m4_c_proof.js', find: "function pfFitW(t, maxW, fs) { const go = () => { let w = 0; try { w = t.getComputedTextLength(); } catch (e) {} if (w > maxW)",
+    replace: "function pfFitW(t, maxW, fs) { t.dataset.maxw = maxW; const go = () => { let w = 0; try { w = t.getComputedTextLength(); } catch (e) {} if (w > maxW && fs * maxW / w < 12.5 && enShorten(t)) { try { w = t.getComputedTextLength(); } catch (e) {} } if (w > maxW)",
+    why: 'نصّ بطاقة البرهان يتّسع لحيّزه بخطٍّ يُقرأ: المصطلحات بسطوحها حين لا يتّسع البيان (enShorten في src/en/03_en_terms.js)' },
+  { file: '49_m4_c_proof4b.js', find: "W = lab.split(/\\s+/), h = Math.ceil(W.length / 2), L = [W.slice(0, h).join(' '), W.slice(h).join(' ')].filter(Boolean);", replace: "L = enHalves(lab).filter(Boolean);",
+    why: 'بطاقات الأسباب سطران بالكلمات لا يُشقّ فيهما المصطلح' },
+  /* ---------- جمل مركّبة تحتاج ترقيماً بالإنجليزية (test/en_compound.py) ---------- */
+  /* «وَ» موصولةٌ بالعدد بعدها في العربية (sep: '')، و«and» في الإنجليزية كلمةٌ بينها وبين العدد مسافة: كانت «andfive millimetres» */
+  ...[['49_m2_ruler.js', 4], ['49_m2_home.js', 1], ['49_m2_lines2_cross.js', 1], ['49_m2_s_area.js', 1], ['49_m2_u_comp.js', 1]].map(([file, n]) => ({ file, find: "sep: ''", replace: "sep: ' '", n,
+    why: '«and» + العدد بمسافة (sayLen بعد gen.rul.and وgen.cp.and)' })),
+  { file: '49_m2_r_len.js', find: "await S('gen.len.tool.' + item.want, { append: true });", replace: "await S('gen.len.tool.' + item.want, { append: true, lc: true });",
+    why: '«We measure it with a ruler.»: الأداة تُقال وحدها في الخيارات بحرفٍ كبير، وتُلحق هنا بالصغير (opt.lc في src/en/11_en_speech.js)' },
+  { file: '49_m2_v_calc.js', find: "else if (item.seq) { for (const x of item.seq) if (x != null) await S(calcw(x), { noGap: true, append: true }); await S('gen.calc.seqQ', { append: true }); }",
+    replace: "else if (item.seq) { for (const [i, x] of item.seq.filter(v => v != null).entries()) await S(calcw(x), { noGap: true, append: true, ...(i ? { sep: ', ' } : {}) }); await S('gen.calc.seqQ', { append: true, sep: '. ' }); }",
+    why: 'المتتالية في إحماء الحساب: «ten, twenty, thirty, fifty. What is the missing number?» لا «ten twenty thirty fifty What is…»' },
   ...LTR_PATCHES,
   ...SYM_PATCHES,
 ];
+/* كلماتٌ قصيرة كلها من حروف النقاط كان يبدّلها جدول الحروف رموزاً («سهل» ← xEL، «بنت» ← BNT، «سم» ← xM): صنّفها التدقيق «رمزاً» فلم تُستخرج
+   للترجمة ولا مفتاح لها في js.json. فهي هنا كلماتٌ بترجمتها، وتغلب الجدول (build/en/jscode.mjs)؛ وما في الكتالوج يغلبها إن أُضيف */
+export const WORDS = { 'سم': 'cm', 'سهل': 'Easy', 'صعب': 'Hard', 'بنت': 'Girl', 'ولد': 'Boy' };
 /* بادئة التخزين: hp_ ← mo_ في كل الشيفرة الإنجليزية (مفاتيح localStorage وقواعد IndexedDB والقفل)، فلا يختلط تقدّم النسختين على العنوان نفسه */
 export const STORE_PREFIX = 'mo_';
