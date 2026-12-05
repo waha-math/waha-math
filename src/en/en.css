@@ -30,3 +30,11 @@ svg text:not([unicode-bidi]) { unicode-bidi: plaintext; }
 .bins:has(.term) .bin svg { max-width: 80px; }
 .bins:has(.term) .bin { grid-template-rows: auto 1fr; align-items: start; }   /* البيان تحت سلّته مباشرةً، والسلال على خطٍّ واحد */   /* السلّة أصغر قليلاً حين تحتها بيانٌ من سطرين، فلا تعلو على ما في المسرح */
 .bin .term .t-en { display: block; font-size: 1.5em; font-weight: 800; }
+/* وفي أزرار الخيارات (.pick): البيان أصغر من سطح المصطلح، فلا يملأ الزرّ بيانُ مصطلحٍ يتكرّر في كل خيار («degrees (درجات · 度 dù)») */
+.pick .term { font-size: .72em; font-weight: 600; }
+.pick .term .t-en { font-size: 1.39em; font-weight: 800; }
+/* خياراتٌ كثيرة في أعمدةٍ ضيّقة (.choices.icons): سطح المصطلح سطرٌ وحده، وبيانه تحته أصغر؛ والكلمة الطويلة («quadrilateral») تنكسر آخراً ولا تُقصّ */
+.choices .pick .term .t-en { display: block; }
+.choices .pick:has(.term) { overflow-wrap: anywhere; line-height: 1.2; }
+.choices.icons .pick:has(.term) { font-size: 15px; padding: 6px 4px; }
+.choices.icons.four .pick:has(.term) { font-size: 13px; }

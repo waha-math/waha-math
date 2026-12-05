@@ -42,8 +42,11 @@ export const PATCHES = [
     why: 'لاحقة الجنس في الفعل («تخطّت/تخطّى») لا مقابل لها في الإنجليزية: الجملة بلا العنصر، فتُترجم كاملةً في js.json' },
   /* ---------- التسمية التي تُطوى سطرين (labelFit) لا تشقّ المصطلح: كانت تقسم عند المسافة في وسط «⁨balance (⁧ميزان⁩ · 天平 tiānpíng)⁩»
      فيبقى نصفا البيان في سطرين ويسقط ما بينهما، ثم يعجز عرض المصطلح عن قراءته (انهيار m1.u4.d2 في التشغيل الآلي) ---------- */
-  { file: '25_ui.js', find: "const w = G(text).split(' '); if (w.length < 2) {", replace: "const w = enLabelWords(G(text)); if (!w) return t; if (w.length < 2) {",
+  { file: '25_ui.js', find: "const w = G(text).split(' '); if (w.length < 2) {", replace: "const w = enLabelWords(G(text)); if (!w) { t.dataset.maxw = maxW; return t; } if (w.length < 2) {",
     why: 'كلمات التسمية بلا شقّ المصطلح، والتسمية ذات المصطلح الواحد يطويها termSvg (src/en/03_en_terms.js)' },
+  { file: '49_m3_b_diag4b.js', find: "const W = labelText('famReflex').split(' '),", replace: "const W = enWords(labelText('famReflex')),", why: 'تسمية «أكبر من نصف دورة» سطران بالكلمات لا يُشقّ فيهما المصطلح' },
+  { file: '49_m4_c_proof.js', find: 'for (const L of [P, [P[0], ...P[1].split(/\\s+/)]]) {', replace: 'for (const L of [P, [P[0], ...enHalves(P[1])]]) {',
+    why: 'بطاقة المستوى الثاني بثلاثة أسطر: شطرها الثاني نصفان بالكلمات لا كلمةٌ في كل سطر، ولا يُشقّ مصطلح (enHalves في src/en/03_en_terms.js)' },
   ...LTR_PATCHES,
   ...SYM_PATCHES,
 ];
