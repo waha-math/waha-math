@@ -2,7 +2,7 @@
 #   out-en/site/: الصفحة + ملف التثبيت (manifest بالإنجليزية) + عامل خدمة ذاكرته math-oasis-* ورسالته math-oasis-voice (لا waha-math-*: فلا يحذف أحدُ العاملين
 #   ذاكرةَ الآخر عند التفعيل)، والتخزين في الصفحة نفسها ببادئة mo_ (src/en/patches.mjs). ولا أصوات بشرية: فهرسٌ فارغ، والنطق بأصوات الجهاز.
 # الاستعمال من جذر المستودع، بعد node build/build.mjs --lang en: python3 platforms/make_web_en.py [مجلد الإخراج=out-en]
-# (أندرويد وويندوز للإنجليزية يحتاجان معرّف تطبيقٍ واسماً وأيقونةً خاصة بهما: لم يُجهَّزا بعد)
+# (وأندرويد وويندوز للإنجليزية، ومعهما الويب بهذا السكربت: platforms/make_platforms_en.py)
 import hashlib, json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

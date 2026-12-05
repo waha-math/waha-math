@@ -11,7 +11,7 @@ function pickVoice() { try { const v = speechSynthesis.getVoices(), f = (...rx) 
     VOICE = VOICES.en;
     if (VOICE && NO_TTS === 'novoice') NO_TTS = false; else if (!VOICE && v.length && !NO_TTS) NO_TTS = 'novoice'; } catch (e) { VOICE = null; VOICES = { en: null, ar: null, zh: null }; } }
 /* حال الصوت للكبار: صوتٌ إنجليزي في الجهاز (لا حزمة صوت بشري في الإنجليزية) */
-function voiceState() { if (window.AndroidBridge && window.AndroidBridge.ttsState) { let s = 0; try { s = window.AndroidBridge.ttsState(); } catch (e) {} return s === 1 ? 'ok' : s === 2 ? 'none' : 'wait'; }
+function voiceState() { if (window.AndroidBridge && window.AndroidBridge.ttsState) { let s = 0; try { s = window.AndroidBridge.ttsState(); } catch (e) {} return s === 1 ? 'ok' : s >= 2 ? 'none' : 'wait'; }   /* Math Oasis على أندرويد: 1 صوت إنجليزي، 3 محركٌ بلا إنجليزي (المصطلح بالعربية والصينية إن وُجدتا)، 2 لا محرك */
   if (VOICE) return 'ok'; if (NO_TTS) return 'none'; return 'wait'; }
 try { pickVoice(); speechSynthesis.addEventListener('voiceschanged', () => { pickVoice(); if (typeof voiceNote === 'function') voiceNote(); }); } catch (e) {}
 const SEG_LANG = { en: 'en-US', ar: 'ar-SA', zh: 'zh-CN' };

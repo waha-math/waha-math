@@ -11,8 +11,10 @@
 #   (ز) الرموز والاتجاه: حروف البرهان اللاتينية (pfLetters، وأداة التنكير «A» لا تُمسّ)، والمعادلة y = −2x + 3 من اليسار، والمحوران x وy،
 #       ونصوص الرسم مرتّبةٌ بحرفها الأول (unicode-bidi: plaintext)، والرسوم من اليسار: رؤوس الشكل من الأعلى على اليسار مع عقارب الساعة،
 #       وإطار العشرة، وبطاقات الأرقام، وصفّ النمط
+#   (ح) المنصّات (platforms/make_platforms_en.py): أندرويد بمعرّف com.waha.math.en واسم Math Oasis وسلطة ملفاتٍ مستقلة، وويندوز بمعرّفه واسمه،
+#       وجسر أندرويد الإنجليزي (بجسرٍ أصليٍّ مُحاكى): كل مقطعٍ بلغته (en-US ثم ar ثم zh-CN)، وبلا إنجليزي (الحال 3) يُنطق المصطلح وحده
 #   ولقطات: الخريطة، ووسط الدرس (المصطلح في الرسم)، وآخره، ولوحة الكبار ← test/out/en/
-# الاستعمال: python3 test/en_run.py   (SKIP_BUILD=1 لا يبني؛ EN_ONLY=a,b,c,d,e,f,g لبعضها). يخرج بـ 1 مع أي إخفاق، وآخر سطر FAILS: N
+# الاستعمال: python3 test/en_run.py   (SKIP_BUILD=1 لا يبني؛ EN_ONLY=a,b,c,d,e,f,g,h لبعضها). يخرج بـ 1 مع أي إخفاق، وآخر سطر FAILS: N
 import json as _json
 GL = _json.load(open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'i18n', 'glossary.json'), encoding='utf-8'))['terms']
 import asyncio, json, os, re, subprocess, sys
@@ -238,9 +240,56 @@ async def symbols_ltr():
         check('(ز) لا أخطاء في الصفحة', not errs, errs[:3])
         await b.close()
 
+def platforms_en():
+    """(ح) ملفات المنصّات الإنجليزية"""
+    import tempfile; out = tempfile.mkdtemp(prefix='mo_plat_')
+    r = run(['python3', 'platforms/make_platforms_en.py', out], timeout=600)
+    check('(ح) make_platforms_en.py', r.returncode == 0, (r.stderr or r.stdout)[-400:])
+    if r.returncode: return None
+    rd = lambda *a: open(os.path.join(out, *a), encoding='utf-8').read()
+    g = rd('android', 'app', 'build.gradle'); man = rd('android', 'app', 'src', 'main', 'AndroidManifest.xml'); st = rd('android', 'app', 'src', 'main', 'res', 'values', 'strings.xml')
+    check('(ح) أندرويد: com.waha.math.en واسم Math Oasis وسلطة ملفاتٍ مستقلة', 'applicationId "com.waha.math.en"' in g and '>Math Oasis<' in st and 'com.waha.math.en.files' in man and 'com.waha.math.files"' not in man, '')
+    check('(ح) أندرويد: الصفحة الإنجليزية في assets/www', '<html lang="en" dir="ltr">' in rd('android', 'app', 'src', 'main', 'assets', 'www', 'index.html'))
+    pk = json.loads(rd('desktop', 'package.json'))
+    check('(ح) ويندوز: appId واسمٌ مستقلان', pk['build']['appId'] == 'com.waha.math.en' and pk['productName'] == 'Math Oasis' and pk['name'] == 'math-oasis', (pk['build']['appId'], pk['productName']))
+    check('(ح) الويب: صفحة وعامل خدمة math-oasis', "'math-oasis-" in rd('site', 'sw.js') and os.path.exists(os.path.join(out, 'site', 'index.html')))
+    ar = [l for l in run(['git', 'status', '--porcelain', '--', 'platforms/android', 'platforms/desktop', 'platforms/web']).stdout.splitlines() if l.strip()]
+    check('(ح) ملفات المنصّات العربية لم تتغيّر', not ar, ar[:5])
+    return os.path.join(out, 'android-www', 'index.html')
+
+BRIDGE = """(cfg) => { const log = window.__bl = []; let q = [], cur = null;
+  const ev = (t, id) => window.__ttsEvent && window.__ttsEvent(t, id);
+  const next = () => { if (cur || !q.length) return; cur = q.shift(); const c = cur; setTimeout(() => { ev('start', c.id); setTimeout(() => { cur = null; ev('end', c.id); next(); }, 60); }, 10); };
+  window.AndroidBridge = { ttsState: () => cfg.state, ttsLangs: () => cfg.langs,
+    speak(id, text) { log.push(['speak', text]); setTimeout(() => ev('error', id), 5); },
+    speakLang(id, text, rate, pitch, lang) { log.push([lang, text]); if (!cfg.langs.split(',').some(l => lang.startsWith(l.slice(0, 2)))) { setTimeout(() => ev('error', id), 5); return; } q.push({ id }); next(); },
+    cancel() { q = []; cur = null; }, saveFile() {}, printPage() {} }; }"""
+
+async def android_en(page):
+    async with async_playwright() as p:
+        res = {}
+        for name, cfg in (('all', {'state': 1, 'langs': 'en-US,ar,zh-CN'}), ('noen', {'state': 3, 'langs': 'ar,zh-CN'})):
+            b = await p.chromium.launch(); ctx = await b.new_context(**p.devices['Pixel 5']); pg = await ctx.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.add_init_script('(' + BRIDGE + ')(' + json.dumps(cfg) + ')')
+            await pg.goto('file://' + page); await pg.wait_for_timeout(700)
+            await pg.click('#startBtn'); await pg.wait_for_timeout(200); await pg.click('.av[data-av="f3"]'); await pg.click('#pSave'); await pg.wait_for_timeout(400)
+            r = await pg.evaluate("""async () => { hush(); CUR = { id: 'm1.u1.d1' }; $('#home').hidden = true; $('#lesson').hidden = false; window.__bl.length = 0;
+              const [w, i, t] = lineOf('exp.03', LDATA['m1.u1.d1']); await say(w, i, t, { free: true }); return { log: window.__bl.slice(), st: voiceState() }; }""")
+            res[name] = (r, errs); await b.close()
+        L = [x[0][:2] for x in res['all'][0]['log']]
+        check('(ح) جسر أندرويد الإنجليزي: كل مقطعٍ بلغته (en-US ثم ar ثم zh-CN)', L[:4] == ['en', 'ar', 'zh', 'en'] and 'sp' not in L, L)
+        L2 = [x[0][:2] for x in res['noen'][0]['log']]
+        check('(ح) جسر أندرويد بلا إنجليزي (الحال 3): المصطلح يُنطق بالعربية والصينية، والإنجليزي صامت، وحال الصوت «none»',
+              L2[:2] == ['ar', 'zh'] and 'en' not in L2 and res['noen'][0]['st'] == 'none', (L2, res['noen'][0]['st']))
+        check('(ح) لا أخطاء في صفحة أندرويد', not (res['all'][1] + res['noen'][1]), (res['all'][1] + res['noen'][1])[:3])
+
 if want('b') or want('c'): asyncio.run(speech_and_terms())
 if want('f'): asyncio.run(panel_voice())
 if want('g'): asyncio.run(symbols_ltr())
+if want('h'):
+    _pg = platforms_en()
+    if _pg: asyncio.run(android_en(_pg))
 if want('d') or want('e'): asyncio.run(shots_and_panel())
 
 # (د) الدرس النموذجي بالسائق الآلي بمسارين، وما يُرى بالعربية أو الصينية خارج المصطلحات
