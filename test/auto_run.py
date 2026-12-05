@@ -217,13 +217,13 @@ WATCH = """() => { window.__shown = []; const s = document.querySelector('#say')
 LEAKED = """() => { const L = CUR && LDATA[CUR.id]; const w = L && L.chaos && L.chaos.wrong; if (!w) return null; const t = G(lineOf(w, L)[2]); if (window.__obs) window.__obs.disconnect();
   const x = (window.__shown || []).find(([s, h]) => !h && s === t); return x ? x[0] : null; }"""
 # D256: كل حرف يقرؤه الطفل في الدرس (الفقاعة، والخيارات، والسلال، ونصوص الرسم) يرسمه المتصفح فعلاً بخط القراءة، لا ببديل من خطوط النظام
-READ_FONT = 'Waha Naskh'; READ_SEL = '#say, .choices .pick, .bin, #stage svg text'
+READ_FONT = 'Waha Naskh'; READ_FONTS = {'Waha Andika', 'Waha Naskh', 'Waha SC'} if SP == 'mo_' else {READ_FONT}; READ_SEL = '#say, .choices .pick, .bin, #stage svg text'
 async def font_fallbacks(cdp):
   root = (await cdp.send('DOM.getDocument', {'depth': -1}))['root']['nodeId']; out = []
   for i in (await cdp.send('DOM.querySelectorAll', {'nodeId': root, 'selector': READ_SEL}))['nodeIds']:
     try: fs = (await cdp.send('CSS.getPlatformFontsForNode', {'nodeId': i}))['fonts']
     except Exception: continue
-    other = [f['familyName'] for f in fs if f['familyName'] != READ_FONT]
+    other = [f['familyName'] for f in fs if f['familyName'] not in READ_FONTS]   # والإنجليزية بخطوطها الثلاثة المضمّنة (Andika للاتيني، Naskh للعربي في المصطلح، SC للصيني؛ D256)
     if other: out.append((tuple(other), (await cdp.send('DOM.getOuterHTML', {'nodeId': i}))['outerHTML'][:90]))
   return out
 
@@ -411,7 +411,8 @@ async def main():
     print('twins missing:', missing); [print(' ', t, 'revealed', n, 'twins', tw_seen.get(t, 0)) for t, n in want.items() if n > tw_seen.get(t, 0)]
     clips = set(await pg.evaluate("() => window.__clips || []"))
     ids = set(json.load(open(os.path.join(HERE, '..', 'dist', 'script_m1.xlsx.ids.json'))))
-    miss = sorted(clips - ids)                       # كل جملة منطوقة لها سطر في جدول التسجيل (القسم 12 من الميثاق)
+    miss = sorted(clips - ids) if SP != 'mo_' else []   # (الإنجليزية بلا تسجيلات بشرية: أصوات الجهاز وحدها، فلا جدول تسجيل تُطابقه)
+    # كل جملة منطوقة لها سطر في جدول التسجيل (القسم 12 من الميثاق)
     print('clips spoken: %d unique, %d of %d recording ids; NOT in script: %d' % (len(clips), len(clips & ids), len(ids), len(miss))); [print('  ', m) for m in miss[:20]]
     all_ids = await pg.evaluate("() => UNITS.flatMap(u => u.lessons)")   # كل درس انتهى، ولا درس توقّف أو دار في حلقة أو انهار (الفحص المستقل الخامس، ج1)
     blocked = [r for r in report if r[1] in ('CRASH', 'LOOP', 'STUCK', 'stuck')]; not_done = [i for i in all_ids if (not ONLY_SET or i in ONLY_SET) and not any(r[0] == i and r[1] == 'done' for r in report)]

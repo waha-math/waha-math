@@ -39,9 +39,23 @@ if os.environ.get('SKIP_BUILD') != '1':
     for args in (['--draft', '--dev'], ['--draft']):
         r = run(['node', 'build/build.mjs', '--lang', 'en', *args], timeout=900)
         check('البناء الإنجليزي ' + ' '.join(args), r.returncode == 0, (r.stderr or r.stdout).strip().splitlines()[-1:] if r.returncode else '')
-    # وبلا --draft يتوقّف البناء عند ما لم يُترجم (ضابط: البناء الكامل مقفلٌ حتى تكتمل الترجمة)
-    r = run(['node', 'build/build.mjs', '--lang', 'en', '--dev'], timeout=900)
-    check('البناء بلا --draft يتوقّف عند نصٍّ بلا ترجمة', r.returncode != 0 and 'بلا ترجمة' in (r.stderr + r.stdout))
+    # والبناء الكامل (بلا --draft) ينجح بالكتالوج الحقيقي، وقد اكتملت الترجمة
+    for args in (['--dev'], []):
+        r = run(['node', 'build/build.mjs', '--lang', 'en', *args], timeout=900)
+        check('البناء الإنجليزي الكامل ' + ' '.join(args), r.returncode == 0, (r.stderr or r.stdout).strip().splitlines()[-1:] if r.returncode else '')
+    # وبلا --draft يتوقّف البناء عند نصٍّ بلا ترجمة: بكتالوجٍ مؤقت (EN_CATALOG، نسخةٌ من i18n/en) ينقصه مفتاحٌ من الدرس النموذجي، لا بالكتالوج الحقيقي.
+    # والبناء يُكتب في مجلّدٍ مؤقت (EN_DIST) فلا يمسّ dist إن نجح خطأً
+    import shutil, tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        cat = os.path.join(tmp, 'en'); shutil.copytree(os.path.join(ROOT, 'i18n', 'en'), cat)
+        pf = os.path.join(cat, 'content', 'm1.u1.json'); part = json.load(open(pf, encoding='utf-8'))
+        gone = next(k for k, v in part.items() if isinstance(v, str) and v and 'دَائِرَة' in k); del part[gone]
+        json.dump(part, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        env = dict(os.environ, EN_CATALOG=cat, EN_DIST=os.path.join(tmp, 'dist'))
+        r = run(['node', 'build/build.mjs', '--lang', 'en', '--dev'], timeout=900, env=env)
+        check('البناء بلا --draft يتوقّف عند نصٍّ بلا ترجمة (كتالوجٌ مؤقت ينقصه مفتاح)', r.returncode != 0 and 'بلا ترجمة: 1' in (r.stderr + r.stdout), (r.stderr + r.stdout).strip().splitlines()[-1:])
+        r = run(['node', 'build/build.mjs', '--lang', 'en', '--draft', '--dev'], timeout=900, env=env)
+        check('والمسودّة بالكتالوج نفسه تنجح وتعدّ ما بقي (1)', r.returncode == 0 and 'بلا ترجمة: 1' in r.stdout, (r.stderr or r.stdout).strip().splitlines()[-1:])
 
 # (ب1) التوسيع عند البناء
 if want('b'):
