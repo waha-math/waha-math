@@ -12,6 +12,8 @@ OUT = os.environ.get('OUT', os.path.join(HERE, 'out', 'auto')); os.makedirs(OUT,
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'ok'; PATH = sys.argv[2] if len(sys.argv) > 2 else 'screen'; GENDER = sys.argv[3] if len(sys.argv) > 3 else 'f'
 MAXL = int(sys.argv[4]) if len(sys.argv) > 4 else 99; SEED = os.environ.get('SEED', '7'); SHOTS = os.environ.get('SHOTS', '1') == '1'
 URL = 'file://' + os.path.abspath(FILE) + '#fast&seed=' + SEED
+# بادئة التخزين: hp_ في العربية، وmo_ في النسخة الإنجليزية (FILE=dist/math_oasis.dev.html؛ src/en/patches.mjs)
+SP = os.environ.get('STORE_PREFIX') or ('mo_' if 'math_oasis' in os.path.basename(FILE) else 'hp_')
 # أخطاء deepall وremedialdeep بالمحاولات: البند بخطوتين (نعم/لا ثم السبب، أو لمستان) محاولة واحدة، فيبلغ الكشف ثم التوأم (Gate S2-U4: كانت تُعدّ خطوات
 # السؤال، فيُصاب البند في محاولته الثالثة بلا كشف ويُحسب «بلا توأم»). tryN: [رقم البند، محاولته] من المحرّك؛ وبلا tryN (نسخة أقدم) تُعدّ الخطوات كما كانت
 def deep_n(v): return len(v[1]) if isinstance(v, list) else v
@@ -233,9 +235,10 @@ async def main():
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e) + ' | ' + ' <- '.join(l.strip().split(' (')[0].replace('at ', '') + ':' + (l.rsplit(':', 2)[-2] if l.count(':') >= 2 else '?') for l in (e.stack or '').split('\n')[1:9]))); pg.on('console', lambda m: errs.append('console: ' + m.text) if (m.type == 'error' and 'ERR_TUNNEL' not in m.text and 'ERR_NAME' not in m.text and not ('ERR_FILE_NOT_FOUND' in m.text and (m.location or {}).get('url', '').endswith('/voice/index.js'))) or (m.type == 'warning' and 'keyframe' in m.text.lower()) else None)   # الخط من الشبكة يفشل في البيئة المغلقة فلا يُعدّ؛ وفهرس حزمة الصوت voice/index.js غائبٌ عن بيئة الفحص (يُبنى من مستودع الأصوات)، فغيابه وحده بالاسم لا يُعدّ (Gate، 18 نوفمبر 2026)
     cdp = await ctx.new_cdp_session(pg); await cdp.send('DOM.enable'); await cdp.send('CSS.enable'); fontfb = {}
     if os.environ.get('TXDBG'): await pg.add_init_script('window.__TXDBG = 1')
+    if os.environ.get('INIT_JS'): await pg.add_init_script(path=os.environ['INIT_JS'])   # سكربتٌ قبل الصفحة (test/en_trace.js: ما يُرى بالعربية في النسخة الإنجليزية)
     if os.environ.get('RM') == '1': await pg.add_init_script(RMDET)   # تقليل الحركة: الكاشف قبل أيّ شيفرةٍ في الصفحة   # تفاصيل الرسم الخارج عن الإطار
     await pg.goto(URL); await pg.wait_for_timeout(500)
-    await pg.evaluate("localStorage.setItem('hp_settings', JSON.stringify({sessionMax: 0}))"); await pg.reload(); await pg.wait_for_timeout(500)
+    await pg.evaluate("localStorage.setItem('" + SP + "settings', JSON.stringify({sessionMax: 0}))"); await pg.reload(); await pg.wait_for_timeout(500)
     if SHOTS: await pg.screenshot(path=OUT + '/00_start.png')
     await pg.click('#startBtn'); await pg.wait_for_timeout(300)
     if SHOTS: await pg.screenshot(path=OUT + '/01_profile.png')
@@ -387,12 +390,12 @@ async def main():
         if st['go']: await pg.click('#go'); idle = 0; await pg.wait_for_timeout(30); continue
         idle += 1; await pg.wait_for_timeout(50)
         if idle > 300: stuck = True; report.append([tid, 'STUCK', sc, st['say'][:60], st['auto']]); await pg.screenshot(path=OUT + '/stuck_%s.png' % tid.replace('.', '_')); break
-      prog = await pg.evaluate("(id) => { const k = Object.keys(localStorage).find(k => k.startsWith('hp_prog:')); const P = JSON.parse(localStorage.getItem(k) || '{}'); return P[id] || null; }", tid)
+      prog = await pg.evaluate("(id) => { const k = Object.keys(localStorage).find(k => k.startsWith('" + SP + "prog:')); const P = JSON.parse(localStorage.getItem(k) || '{}'); return P[id] || null; }", tid)
       report.append([tid, 'done' if not stuck else 'stuck', round(time.time() - t0, 1), 'acts=%d' % len(acts), json.dumps({k: prog.get(k) for k in ('done', 'mastered', 'deferred', 'entry', 'path', 'score', 'of')} if prog else None, ensure_ascii=False)])
       print('..', *report[-1], flush=True)              # تقدّم مرئي أثناء التشغيل الطويل
       if stuck or crashes > 2: break
-    errlog = await pg.evaluate("() => { const k = Object.keys(localStorage).find(k => k.startsWith('hp_log:')); const L = JSON.parse(localStorage.getItem(k) || '{}'); return (L.errors || []).map(e => e.scene + ' ' + e.msg.split('file:').map((x,i)=>i? x.slice(x.indexOf('.html:')+6):x).join('@').slice(0, 900)); }")
-    bad = await pg.evaluate("() => { const k = Object.keys(localStorage).find(k => k.startsWith('hp_log:')); const L = JSON.parse(localStorage.getItem(k) || '{}'); return (L.attempts || []).filter(a => a.ok === false && /^(mastery|test|review)/.test(a.scene || '')).map(a => [a.lesson, a.scene, a.type, a.tag, JSON.stringify(a.ans), a.err]); }")
+    errlog = await pg.evaluate("() => { const k = Object.keys(localStorage).find(k => k.startsWith('" + SP + "log:')); const L = JSON.parse(localStorage.getItem(k) || '{}'); return (L.errors || []).map(e => e.scene + ' ' + e.msg.split('file:').map((x,i)=>i? x.slice(x.indexOf('.html:')+6):x).join('@').slice(0, 900)); }")
+    bad = await pg.evaluate("() => { const k = Object.keys(localStorage).find(k => k.startsWith('" + SP + "log:')); const L = JSON.parse(localStorage.getItem(k) || '{}'); return (L.attempts || []).filter(a => a.ok === false && /^(mastery|test|review)/.test(a.scene || '')).map(a => [a.lesson, a.scene, a.type, a.tag, JSON.stringify(a.ans), a.err]); }")
     print('unnamed targets:', len(noname)); [print(' ', k, v) for k, v in list(noname.items())[:20]]
     print('tap conflicts:', len(taps)); [print(' ', v, *k) for k, v in list(taps.items())[:20]]
     if MODE == 'failreview': print('redo lessons (two review errors):', sorted(redo_seen), 'still pending:', await pg.evaluate("() => Object.keys(PROG.redo || {})"))
@@ -416,9 +419,11 @@ async def main():
     # وما كتبه المسار كله يجتاز قواعد التخزين المتداخلة (الفحص الخصم A05): نسخته الاحتياطية تُقبل، وفتحه من جديد لا يُسقط شيئاً
     VALID = "() => { const c = backupCheck(JSON.stringify(backupData())); const bad = []; for (const k of backupKeysNow()) { const v = JSON.parse(localStorage.getItem(k)); const b = []; BACKUP_RULE[backupKind(k)](v, b, k); bad.push(...b); } return { ok: !!c.ok, why: c.why || null, at: c.at || null, bad: bad.slice(0, 8), repaired: STORE_ISSUES.repaired }; }"
     rmv = await pg.evaluate('() => window.__rmV || []') if os.environ.get('RM') == '1' else []   # قبل إعادة فتح الصفحة
+    if os.environ.get('TRACE_OUT'): json.dump(await pg.evaluate('() => window.__trace || null'), open(os.environ['TRACE_OUT'], 'w'), ensure_ascii=False)   # ما جمعه INIT_JS (قبل إعادة فتح الصفحة في فحص التخزين)
     sv1 = await pg.evaluate(VALID); await pg.goto('about:blank'); await pg.goto(URL); await pg.wait_for_timeout(600); sv2 = await pg.evaluate(VALID)
     store_bad = [x for x in (sv1, sv2) if not x['ok'] or x['bad'] or x['repaired']]
-    await pg.screenshot(path=OUT + '/99_home.png'); await b.close()
+    await pg.screenshot(path=OUT + '/99_home.png')
+    await b.close()
     for r in report: print(*r)
     print('storage invalid:', len(store_bad)); [print(' ', json.dumps(x, ensure_ascii=False)[:400]) for x in store_bad]
     print('errors:', len(errs)); [print(' ', e[:400]) for e in errs[:30]]
