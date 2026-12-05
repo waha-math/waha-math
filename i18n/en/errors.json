@@ -1,0 +1,20 @@
+{
+ "خطأ عام": "General mistake",
+ "كَمْ رَأْسًا لَهُ؟ {عُدَّهَا|عُدِّيهَا} {بِعَيْنَيْكَ|بِعَيْنَيْكِ}.": "How many [[vertex|vertices|pl]] does it have? Count them with your eyes.",
+ "كَمْ رَأْسًا لَهُ؟ وَهَلْ تَغَيَّرَتْ حَوَافُّهُ حِينَ مَالَ؟": "How many [[vertex|vertices|pl]] does it have? And did its [[edge|edges|pl]] change when it tilted?",
+ "كَيْفَ حَافَّتُهُ: مُنْحَنِيَةٌ أَمْ مُسْتَقِيمَةٌ؟": "What is its [[edge]] like: [[curved]] or [[straight]]?",
+ "لم يعدّ الرؤوس": "Did not count the vertices",
+ "لم ينتبه للحافة المنحنية": "Missed the curved edge",
+ "لَوْ أَدَرْنَاهُ، هَلْ يَصِيرُ خَطًّا رَقِيقًا؟": "If we turned it, would it become a thin line?",
+ "لَوْ أَعَدْنَاهُ مُسْتَقِيمًا، مَاذَا يَصِيرُ؟": "If we turned it back upright, what would it be?",
+ "لِنُفَكِّرْ مَعًا: مَاذَا {تَرَى|تَرَيْنَ} إِذَا {نَظَرْتَ|نَظَرْتِ} جَيِّدًا؟": "Let's think together: what do you see if you look carefully?",
+ "مَا الَّذِي يَدُلُّنَا هُنَا؟ هَيَّا نَنْظُرُ مِنْ جَدِيدٍ.": "What tells us the answer here? Let’s look again.",
+ "هَلْ حَافَّتُهُ عَلَى البُعْدِ نَفْسِهِ مِنَ الوَسَطِ فِي كُلِّ مَكَانٍ؟": "Is its [[edge]] the same distance from the middle all the way around?",
+ "هَلْ حَوَافُّهُ مُسْتَقِيمَةٌ؟ وَكَمْ رَأْسًا تَصْنَعُ؟": "Are its [[edge|edges|pl]] [[straight]]? And how many [[vertex|vertices|pl]] do they make?",
+ "هَلْ لَهُ سُمْكٌ، أَمْ هُوَ رَقِيقٌ كَالوَرَقِ؟": "Is it thick, or thin like paper?",
+ "هَلْ هُوَ مُتَسَاوٍ مِنْ كُلِّ الجِهَاتِ، أَمْ مَمْطُوطٌ؟": "Is it the same in every direction, or stretched?",
+ "هَلْ يَتَوَقَّفُ الإِصْبَعُ عَلَى حَافَّتِهِ؟ هَلْ لَهُ رُؤُوسٌ؟": "Does your finger stop on its [[edge]]? Does it have [[vertex|vertices|pl]]?",
+ "يظن البيضاوي الممطوط دائرة": "Thinks a stretched oval is a circle",
+ "يظن المربع المائل شكلاً آخر": "Thinks a tilted square is another shape",
+ "يعدّ الشكل الورقي مجسّماً": "Takes a flat paper shape for a solid"
+}

@@ -1,0 +1,18 @@
+{
+ "<p><b>تعذّر فتح التطبيق.</b></p><p>أغلقوه وافتحوه من جديد. وإن تكرّر هذا فالتقدّم محفوظ في الجهاز، والنسخة الاحتياطية من لوحة الكبار تنقله.</p>": "<p><b>The app could not open.</b></p><p>Close it and open it again. If this keeps happening, progress is saved on the device, and the backup in the grown-ups’ panel can move it.</p>",
+ "<p><b>لم يعمل التطبيق على هذا الجهاز.</b></p>": "<p><b>The app did not work on this device.</b></p>",
+ "<p>متصفّح الجهاز أقدم مما يحتاجه التطبيق. في أندرويد: حدّثوا «Android System WebView» و«Chrome» من متجر Play ثم افتحوا التطبيق من جديد. وفي غيره: افتحوه في نسخة حديثة من Chrome أو Edge أو Safari.</p>": "<p>This device’s browser is older than the app needs. On Android: update “Android System WebView” and “Chrome” from the Play Store, then open the app again. Elsewhere: open it in a recent version of Chrome, Edge or Safari.</p>",
+ "أرقامي": "My numbers",
+ "أعد الجملة": "Say it again",
+ "الخروج إلى الخريطة": "Back to the map",
+ "المَرْحَلَةُ الأُولَى: البُذُورُ": "Stage One: The Seeds",
+ "تخطَّ القراءة": "Skip the reading",
+ "دروس الواحة": "Oasis lessons",
+ "كتم الصوت أو تشغيله": "Sound on or off",
+ "للكبار": "For grown-ups",
+ "معرضي وصيد الأشكال بالكاميرا": "My gallery and shape hunting with the camera",
+ "ملفّي وأطفال الجهاز": "My profile and the children on this device",
+ "هل نفكّر معاً؟": "Shall we think together?",
+ "واحة الرياضيات": "Math Oasis",
+ "وَاحَةُ الرِّيَاضِيَّاتِ": "Math Oasis"
+}
