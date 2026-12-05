@@ -10,6 +10,7 @@ import { loadContent } from './content.mjs';
 import { CAT, I18N, ROOT, contentKeys, loadPart, partFile, loadGlossary } from './en/catalog.mjs';
 import { collectJs, htmlKeys, guardKeys } from './en/jscode.mjs';
 import { PATCHES } from '../src/en/patches.mjs';
+import { LTR_KEPT } from '../src/en/patches_ltr.mjs';
 import { checkValue } from './en/lint_en.mjs';
 const read = p => readFileSync(p, 'utf8');
 const TODO = join(CAT, '_todo');
@@ -71,10 +72,13 @@ function audit() {
     if (!/append: true/.test(l)) return; const ids = [...new Set([...l.matchAll(/'(gen\.[A-Za-z0-9_.]+)'/g)].map(m => m[1]))]; const nums = /num[wcx2]*\(/.test(l) ? ' + عدد' : '';
     comp.push(`| ${f}:${i + 1} | ${ids.length ? ids.map(x => '`' + x + '`').join(' ') : '—'}${nums} |`); });
   md += `\n## الجمل المركّبة من مقاطع (${comp.length} موضعاً)\n\nالمقطع الثاني يُلحق بالأول في الفقاعة (append) ويُقال بعده، فترتيب الكلمات بالإنجليزية يتبع ترجمة كل مقطع وحده. والنمط الغالب «سؤالٌ ينتهي بنقطتين + عدد» («Touch the number card:» + «seven») يصحّ بالإنجليزية كما هو؛ والمقطع الذي يقع في وسط جملة («كَمْ يَحْتَاجُ» + العدد + «لِيَصِيرَ عَشَرَةً؟») يُترجم ليصحّ الترتيب نفسه («How many more does» + «seven» + «need to make ten?»). انظر i18n/README.md، «الجمل المركّبة».\n\n| الموضع | الجمل |\n|---|---|\n` + comp.join('\n') + '\n';
-  /* رسومٌ مرتّبة من اليمين: العنصر الأول في أقصى اليمين («330 - i * 54»)، فترتيب القراءة فيها عربي. لم تُقلب بعد: تُراجع مشهداً مشهداً (المسرح لا يُعكس كلّه: نصوصه وأشكاله تنعكس معه) */
+  /* رسومٌ مرتّبة من اليمين: العنصر الأول في أقصى اليمين («330 - i * 54»)، فترتيب القراءة فيها عربي؛ والإنجليزية تقلبها برقع src/en/patches_ltr.mjs مشهداً مشهداً (المسرح لا يُعكس كلّه: نصوصه وأشكاله تنعكس معه) */
   const rtl = []; for (const f of readdirSync(join(ROOT, 'src', 'js')).filter(f => f.endsWith('.js')).sort()) read(join(ROOT, 'src', 'js', f)).split('\n').forEach((l, i) => {
-    const m = l.replace(/\/\*[\s\S]*?\*\//g, '').match(/\b[1-3]\d\d - [a-z]+ \* \d+/g); if (m) rtl.push(`| ${f}:${i + 1} | \`${[...new Set(m)].join('`، `')}\` |`); });
-  md += `\n## رسومٌ مرتّبة من اليمين (${rtl.length} موضعاً، لم تُقلب)\n\nالعنصر الأول في أقصى يمين المسرح (عدّ الشارات، وبطاقات الأرقام، وصفوف الأشياء)، فالترتيب عربيٌّ في النسخة الإنجليزية. لا يُعكس المسرح كلّه (النصوص والأشكال غير المتماثلة تنعكس معه)، فتُراجع مشهداً مشهداً، ويُكتب النصّ الإنجليزي بما يفعله الرسم («starting with the top one on the right» في m1.u1.d1/wk.01) حتى تُقلب.\n\n| الموضع | النمط |\n|---|---|\n` + rtl.join('\n') + '\n';
+    const m = l.replace(/\/\*[\s\S]*?\*\//g, '').match(/\b[1-3]\d\d - [a-z]+ \* \d+/g); if (!m) return;
+    /* قُلب إن كانت في السطر رقعةٌ من src/en/patches_ltr.mjs، وإلا فسبب إبقائه من LTR_KEPT */
+    const flip = PATCHES.some(P => P.file === f && P.why.startsWith('من اليسار') && l.includes(P.find.split('\n')[0])), kept = Object.entries(LTR_KEPT).find(([k]) => k.startsWith(f + ':') && k.slice(f.length + 1).split(/[\/-]/).some(n => +n === i + 1 || (k.includes('-') && i + 1 >= +k.slice(f.length + 1).split('-')[0] && i + 1 <= +k.split('-')[1])));
+    rtl.push(`| ${f}:${i + 1} | \`${[...new Set(m)].join('`، `')}\` | ${flip ? 'قُلب' : kept ? 'باقٍ: ' + cell(kept[1]) : '**لم يُراجَع**'} |`); });
+  md += `\n## رسومٌ مرتّبة من اليمين (${rtl.length} موضعاً: قُلب ${rtl.filter(r => r.includes('| قُلب |')).length})\n\nالعنصر الأول في أقصى يمين المسرح في العربية. في الإنجليزية تُرتَّب من اليسار برقع src/en/patches_ltr.mjs (كل رقعة تطابق مصدرها وإلا توقّف البناء)، ومعها دوالّ عامة لا يكشفها هذا النمط: worldPoly (الرؤوس من الأعلى على اليسار مع عقارب الساعة)، وإطار العشرة، وcardRow، وlayoutPts، ولوحة الفئات، وصفّ النمط. ولا يُقلب ما كان حركةً نحو شيءٍ مرسوم، أو y لا x، أو هندسةً لا ترتيب قراءة (LTR_KEPT). والنصّ الإنجليزي يصف ما يفعله الرسم بعد القلب («starting with the top one on the left»).\n\n| الموضع | النمط | في الإنجليزية |\n|---|---|---|\n` + rtl.join('\n') + '\n';
   writeFileSync(join(I18N, 'js_audit.md'), md);
   console.log('كُتب i18n/js_audit.md:', Object.entries(by).map(([c, a]) => `${c} ${a.length} (${uniq(a)})`).join('، '));
 }
