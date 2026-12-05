@@ -1,0 +1,975 @@
+{
+ "note": "يكتبه tools/fonts/make_fonts_en.py؛ لا يُعدَّل باليد",
+ "glossary": "i18n/glossary.sample.json",
+ "zh": "三圆弯形方曲椭正点状的直角边长顶",
+ "faces": [
+  {
+   "family": "Waha Andika",
+   "weight": "400",
+   "file": "WahaAndika-latin-400.woff",
+   "format": "woff",
+   "role": "latin",
+   "source": "Andika by SIL International (@fontsource/andika, latin)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     32,
+     126
+    ],
+    [
+     160,
+     255
+    ],
+    [
+     305,
+     305
+    ],
+    [
+     338,
+     339
+    ],
+    [
+     699,
+     700
+    ],
+    [
+     710,
+     710
+    ],
+    [
+     730,
+     730
+    ],
+    [
+     732,
+     732
+    ],
+    [
+     768,
+     769
+    ],
+    [
+     771,
+     772
+    ],
+    [
+     776,
+     777
+    ],
+    [
+     803,
+     803
+    ],
+    [
+     809,
+     809
+    ],
+    [
+     8211,
+     8212
+    ],
+    [
+     8216,
+     8218
+    ],
+    [
+     8220,
+     8222
+    ],
+    [
+     8226,
+     8226
+    ],
+    [
+     8230,
+     8230
+    ],
+    [
+     8242,
+     8243
+    ],
+    [
+     8249,
+     8250
+    ],
+    [
+     8260,
+     8260
+    ],
+    [
+     8364,
+     8364
+    ],
+    [
+     8593,
+     8593
+    ],
+    [
+     8595,
+     8595
+    ],
+    [
+     8722,
+     8722
+    ]
+   ],
+   "glyphs": 243
+  },
+  {
+   "family": "Waha Andika",
+   "weight": "400",
+   "file": "WahaAndika-latin-ext-400.woff",
+   "format": "woff",
+   "role": "latin",
+   "source": "Andika by SIL International (@fontsource/andika, latin-ext)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     32,
+     32
+    ],
+    [
+     160,
+     160
+    ],
+    [
+     256,
+     304
+    ],
+    [
+     306,
+     328
+    ],
+    [
+     330,
+     337
+    ],
+    [
+     340,
+     591
+    ],
+    [
+     688,
+     698
+    ],
+    [
+     700,
+     709
+    ],
+    [
+     711,
+     716
+    ],
+    [
+     718,
+     727
+    ],
+    [
+     733,
+     769
+    ],
+    [
+     771,
+     772
+    ],
+    [
+     776,
+     777
+    ],
+    [
+     803,
+     803
+    ],
+    [
+     809,
+     809
+    ],
+    [
+     8224,
+     8224
+    ]
+   ],
+   "glyphs": 544
+  },
+  {
+   "family": "Waha Andika",
+   "weight": "700",
+   "file": "WahaAndika-latin-700.woff",
+   "format": "woff",
+   "role": "latin",
+   "source": "Andika by SIL International (@fontsource/andika, latin)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     32,
+     126
+    ],
+    [
+     160,
+     255
+    ],
+    [
+     305,
+     305
+    ],
+    [
+     338,
+     339
+    ],
+    [
+     699,
+     700
+    ],
+    [
+     710,
+     710
+    ],
+    [
+     730,
+     730
+    ],
+    [
+     732,
+     732
+    ],
+    [
+     768,
+     769
+    ],
+    [
+     771,
+     772
+    ],
+    [
+     776,
+     777
+    ],
+    [
+     803,
+     803
+    ],
+    [
+     809,
+     809
+    ],
+    [
+     8211,
+     8212
+    ],
+    [
+     8216,
+     8218
+    ],
+    [
+     8220,
+     8222
+    ],
+    [
+     8226,
+     8226
+    ],
+    [
+     8230,
+     8230
+    ],
+    [
+     8242,
+     8243
+    ],
+    [
+     8249,
+     8250
+    ],
+    [
+     8260,
+     8260
+    ],
+    [
+     8364,
+     8364
+    ],
+    [
+     8593,
+     8593
+    ],
+    [
+     8595,
+     8595
+    ],
+    [
+     8722,
+     8722
+    ]
+   ],
+   "glyphs": 243
+  },
+  {
+   "family": "Waha Andika",
+   "weight": "700",
+   "file": "WahaAndika-latin-ext-700.woff",
+   "format": "woff",
+   "role": "latin",
+   "source": "Andika by SIL International (@fontsource/andika, latin-ext)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     32,
+     32
+    ],
+    [
+     160,
+     160
+    ],
+    [
+     256,
+     304
+    ],
+    [
+     306,
+     328
+    ],
+    [
+     330,
+     337
+    ],
+    [
+     340,
+     591
+    ],
+    [
+     688,
+     698
+    ],
+    [
+     700,
+     709
+    ],
+    [
+     711,
+     716
+    ],
+    [
+     718,
+     727
+    ],
+    [
+     733,
+     769
+    ],
+    [
+     771,
+     772
+    ],
+    [
+     776,
+     777
+    ],
+    [
+     803,
+     803
+    ],
+    [
+     809,
+     809
+    ],
+    [
+     8224,
+     8224
+    ]
+   ],
+   "glyphs": 544
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-0.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-chinese-simplified-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8725,
+     8725
+    ],
+    [
+     19977,
+     19977
+    ],
+    [
+     22278,
+     22278
+    ],
+    [
+     24367,
+     24367
+    ],
+    [
+     24418,
+     24418
+    ],
+    [
+     26041,
+     26041
+    ],
+    [
+     26354,
+     26354
+    ],
+    [
+     26925,
+     26925
+    ],
+    [
+     27491,
+     27491
+    ],
+    [
+     28857,
+     28857
+    ],
+    [
+     29366,
+     29366
+    ],
+    [
+     30340,
+     30340
+    ],
+    [
+     30452,
+     30452
+    ],
+    [
+     35282,
+     35282
+    ],
+    [
+     36793,
+     36793
+    ],
+    [
+     38271,
+     38271
+    ],
+    [
+     39030,
+     39030
+    ]
+   ],
+   "glyphs": 18
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-1.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-88-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     9633,
+     9633
+    ],
+    [
+     9635,
+     9635
+    ],
+    [
+     9641,
+     9643
+    ],
+    [
+     9651,
+     9651
+    ],
+    [
+     9654,
+     9655
+    ],
+    [
+     9661,
+     9661
+    ],
+    [
+     9664,
+     9665
+    ],
+    [
+     9673,
+     9675
+    ],
+    [
+     9680,
+     9681
+    ],
+    [
+     9698,
+     9702
+    ],
+    [
+     9711,
+     9711
+    ]
+   ],
+   "glyphs": 23
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-2.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-90-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8596,
+     8596
+    ],
+    [
+     8598,
+     8601
+    ],
+    [
+     8644,
+     8644
+    ],
+    [
+     8652,
+     8652
+    ],
+    [
+     8656,
+     8656
+    ],
+    [
+     8658,
+     8658
+    ],
+    [
+     8660,
+     8660
+    ],
+    [
+     8678,
+     8681
+    ],
+    [
+     8704,
+     8704
+    ],
+    [
+     8706,
+     8706
+    ],
+    [
+     8709,
+     8712
+    ],
+    [
+     8715,
+     8715
+    ],
+    [
+     8719,
+     8719
+    ],
+    [
+     8721,
+     8721
+    ],
+    [
+     8733,
+     8736
+    ],
+    [
+     8739,
+     8739
+    ],
+    [
+     8741,
+     8741
+    ],
+    [
+     8743,
+     8747
+    ],
+    [
+     8750,
+     8750
+    ],
+    [
+     8756,
+     8759
+    ],
+    [
+     8765,
+     8765
+    ],
+    [
+     8773,
+     8773
+    ],
+    [
+     8780,
+     8780
+    ],
+    [
+     8800,
+     8801
+    ],
+    [
+     8806,
+     8807
+    ],
+    [
+     8810,
+     8811
+    ],
+    [
+     8814,
+     8815
+    ],
+    [
+     8834,
+     8835
+    ],
+    [
+     8853,
+     8853
+    ],
+    [
+     8855,
+     8855
+    ],
+    [
+     8857,
+     8857
+    ],
+    [
+     8869,
+     8869
+    ],
+    [
+     8895,
+     8895
+    ],
+    [
+     8943,
+     8943
+    ]
+   ],
+   "glyphs": 61
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-3.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-91-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8214,
+     8214
+    ],
+    [
+     8229,
+     8229
+    ],
+    [
+     8240,
+     8240
+    ],
+    [
+     8245,
+     8245
+    ],
+    [
+     8252,
+     8252
+    ],
+    [
+     8265,
+     8265
+    ]
+   ],
+   "glyphs": 10
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-4.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-100-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8730,
+     8730
+    ],
+    [
+     8804,
+     8805
+    ],
+    [
+     9632,
+     9632
+    ]
+   ],
+   "glyphs": 5
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-5.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-101-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     9671,
+     9671
+    ],
+    [
+     9678,
+     9678
+    ]
+   ],
+   "glyphs": 3
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-6.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-102-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8251,
+     8251
+    ],
+    [
+     9650,
+     9650
+    ]
+   ],
+   "glyphs": 3
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-7.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-105-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8592,
+     8592
+    ],
+    [
+     9660,
+     9660
+    ],
+    [
+     9679,
+     9679
+    ]
+   ],
+   "glyphs": 4
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-8.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-106-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     9670,
+     9670
+    ]
+   ],
+   "glyphs": 2
+  },
+  {
+   "family": "Waha SC",
+   "weight": "400",
+   "file": "WahaSC-9.woff",
+   "format": "woff",
+   "role": "zh",
+   "source": "Noto Sans SC by Google (@fontsource/noto-sans-sc, noto-sans-sc-109-400-normal.woff)",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     8594,
+     8594
+    ]
+   ],
+   "glyphs": 2
+  },
+  {
+   "family": "Waha Naskh",
+   "weight": "400",
+   "file": "../WahaNaskh-Regular.woff",
+   "format": "woff",
+   "role": "ar",
+   "source": "Google Fonts ofl/scheherazadenew/ScheherazadeNew-Regular.ttf",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     32,
+     126
+    ],
+    [
+     160,
+     160
+    ],
+    [
+     171,
+     171
+    ],
+    [
+     178,
+     178
+    ],
+    [
+     183,
+     183
+    ],
+    [
+     187,
+     187
+    ],
+    [
+     215,
+     215
+    ],
+    [
+     247,
+     247
+    ],
+    [
+     1536,
+     1791
+    ],
+    [
+     8203,
+     8213
+    ],
+    [
+     8216,
+     8226
+    ],
+    [
+     8230,
+     8231
+    ],
+    [
+     8294,
+     8297
+    ],
+    [
+     8722,
+     8722
+    ],
+    [
+     8776,
+     8776
+    ],
+    [
+     9676,
+     9676
+    ]
+   ],
+   "glyphs": 975
+  },
+  {
+   "family": "Waha Naskh",
+   "weight": "700",
+   "file": "../WahaNaskh-Bold.woff",
+   "format": "woff",
+   "role": "ar",
+   "source": "Google Fonts ofl/scheherazadenew/ScheherazadeNew-Bold.ttf",
+   "license": "OFL-1.1",
+   "covers": [
+    [
+     32,
+     126
+    ],
+    [
+     160,
+     160
+    ],
+    [
+     171,
+     171
+    ],
+    [
+     178,
+     178
+    ],
+    [
+     183,
+     183
+    ],
+    [
+     187,
+     187
+    ],
+    [
+     215,
+     215
+    ],
+    [
+     247,
+     247
+    ],
+    [
+     1536,
+     1791
+    ],
+    [
+     8203,
+     8213
+    ],
+    [
+     8216,
+     8226
+    ],
+    [
+     8230,
+     8231
+    ],
+    [
+     8294,
+     8297
+    ],
+    [
+     8722,
+     8722
+    ],
+    [
+     8776,
+     8776
+    ],
+    [
+     9676,
+     9676
+    ]
+   ],
+   "glyphs": 961
+  }
+ ]
+}
