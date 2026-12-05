@@ -1,0 +1,66 @@
+/* =====================================================================
+   النسخة الإنجليزية «Math Oasis»: عرض المصطلح (يُحقن في بناء --lang en وحده)
+   المصطلح يصل من البناء نصّاً عاديّاً تحدّه علامات العزل الخفيّة (build/en/catalog.mjs، expandTerms):
+     U+2068 surface (U+2067 عربي U+2069 · 中文 pinyin) U+2069
+   فيُقرأ صحيحاً في كل موضع (زرّ، تسمية، aria-label)، وهنا يُزيَّن: العربي في span بـ dir="rtl" وخطّ القراءة العربي، والصيني بخطّ صيني،
+   والـpinyin بالخط اللاتيني. ولا يتغيّر textContent (العلامات تبقى في النصّ)، فما يقرأ النصّ من الشيفرة يقرؤه كما كان.
+   TERM_REPEAT: 'every' بيانٌ في كل مرة، و'first' في أول مرة للمصطلح في الجملة (يُطبَّق عند البناء، والقيمة هنا للعلم والفحص)
+   ===================================================================== */
+const TERM_REPEAT = '@@TERM_REPEAT@@';
+const TERM_RT = /⁨([^⁨⁩]*?) \(⁧([^⁩]*)⁩ · (\S+) ([^)⁩]*)\)⁩/g;
+const hasTerm = s => String(s).includes('⁨');
+/* يقسم النصّ أجزاءً: {k:'t', s} نصٌّ إنجليزي، و{k:'term', en, ar, zh, py, raw} */
+function termParts(s) { s = String(s); const out = []; let k = 0; TERM_RT.lastIndex = 0;
+  for (let m = TERM_RT.exec(s); m; m = TERM_RT.exec(s)) { if (m.index > k) out.push({ k: 't', s: s.slice(k, m.index) }); out.push({ k: 'term', en: m[1], ar: m[2], zh: m[3], py: m[4], raw: m[0] }); k = m.index + m[0].length; }
+  if (k < s.length) out.push({ k: 't', s: s.slice(k) }); return out; }
+/* الشكل المقروء بلا علامات (للنطق والقياس) */
+const termPlain = s => String(s).replace(/[⁦-⁩]/g, '');
+/* يبني عقدة المصطلح في HTML؛ word(span, seg): يجعل كلماته .w إن طُلب (فقاعة الكلام) */
+function termNode(p, word) {
+  const t = document.createElement('span'); t.className = 'term'; t.setAttribute('data-term', p.en);
+  const add = (parent, txt, cls, attrs, seg) => { const s = document.createElement('span'); if (cls) s.className = cls; for (const a in attrs || {}) s.setAttribute(a, attrs[a]);
+    if (word) word(s, txt, seg); else s.textContent = txt; parent.appendChild(s); return s; };
+  t.appendChild(document.createTextNode('⁨')); add(t, p.en, 't-en', null, 'en');
+  t.appendChild(document.createTextNode(' (')); const ar = document.createElement('span'); ar.className = 't-ar'; ar.setAttribute('dir', 'rtl'); ar.setAttribute('lang', 'ar');
+  ar.appendChild(document.createTextNode('⁧')); add(ar, p.ar, 't-arw', null, 'ar'); ar.appendChild(document.createTextNode('⁩')); t.appendChild(ar);
+  t.appendChild(document.createTextNode(' · ')); add(t, p.zh, 't-zh', { lang: 'zh-CN' }, 'zh'); t.appendChild(document.createTextNode(' ')); add(t, p.py, 't-py', { lang: 'zh-Latn-pinyin' }, 'py');
+  t.appendChild(document.createTextNode(')⁩')); return t; }
+/* ---------- التزيين في الصفحة كلها: نصٌّ فيه مصطلح يُلفّ (HTML)، أو يُضغط سطرين إن لم يتّسع (SVG) ---------- */
+const TERM_SKIP = 'script,style,textarea,input,.term,[data-termdone],#say';
+function termDecorateText(n) { if (!n || n.nodeType !== 3 || !hasTerm(n.data)) return; const p = n.parentElement; if (!p || p.closest(TERM_SKIP)) return;
+  if (p instanceof SVGElement) { const t = p.closest('text'); if (t) termSvg(t); return; }
+  const parts = termParts(n.data); if (!parts.some(x => x.k === 'term')) return; const f = document.createDocumentFragment();
+  for (const x of parts) f.appendChild(x.k === 't' ? document.createTextNode(x.s) : termNode(x)); p.replaceChild(f, n); }
+/* التسمية في الرسم: سطرٌ واحد إن اتّسع لها المسرح، وإلا سطران (المصطلح، ثم بيانه أصغر تحته)؛ ولا يُقصّ شيء: البيان يصغر حتى يتّسع */
+function termSvg(t) { if (!t || t.dataset.termdone || !hasTerm(t.textContent)) return; const svg = t.ownerSVGElement; if (!svg) return;
+  const parts = termParts(t.textContent); if (parts.length !== 1 && !(parts.length <= 3 && parts.filter(x => x.k === 'term').length === 1)) { t.dataset.termdone = 1; return; }   /* جملةٌ فيها مصطلحات كثيرة: كما هي سطراً */
+  t.dataset.termdone = 1; const x = t.getAttribute('x') || '0', fs = parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize) || 16;
+  /* موضع التسمية في إطار المسرح (viewBox): [يسار، يمين، أعلى، أسفل] بوحدات المسرح */
+  const box = () => { try { const b = t.getBBox(), m = t.getCTM(), s = svg.getCTM(); if (!m || !s) return null; const k = m.a / (s.a || 1), dx = (m.e - s.e) / (s.a || 1), dy = (m.f - s.f) / (s.d || 1), kd = m.d / (s.d || 1);
+      return { L: b.x * k + dx, R: (b.x + b.width) * k + dx, T: b.y * kd + dy, B: (b.y + b.height) * kd + dy, k: kd }; } catch (e) { return null; } };
+  const vb = () => svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width ? svg.viewBox.baseVal : null;
+  const fits = () => { const b = box(), v = vb(); if (!b || !v) return true; return b.L >= v.x - .5 && b.R <= v.x + v.width + .5 && b.T >= v.y - .5 && b.B <= v.y + v.height + .5; };
+  const style = () => { t.querySelectorAll('tspan.t-arw').forEach(s => s.setAttribute('font-family', '"Waha Naskh"')); t.querySelectorAll('tspan.t-zh').forEach(s => s.setAttribute('font-family', '"Waha SC"')); };
+  const txt = t.textContent, p = parts.find(q => q.k === 'term'), pre = parts[0].k === 't' ? parts[0].s : '', post = parts[parts.length - 1].k === 't' ? parts[parts.length - 1].s : '';
+  const mk = (parent, s, cls, at) => { const sp = el('tspan', at || {}, parent); if (cls) sp.setAttribute('class', cls); sp.textContent = s; return sp; };
+  /* سطرٌ واحد بأجزائه الملوّنة بخطوطها */
+  t.textContent = ''; mk(t, pre + '⁨' + p.en + ' ('); mk(t, '⁧' + p.ar + '⁩', 't-arw'); mk(t, ' · '); mk(t, p.zh, 't-zh'); mk(t, ' ' + p.py + ')⁩' + post); style();
+  if (fits()) return;
+  /* سطران: المصطلح، ثم (عربي · 中文 pinyin) بخطٍّ أصغر */
+  t.textContent = ''; mk(t, pre + '⁨' + p.en + post, null, { x, dy: -fs * .3 }); const g = fs * .72;
+  mk(t, ' (', null, { x, dy: fs * 1.05, 'font-size': g }); mk(t, '⁧' + p.ar + '⁩', 't-arw', { 'font-size': g }); mk(t, ' · ', null, { 'font-size': g }); mk(t, p.zh, 't-zh', { 'font-size': g }); mk(t, ' ' + p.py + ')⁩', null, { 'font-size': g }); style();
+  /* لا يخرج السطران من أسفل المسرح ولا أعلاه: يُرفعان أو يُنزلان معاً */
+  { const b = box(), v = vb(); if (b && v) { const first = t.querySelector('tspan'); let d = 0; if (b.B > v.y + v.height) d = -(b.B - (v.y + v.height) + 1); else if (b.T < v.y) d = v.y - b.T + 1;
+      if (d && first) first.setAttribute('dy', +first.getAttribute('dy') + d / (b.k || 1)); } }
+  for (let k = 0; k < 6 && !fits(); k++) t.querySelectorAll('tspan[font-size]').forEach(s => s.setAttribute('font-size', +s.getAttribute('font-size') * .88));
+  /*T*/if (TESTHOOK && !fits()) testBug('مصطلحٌ في الرسم لا يتّسع له المسرح: ' + termPlain(txt));/*/T*/ }
+function termScan(root) { if (!root) return; if (root.nodeType === 3) return termDecorateText(root); if (root.nodeType !== 1) return;
+  if (root instanceof SVGElement) { (root.tagName === 'text' ? [root] : [...root.querySelectorAll('text')]).forEach(t => { if (hasTerm(t.textContent) && !t.querySelector('.t-arw')) { delete t.dataset.termdone; termSvg(t); } }); return; }
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (hasTerm(w.currentNode.data)) L.push(w.currentNode); L.forEach(termDecorateText); }
+/* المراقب: نصٌّ جديد في الصفحة فيه مصطلح يُزيَّن؛ وتسميةٌ في الرسم كُتب نصّها من جديد (بلا أجزائها المزيّنة) تُعاد */
+function termMut(n) { const pe = n.nodeType === 3 ? n.parentElement : n; const t = pe && pe.closest && pe.closest('svg text');
+  if (t) { if (!t.querySelector('.t-arw') && hasTerm(t.textContent)) { delete t.dataset.termdone; termSvg(t); } return; }
+  if (n.nodeType === 3) termDecorateText(n); else termScan(n); }
+{ const on = () => { new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') termMut(m.target); else m.addedNodes.forEach(termMut); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true }); termScan(document.body); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', on); else on(); }

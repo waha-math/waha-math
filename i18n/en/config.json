@@ -1,0 +1,4 @@
+{
+ "note": "إعدادات النسخة الإنجليزية عند البناء (build/en/build_en.mjs). TERM_REPEAT: «every» يُبيَّن المصطلح (العربي والصيني وpinyin) في كل مرة، و«first» في أوّل مرة له في الجملة وحدها. ويغلبه عند البناء --term-repeat first",
+ "TERM_REPEAT": "every"
+}

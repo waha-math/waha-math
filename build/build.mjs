@@ -2,6 +2,7 @@
 //   node build/build.mjs          ← dist/واحة_الرياضيات.html (نسخة الأطفال: بلا خطافات فحص ولا وضع #fast)
 //   node build/build.mjs --dev    ← dist/واحة_الرياضيات.dev.html (نسخة الفحص: تبقي TESTHOOK و#fast و#test لأدوات test/)
 //   خطوات كل بناء: فحص المحتوى (lint) → حقن CONTENT → تضمين الخطّين من assets/fonts/ (D256) → جدول التسجيل dist/script_m1.xlsx
+//   node build/build.mjs --lang en [--dev] [--draft] ← dist/math_oasis.html: النسخة الإنجليزية «Math Oasis» (build/en/build_en.mjs)؛ والعربية بلا --lang كما هي بايتاً بايتاً
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -71,7 +72,10 @@ export function build({ dev = false } = {}) {
   return { html, content, modules, lint: L, fonts: font.faces, buildId: BUILD_ID };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const LANG = (i => i >= 0 ? process.argv[i + 1] : 'ar')(process.argv.indexOf('--lang'));
+if (process.argv[1] === fileURLToPath(import.meta.url) && LANG === 'en') import('./en/build_en.mjs').then(m => m.mainEn(process.argv)).catch(e => { console.error(e); process.exit(1); });   /* الإنجليزية: كل ما يخصّها في build/en وsrc/en وi18n */
+else if (process.argv[1] === fileURLToPath(import.meta.url) && LANG !== 'ar') throw new Error('--lang: ar أو en، لا ' + LANG);
+else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dev = process.argv.includes('--dev');
   mkdirSync(DIST, { recursive: true });
   const r = build({ dev });

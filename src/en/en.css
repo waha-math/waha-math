@@ -1,0 +1,19 @@
+/* النسخة الإنجليزية «Math Oasis»: يُلحق بالأنماط بعد قلبها إلى اليسار (build/en/flipcss.mjs). الخطوط كلها مضمّنة (D256):
+   Waha Andika للاتيني ونبرات pinyin، وWaha Naskh للعربي في المصطلحات، وWaha SC للصيني؛ ولا خطّ من الجهاز في القائمة */
+:root, :root[data-theme="dark"] { --f: "Waha Andika", "Waha Naskh", "Waha SC"; --fd: "Waha Andika", "Waha Naskh", "Waha SC"; }
+body { line-height: 1.5; }
+/* المصطلح: surface (عربي · 中文 pinyin) */
+.term { white-space: normal; }
+.term .t-en { font-weight: 800; }
+.term .t-ar { font-family: "Waha Naskh"; font-size: 1.1em; line-height: 1; unicode-bidi: isolate; }
+.term .t-zh { font-family: "Waha SC"; font-weight: 400; }
+.term .t-py { font-family: "Waha Andika"; font-weight: 400; color: var(--muted); }
+.bubble .term .t-ar .w.on, .bubble .term .t-zh .w.on { border-radius: 6px; }
+/* الفقاعة: الإنجليزية ببيان المصطلحات أطول من العربية سطوراً، وخطّ Andika أعرض من النسخ؛ فالخطّ أصغر قليلاً، والنصّ يُمرَّر بعد خمسة أسطر
+   (كالشاشات القصيرة: السهم في أسفلها يدلّ على البقية، والجملة مسموعة وتُعاد بزرّها) فلا تعلو الفقاعة على شريط الدرس */
+.bubble { font-size: 18px; line-height: 1.5; }
+#say { display: block; width: 100%; max-height: calc(1.5em * 5); overflow-y: auto; overscroll-behavior: contain; }
+#bubble.saymore::before { content: "▾"; position: absolute; left: 10px; right: 64px; bottom: 0; height: 18px; line-height: 16px; text-align: center; font-size: 15px; color: var(--muted);
+  background: linear-gradient(to bottom, transparent, var(--paper) 65%); border-radius: 0 0 24px 8px; pointer-events: none; }
+.term .t-zh { font-size: .92em; } .term .t-py { font-size: .85em; }
+.bubble.hidetext::after { content: "?"; }

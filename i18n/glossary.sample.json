@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "note": "مسردٌ مؤقّت بمصطلحات الدرس النموذجي m1.u1.d1 وحده، إلى أن يصل i18n/glossary.json من فرعه. يقرؤه البناء الإنجليزي إن لم يوجد glossary.json",
+ "terms": {
+  "circle":   { "en": "circle",   "en_pl": "circles",   "ar": "دَائِرَة",  "ar_pl": "دَوَائِر",   "zh": "圆形",   "py": "yuánxíng" },
+  "square":   { "en": "square",   "en_pl": "squares",   "ar": "مُرَبَّع",  "ar_pl": "مُرَبَّعَات", "zh": "正方形", "py": "zhèngfāngxíng" },
+  "triangle": { "en": "triangle", "en_pl": "triangles", "ar": "مُثَلَّث",  "ar_pl": "مُثَلَّثَات", "zh": "三角形", "py": "sānjiǎoxíng" },
+  "rectangle":{ "en": "rectangle","en_pl": "rectangles","ar": "مُسْتَطِيل","ar_pl": "مُسْتَطِيلَات","zh": "长方形", "py": "chángfāngxíng" },
+  "oval":     { "en": "oval",     "en_pl": "ovals",     "ar": "شَكْلٌ بَيْضَاوِيّ", "ar_pl": "أَشْكَالٌ بَيْضَاوِيَّة", "zh": "椭圆", "py": "tuǒyuán" },
+  "shape":    { "en": "shape",    "en_pl": "shapes",    "ar": "شَكْل",     "ar_pl": "أَشْكَال",   "zh": "形状",   "py": "xíngzhuàng" },
+  "edge":     { "en": "edge",     "en_pl": "edges",     "ar": "حَافَّة",   "ar_pl": "حَوَافّ",    "zh": "边",     "py": "biān" },
+  "vertex":   { "en": "vertex",   "en_pl": "vertices",  "ar": "رَأْس",     "ar_pl": "رُؤُوس",     "zh": "顶点",   "py": "dǐngdiǎn" },
+  "curved":   { "en": "curved",   "ar": "مُنْحَنٍ",  "zh": "弯曲的", "py": "wānqū de" },
+  "straight": { "en": "straight", "ar": "مُسْتَقِيم", "zh": "直的",   "py": "zhí de" }
+ }
+}

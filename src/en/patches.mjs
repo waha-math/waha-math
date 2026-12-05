@@ -1,0 +1,37 @@
+// رقع البناء الإنجليزي: ما كان منطقاً عربياً لا نصّاً في src/js له هنا بديله، استبدالاً دقيقاً في ملفّه.
+// كل رقعة يجب أن تطابق مصدرها العربي عدد مراتها بالضبط (n، وافتراضياً 1)، وإلا توقّف البناء الإنجليزي: فإن تغيّر المصدر العربي لاحقاً
+// ظهر ذلك هنا ولم تُطبَّق الرقعة على غير ما كُتبت له. والنسخة العربية لا تقرأ هذا الملف أصلاً.
+// الصيغة: { file, find, replace, n?, why }
+export const PATCHES = [
+  /* ---------- الأرقام (D229): غربية دائماً، ولا خيار «أرقامي» ---------- */
+  { file: '01_store.js', find: "if (SET.digits !== 'west') SET.digits = 'east';", replace: "SET.digits = 'west';",
+    why: 'الأرقام غربية دائماً في النسخة الإنجليزية، أيّاً كان المحفوظ' },
+  { file: '01_store.js', find: "new Intl.DateTimeFormat(SET.digits === 'west' ? 'ar-EG-u-nu-latn' : 'ar-EG-u-nu-arab', { day: 'numeric', month: 'long' })", replace: "new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' })",
+    why: 'التاريخ بالإنجليزية' },
+  { file: '75_digits.js', find: 'b.hidden = !digitsKnown();', replace: 'b.hidden = true;', why: 'زرّ «أرقامي» مخفيّ: لا أرقام مشرقية في الإنجليزية (D229)' },
+  /* ---------- الصوت: أصوات الجهاز بثلاث لغات (src/en/11_en_speech.js)، ولا تسجيلات بشرية عربية ---------- */
+  { file: '10_speech.js', find: 'function pickVoice() {', replace: 'function pickVoice_ar() {', why: 'اختيار الصوت في 11_en_speech.js (en وar وzh-CN)' },
+  { file: '10_speech.js', find: 'function voiceState() {', replace: 'function voiceState_ar() {', why: 'حال الصوت بالإنجليزية في 11_en_speech.js' },
+  { file: '10_speech.js', find: 'function fillBubble(b, text, sep) {', replace: 'function fillBubble_ar(b, text, sep) {', why: 'الفقاعة بكلماتٍ لكلٍّ منها مقطعه ولغته، والمصطلح بعقدته المزيّنة (11_en_speech.js)' },
+  { file: '10_speech.js', find: 'function speakNow(who, id, text, opt = {}) {', replace: 'function speakNow_ar(who, id, text, opt = {}) {', why: 'النطق مقطعاً مقطعاً في 11_en_speech.js' },
+  { file: '10_speech.js', find: "const NAMED_SKIP = new Set(['الذي', 'التي', 'هذا', 'هذه', 'هناك', 'الآن', 'كل', 'على', 'إلى', 'مثل']);",
+    replace: "const NAMED_SKIP = new Set(['the', 'this', 'that', 'these', 'those', 'there', 'now', 'all', 'every', 'each', 'on', 'onto', 'into', 'like', 'which', 'what', 'and']);",
+    why: 'كلمات لا تسمّي شيئاً في المشهد (تمييز الشيء المذكور، D270) بالإنجليزية' },
+  { file: '90_boot.js', find: `['400 20px "Waha Naskh"', '700 20px "Waha Naskh"', '800 20px "Baloo Bhaijaan 2"']`, replace: `['400 20px "Waha Andika"', '700 20px "Waha Andika"', '400 20px "Waha Naskh"', '400 20px "Waha SC"']`,
+    why: 'الخطوط المضمّنة للإنجليزية تُطلب من البداية (labelFit يقيس بها)' },
+  { file: '90_boot.js', find: 'VBUNDLE.load().then(() => VPACK.load()).catch(() => {});', replace: '/* لا تسجيلات بشرية عربية في النسخة الإنجليزية */',
+    why: 'التسجيلات العربية (voice/) لا تُستعمل في الإنجليزية' },
+  /* ---------- التخزين والنسخة الاحتياطية: تطبيقٌ مستقلّ ---------- */
+  { file: '86_backup.js', find: "'waha-math'", replace: "'math-oasis'", n: 2, why: 'نسخة الإنجليزية الاحتياطية لا تُستعاد في العربية ولا العكس' },
+  /* ---------- «فيه حرفٌ عربي» يقلب اتجاه الصيغ والتسميات (MF وMX وmeasFix، D251، D280): في الإنجليزية لا يُحسب العربيُّ داخل بيان المصطلح
+     (بين U+2067 وU+2069، build/en/catalog.mjs)، فتسميةٌ فيها مصطلحٌ وعدد تبقى من اليسار ---------- */
+  { file: '01_store.js', find: '/[\\u0621-\\u064A]/', replace: '/[\\u0621-\\u064A](?![^\\u2067\\u2069]*\\u2069)/', n: 2, why: 'MF وMX: العربي خارج بيان المصطلح وحده' },
+  { file: '25_ui.js', find: '/[\\u0621-\\u064A]/', replace: '/[\\u0621-\\u064A](?![^\\u2067\\u2069]*\\u2069)/', n: 3, why: 'measFix: العربي خارج بيان المصطلح وحده' },
+  { file: '49_m3_e_coord.js', find: '/[\\u0621-\\u064A]/', replace: '/[\\u0621-\\u064A](?![^\\u2067\\u2069]*\\u2069)/', why: 'الإحداثيات: العربي خارج بيان المصطلح وحده' },
+  { file: '49_m2_r_len.js', find: '/[\\u0621-\\u064A]/', replace: '/[\\u0621-\\u064A](?![^\\u2067\\u2069]*\\u2069)/', why: 'المسطرة: العربي خارج بيان المصطلح وحده' },
+  /* ---------- جملٌ تُركَّب من مقاطع عربية بنحوها (الجنس) ---------- */
+  { file: '85_panel.js', find: "تخطّ${PROFILE && PROFILE.gender === 'f' ? 'ت' : 'ى'} ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة", replace: "تخطّى ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة",
+    why: 'لاحقة الجنس في الفعل («تخطّت/تخطّى») لا مقابل لها في الإنجليزية: الجملة بلا العنصر، فتُترجم كاملةً في js.json' },
+];
+/* بادئة التخزين: hp_ ← mo_ في كل الشيفرة الإنجليزية (مفاتيح localStorage وقواعد IndexedDB والقفل)، فلا يختلط تقدّم النسختين على العنوان نفسه */
+export const STORE_PREFIX = 'mo_';

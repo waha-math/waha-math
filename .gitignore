@@ -23,3 +23,8 @@ platforms/android-studio/build/
 platforms/android-studio/app/build/
 platforms/android-studio/local.properties
 voice-repo/
+# النسخة الإنجليزية «Math Oasis»: ناتج البناء الإنجليزي (مسودّة حتى تكتمل الترجمة)، وقوائم ما لم يُترجم (node build/i18n.mjs extract)، ونسخة الويب (platforms/make_web_en.py)
+dist/math_oasis.html
+dist/math_oasis.dev.html
+i18n/en/_todo/
+/out-en/
