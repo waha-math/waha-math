@@ -39,7 +39,7 @@ for k in RUNS:
     done |= set(re.findall(r'^(m\d\.u\d+\.d\d+) done ', t, re.M))
     bad_rep += [(k, l) for l in re.findall(r'^(m\d\.u\d+\.d\d+ (?:CRASH|LOOP|STUCK|stuck).*)$', t, re.M)]
     for key in KEYS:
-        v = re.findall(r'^' + re.escape(key) + r': (\d+)', t, re.M)
+        v = re.findall(r'^' + re.escape(key) + r': (\d+)', t, re.M) or re.findall(r'; ' + re.escape(key) + r': (\d+)', t)   # «NOT in script» في آخر سطر الجمل المنطوقة
         if not v: check('%s: %s' % (k, key), False, 'مفقود'); continue
         if int(v[0]):
             m = re.search(r'^' + re.escape(key) + r': \d+.*?\n((?:  .*\n){0,12})', t, re.M)

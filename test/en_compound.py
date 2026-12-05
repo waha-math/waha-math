@@ -32,7 +32,8 @@ chains = list((T or {}).get('chains', {}).values())
 check('جملٌ مركّبة التُقطت', len(chains) >= 40, len(chains))
 GLOSS = re.compile(r'⁨[^⁨⁩]*? \(⁧[^⁩]*⁩ · \S+ [^)⁩]*\)⁩')
 plain = lambda s: re.sub(r'[⁦-⁩]', '', s)
-bad_ar, bad_join, bad_sep, glued = [], [], [], []
+bad_ar, bad_join, bad_sep, glued, nobreak, nocomma = [], [], [], [], [], []
+NUMW = r'(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)'
 with open(os.path.join(OUT, 'chains.txt'), 'w', encoding='utf-8') as f:
     for c in sorted(chains, key=lambda c: c['parts'][0][0]):
         b = c['bubble']; out = GLOSS.sub(' TERM ', b)
@@ -46,11 +47,16 @@ with open(os.path.join(OUT, 'chains.txt'), 'w', encoding='utf-8') as f:
         for i, p in enumerate(c['parts']):
             t = plain(p[1]); sep = p[2] if p[2] is not None else ' '
             if i and acc and t and re.match(r'[A-Za-z]', t[0]) and re.search(r'[a-z]$', acc) and sep == '': glued.append(plain(b))
+            # جملةٌ جديدة بلا نقطة قبلها («fifty What is…»)، وعددان متتاليان بلا فاصلة («ten twenty thirty»)
+            if i and acc and t and re.search(r'[a-z0-9]$', acc) and re.match(r'(?!I\b)[A-Z][a-z]', t) and sep.strip() == '': nobreak.append(plain(b))
+            if i and acc and t and re.search(NUMW + r'$', acc) and re.match(NUMW, t) and sep.strip() == '': nocomma.append(plain(b))
             acc = t
 check('لا عربيٌّ في الفقاعة خارج بيان المصطلح (والفاصلة «،» صارت «,»)', not bad_ar, bad_ar[:5])
 check('الفاصل بين المقاطع لا عربيّ فيه (sep: «، » ← «, »)', not bad_sep, bad_sep[:5])
 check('لا ترقيمٌ مكرّر أو مفصولٌ عند الوصل', not bad_join, bad_join[:8])
 check('لا كلمتان ملتصقتان عند الوصل', not glued, glued[:5])
+check('لا جملةٌ جديدة بلا نقطةٍ قبلها عند الوصل', not nobreak, sorted(set(nobreak))[:8])
+check('لا أعدادٌ متتالية بلا فاصلة عند الوصل', not nocomma, sorted(set(nocomma))[:8])
 seps = sorted({p[2] for c in chains for p in c['parts'][1:] if p[2] is not None})
 print('الفواصل المستعملة:', seps)
 check('الفاصل «, » مستعمَل في العيّنة (علاقات الزوايا والدائرة)', ', ' in seps, seps)

@@ -20,6 +20,9 @@ function enWords(s) { const out = []; let cur = '', d = 0; for (const ch of Stri
 function enLabelWords(s) { s = String(s); const P = termParts(s); if (P.filter(x => x.k === 'term').length === 1 && P.length <= 3) return null; return enWords(s); }
 /* نصفان بالكلمات (لا يشقّ مصطلحاً): بطاقة البرهان بجانب الشكل (رقعة 49_m4_c_proof.js) كانت تجعل كل كلمةٍ من شطرها الثاني سطراً */
 function enHalves(s) { const w = enWords(s); if (w.length < 2) return w; const h = Math.ceil(w.length / 2); return [w.slice(0, h).join(' '), w.slice(h).join(' ')]; }
+/* المصطلحات بسطوحها وحدها (البيان في الفقاعة والصوت): لنصٍّ في الرسم لا يتّسع له حيّزه إلا بخطٍّ لا يُقرأ */
+const enShort = s => termParts(s).map(x => x.k === 't' ? x.s : x.en).join('');
+function enShorten(t) { const s = t.dataset.termFull || t.textContent; if (!hasTerm(s)) return false; t.dataset.termFull = s; t.textContent = enShort(s); t.dataset.termShort = 1; t.dataset.termdone = 1; return true; }
 /* الشكل المقروء بلا علامات (للنطق والقياس) */
 const termPlain = s => String(s).replace(/[⁦-⁩]/g, '');
 /* يبني عقدة المصطلح في HTML؛ word(span, seg): يجعل كلماته .w إن طُلب (فقاعة الكلام) */

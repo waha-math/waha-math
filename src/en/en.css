@@ -34,7 +34,11 @@ svg text:not([unicode-bidi]) { unicode-bidi: plaintext; }
 .pick .term { font-size: .72em; font-weight: 600; }
 .pick .term .t-en { font-size: 1.39em; font-weight: 800; }
 /* خياراتٌ كثيرة في أعمدةٍ ضيّقة (.choices.icons): سطح المصطلح سطرٌ وحده، وبيانه تحته أصغر؛ والكلمة الطويلة («quadrilateral») تنكسر آخراً ولا تُقصّ */
-.choices .pick .term .t-en { display: block; }
-.choices .pick:has(.term) { overflow-wrap: anywhere; line-height: 1.2; }
+.choices.icons .pick .term .t-en { display: block; }
+.choices.icons .pick:has(.term) { overflow-wrap: anywhere; line-height: 1.2; }
+/* وبطاقات الجمل (.choices.cards): المصطلح في سطر الجملة، وبيانه أصغر، والخطّ أصغر قليلاً: كانت ثلاث بطاقاتٍ ببياناتها تأخذ الشاشة كلها فيصغر المسرح إلى سطر */
+.choices.cards .card:has(.term) { font-size: 17px; line-height: 1.35; padding-top: 6px; padding-bottom: 6px; }
 .choices.icons .pick:has(.term) { font-size: 15px; padding: 6px 4px; }
 .choices.icons.four .pick:has(.term) { font-size: 13px; }
+/* لوحة الأرقام: الفقاعة الإنجليزية أطول سطوراً فكانت المفاتيح تصغر إلى 52 بكسلاً (أقلّ من 56 للطفل) */
+.numpad .npk { min-height: 56px; }
