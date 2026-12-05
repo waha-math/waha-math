@@ -22,3 +22,11 @@ body { line-height: 1.5; }
    فلا تنتقل النقطة الأخيرة إلى أوّل السطر ولا ينعكس القوسان. وما كُتب له unicode-bidi (الصيغ بتجاوز الاتجاه، mfSet) كما هو */
 svg { direction: rtl; }
 svg text:not([unicode-bidi]) { unicode-bidi: plaintext; }
+/* المصطلح في زرٍّ ضيّق (السلال .bin): سطحه سطرٌ بحجمه، وبيانه (عربي · 中文 pinyin) أصغر تحته؛ والصيني وpinyin لا ينكسران في وسطهما،
+   وأعمدة السلال متساوية (minmax(0, 1fr)): كان البيان الطويل يوسّع عمود سلّته ويضغط الأخرى حتى 45 بكسلاً */
+.term .t-zh, .term .t-py { white-space: nowrap; }
+.bins { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.bin .term { font-size: .62em; line-height: 1.12; font-weight: 600; }
+.bins:has(.term) .bin svg { max-width: 80px; }
+.bins:has(.term) .bin { grid-template-rows: auto 1fr; align-items: start; }   /* البيان تحت سلّته مباشرةً، والسلال على خطٍّ واحد */   /* السلّة أصغر قليلاً حين تحتها بيانٌ من سطرين، فلا تعلو على ما في المسرح */
+.bin .term .t-en { display: block; font-size: 1.5em; font-weight: 800; }

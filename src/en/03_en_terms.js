@@ -13,6 +13,11 @@ const hasTerm = s => String(s).includes('⁨');
 function termParts(s) { s = String(s); const out = []; let k = 0; TERM_RT.lastIndex = 0;
   for (let m = TERM_RT.exec(s); m; m = TERM_RT.exec(s)) { if (m.index > k) out.push({ k: 't', s: s.slice(k, m.index) }); out.push({ k: 'term', en: m[1], ar: m[2], zh: m[3], py: m[4], raw: m[0] }); k = m.index + m[0].length; }
   if (k < s.length) out.push({ k: 't', s: s.slice(k) }); return out; }
+/* كلمات تسميةٍ تُطوى سطرين (labelFit، رقعة 25_ui.js): المسافة داخل المصطلح لا تفصل، فلا ينشقّ المصطلح بين سطرين؛
+   وتسميةٌ فيها مصطلحٌ واحد لا تُطوى هنا (null): termSvg يجعلها سطرين (المصطلح، ثم بيانه أصغر تحته) ويصغّر البيان حتى يتّسع */
+function enLabelWords(s) { s = String(s); const P = termParts(s); if (P.filter(x => x.k === 'term').length === 1 && P.length <= 3) return null;
+  const out = []; let cur = '', d = 0; for (const ch of s) { if (ch === '⁦' || ch === '⁧' || ch === '⁨') d++; else if (ch === '⁩') d = Math.max(0, d - 1);
+    if (ch === ' ' && !d) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; }
 /* الشكل المقروء بلا علامات (للنطق والقياس) */
 const termPlain = s => String(s).replace(/[⁦-⁩]/g, '');
 /* يبني عقدة المصطلح في HTML؛ word(span, seg): يجعل كلماته .w إن طُلب (فقاعة الكلام) */
@@ -33,7 +38,9 @@ function termDecorateText(n) { if (!n || n.nodeType !== 3 || !hasTerm(n.data)) r
   for (const x of parts) f.appendChild(x.k === 't' ? document.createTextNode(x.s) : termNode(x)); p.replaceChild(f, n); }
 /* التسمية في الرسم: سطرٌ واحد إن اتّسع لها المسرح، وإلا سطران (المصطلح، ثم بيانه أصغر تحته)؛ ولا يُقصّ شيء: البيان يصغر حتى يتّسع */
 function termSvg(t) { if (!t || t.dataset.termdone || !hasTerm(t.textContent)) return; const svg = t.ownerSVGElement; if (!svg) return;
-  const parts = termParts(t.textContent); if (parts.length !== 1 && !(parts.length <= 3 && parts.filter(x => x.k === 'term').length === 1)) { t.dataset.termdone = 1; return; }   /* جملةٌ فيها مصطلحات كثيرة: كما هي سطراً */
+  /* تسميةٌ طواها التطبيق أسطراً (tspan، labelFit) تبقى كما طُويت: نصّها المجموع بلا المسافة بين السطرين فلا يُعاد بناؤه سطراً */
+  if ([...t.children].some(c => c.tagName === 'tspan')) { t.dataset.termdone = 1; return; }
+  const parts = termParts(t.textContent), nt = parts.filter(x => x.k === 'term').length; if (nt !== 1 || parts.length > 3) { t.dataset.termdone = 1; return; }   /* جملةٌ فيها مصطلحات كثيرة: كما هي سطراً؛ ونصٌّ فيه علامة عزلٍ بلا مصطلحٍ تامّ: كما هو */
   t.dataset.termdone = 1; const x = t.getAttribute('x') || '0', fs = parseFloat(t.getAttribute('font-size') || getComputedStyle(t).fontSize) || 16;
   /* موضع التسمية في إطار المسرح (viewBox): [يسار، يمين، أعلى، أسفل] بوحدات المسرح */
   const box = () => { try { const b = t.getBBox(), m = t.getCTM(), s = svg.getCTM(); if (!m || !s) return null; const k = m.a / (s.a || 1), dx = (m.e - s.e) / (s.a || 1), dy = (m.f - s.f) / (s.d || 1), kd = m.d / (s.d || 1);
@@ -52,7 +59,11 @@ function termSvg(t) { if (!t || t.dataset.termdone || !hasTerm(t.textContent)) r
   /* لا يخرج السطران من أسفل المسرح ولا أعلاه: يُرفعان أو يُنزلان معاً */
   { const b = box(), v = vb(); if (b && v) { const first = t.querySelector('tspan'); let d = 0; if (b.B > v.y + v.height) d = -(b.B - (v.y + v.height) + 1); else if (b.T < v.y) d = v.y - b.T + 1;
       if (d && first) first.setAttribute('dy', +first.getAttribute('dy') + d / (b.k || 1)); } }
-  for (let k = 0; k < 6 && !fits(); k++) t.querySelectorAll('tspan[font-size]').forEach(s => s.setAttribute('font-size', +s.getAttribute('font-size') * .88));
+  /* وتسميةٌ قرب حافّة المسرح (البيان أعرض من المصطلح وموسَّط عليه) تُزاح إلى الداخل بقدر ما تخرج، ثم يصغر البيان إن بقي أعرض من المسرح */
+  const nudge = () => { const b = box(), v = vb(); if (!b || !v) return; let d = 0; if (b.R > v.x + v.width) d = v.x + v.width - b.R - 1; if (b.L + d < v.x) d = v.x - b.L + 1; if (!d) return;
+    const k = (b.R - b.L) / (t.getBBox().width || 1) || 1; t.querySelectorAll('tspan[x]').forEach(s => s.setAttribute('x', +s.getAttribute('x') + d / k)); };
+  nudge();
+  for (let k = 0; k < 6 && !fits(); k++) { t.querySelectorAll('tspan[font-size]').forEach(s => s.setAttribute('font-size', +s.getAttribute('font-size') * .88)); nudge(); }
   /*T*/if (TESTHOOK && !fits()) testBug('مصطلحٌ في الرسم لا يتّسع له المسرح: ' + termPlain(txt));/*/T*/ }
 function termScan(root) { if (!root) return; if (root.nodeType === 3) return termDecorateText(root); if (root.nodeType !== 1) return;
   if (root instanceof SVGElement) { (root.tagName === 'text' ? [root] : [...root.querySelectorAll('text')]).forEach(t => { if (hasTerm(t.textContent) && !t.querySelector('.t-arw')) { delete t.dataset.termdone; termSvg(t); } }); return; }
