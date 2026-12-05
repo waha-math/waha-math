@@ -8,7 +8,7 @@
  "{اُرْسُمْ|اُرْسُمِي} بِالمِسْطَرَةِ خَطًّا، {ضَعْ|ضَعِي} عَلَيْهِ المِنْقَلَةَ، {عَلِّمْ|عَلِّمِي} نُقْطَةً عِنْدَ القِيَاسِ، ثُمَّ {صِلْهَا|صِلِيهَا} بِالرَّأْسِ. ثُمَّ {اِلْمِسْ|اِلْمِسِي} «تَمَّ».": "Draw a [[line_any|line]] with the [[ruler]], put the [[protractor]] on it, mark a [[point]] at the [[measure|measurement]], then join it to the [[vertex]]. Then touch “Done”.",
  "{اُرْسُمْ|اُرْسُمِي} سَطْحَ السُّلَّمِ بِالزَّاوِيَةِ المَطْلُوبَةِ، ثُمَّ {اِلْمِسْ|اِلْمِسِي} «تَمَّ». القِيَاسُ:": "Draw the slope of the stairs at the [[angle]] we need, then touch “Done”. The [[measure|measurement]]:",
  "{اُكْتُبِ|اُكْتُبِي} الجَوَابَ بِلَوْحَةِ الأَرْقَامِ، ثُمَّ «تَمَّ». وَلَا بَأْسَ إِنْ لَمْ {تَعْرِفْ|تَعْرِفِي}: {اُكْتُبْ|اُكْتُبِي} مَا {تَظُنُّ|تَظُنِّينَ}.": "Type the answer on the number pad, then touch “Done”. It’s fine if you don’t know: type what you think.",
- "{اُنْظُرْ|اُنْظُرِي} إِلَى المِنْقَلَةِ: {اِبْحَثْ|اِبْحَثِي} عَنْ مَرْكَزِهَا وَخَطِّ أَسَاسِهَا وَمِقْيَاسَيْهَا. ثُمَّ {اِلْمِسْ|اِلْمِسِي} «تَمَّ».": "Look at the [[protractor]]: find its [[centre]], its baseline and its two [[scale|scales]]. Then touch “Done”.",
+ "{اُنْظُرْ|اُنْظُرِي} إِلَى المِنْقَلَةِ: {اِبْحَثْ|اِبْحَثِي} عَنْ مَرْكَزِهَا وَخَطِّ أَسَاسِهَا وَمِقْيَاسَيْهَا. ثُمَّ {اِلْمِسْ|اِلْمِسِي} «تَمَّ».": "Look at the [[protractor]]: find its [[centre]], its baseline and its two [[scale|scales|pl]]. Then touch “Done”.",
  "{اِخْتَرْ|اِخْتَارِي} شَيْئًا لِنَقِيسَ زَاوِيَتَهُ: {اِلْمِسْهُ|اِلْمِسِيهِ}.": "Choose something so we can measure its [[angle]]: touch it.",
  "{اِقْطَعْ|اِقْطَعِي} مِنَ القُرْصِ شَرِيحَةً صَغِيرَةً، وَ{ضَعْ|ضَعِي} إِصْبَعًا عَلَى الجُزْءِ البَاقِي. ثُمَّ {اِلْمِسْ|اِلْمِسِي} «تَمَّ».": "Cut a small slice from the disc, and put a finger on the part that’s left. Then touch “Done”.",
  "{اِلْمِسِ|اِلْمِسِي} البَابَ لِيَنْفَتِحَ أَكْثَرَ وَأَكْثَرَ.": "Touch the door to open it more and more.",
@@ -319,7 +319,7 @@
  "وَالمُنْعَكِسَةُ؟ نَرْسُمُ الزَّاوِيَةَ الأُخْرَى أَوَّلًا: نَطْرَحُ مِنَ الدَّوْرَةِ، ثُمَّ نُعَلِّمُ الجِهَةَ الكُبْرَى. {اُرْسُمْ|اُرْسُمِي} زَاوِيَةً قِيَاسُهَا:": "And the [[reflex_angle]]? We draw the other [[angle]] first: we take it away from the [[full_turn]], then mark the bigger side. Draw an angle that measures:",
  "وَرَقَةٌ": "paper",
  "وَعَقْرَبُ السَّاعَةِ الثَّانِيَةِ دَارَ دَوْرَةً كَامِلَةً وَعَادَ إِلَى مَكَانِهِ.": "And the hand of the second clock turned a [[full_turn]] and came back to where it started.",
- "وَلِلْمِنْقَلَةِ مِقْيَاسَانِ. {اِلْمِسِ|اِلْمِسِي} المِقْيَاسَ الخَارِجِيَّ: يَبْدَأُ بِالصِّفْرِ مِنَ اليَمِينِ.": "And the [[protractor]] has two [[scale|scales]]. Touch the outer scale: it starts at [[zero]] on the [[right]].",
+ "وَلِلْمِنْقَلَةِ مِقْيَاسَانِ. {اِلْمِسِ|اِلْمِسِي} المِقْيَاسَ الخَارِجِيَّ: يَبْدَأُ بِالصِّفْرِ مِنَ اليَمِينِ.": "And the [[protractor]] has two [[scale|scales|pl]]. Touch the outer scale: it starts at [[zero]] on the [[right]].",
  "وَنَكْتُبُ «الزَّاوِيَةُ» بِرَمْزٍ يُشْبِهُهَا، قَبْلَ الأَحْرُفِ الثَّلَاثَةِ.": "And we write “[[angle]]” with a symbol that looks like one, before the three letters.",
  "وَهَذَا خَطُّ الأَسَاسِ. {اِلْمِسْهُ|اِلْمِسِيهِ}.": "And this is the baseline. Touch it.",
  "وَهَذِهِ دَوْرَةٌ كَامِلَةٌ: عَادَ الضِّلْعُ إِلَى مَكَانِهِ. الزَّاوِيَةُ مِقْدَارُ الدَّوَرَانِ مِنْ ضِلْعٍ إِلَى الضِّلْعِ الآخَرِ.": "And this is a [[full_turn]]: the [[side]] is back where it started. An [[angle]] is how much we turn from one side to the other side."
