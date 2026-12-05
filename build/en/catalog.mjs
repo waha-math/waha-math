@@ -79,11 +79,17 @@ export function contentKeys(content) {
     walkPart(P, P.get(content), (s, path, ctx) => { const c = ctxOf(path, ctx); if (!m.has(s)) m.set(s, []); const a = m.get(s); if (a.length < 6 && !a.includes(c)) a.push(c); return s; }); }
   return res;
 }
+/* مجهولٌ وحده في المحتوى («س»، «ص»، «−س»): يُكتب لاتينياً من unknowns في i18n/en/letters.json ما لم يكن له في الكتالوج ترجمة،
+   فمحورا المستوى (labels.ui.coX وcoY) x وy بلا عمل مترجم. ولا يُبدَّل غيره آلياً: «م» في المحتوى وحدة المتر، و«ب» الجزء المقطوع b،
+   و«سم» و«كم» وحدتان؛ فحروف النقاط في المحتوى يكتبها المترجم (i18n/README.md) */
+let LETTERS = null;
+export function symbolOf(raw) { if (!LETTERS) { const p = join(CAT, 'letters.json'); LETTERS = existsSync(p) ? json(p) : { unknowns: {} }; }
+  const m = String(raw).match(/^([−-]?)([\u0621-\u064A])$/); const u = m && (LETTERS.unknowns || {})[m[2]]; return u ? m[1] + u : null; }
 /* يترجم المحتوى: يعيد {content, missing: Map(part → Set), problems: [], used: Map(part→Set)} */
 export function translateContent(content, G, repeat) {
   const out = JSON.parse(JSON.stringify(content)), missing = new Map(), problems = [];
   for (const P of contentParts(content)) { const cat = loadPart(P.part), miss = new Set(); missing.set(P.part, miss);
-    P.set(out, walkPart(P, P.get(content), s => { const v = cat[s]; if (v === null) return ''; if (typeof v !== 'string' || !v.trim()) { miss.add(s); return s; } const bad = []; const r = expandTerms(v, G, repeat, bad); bad.forEach(b => problems.push(P.part + ': ' + b)); return r; })); }
+    P.set(out, walkPart(P, P.get(content), s => { const v = cat[s]; if (v === null) return ''; if (v === undefined) { const l = symbolOf(s); if (l) return l; } if (typeof v !== 'string' || !v.trim()) { miss.add(s); return s; } const bad = []; const r = expandTerms(v, G, repeat, bad); bad.forEach(b => problems.push(P.part + ': ' + b)); return r; })); }
   return { content: out, missing, problems };
 }
 /* كل ملفات الكتالوج الموجودة (لأداة التغطية والفحص) */

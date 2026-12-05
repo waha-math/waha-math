@@ -4,6 +4,8 @@
 // الصيغة: { file, find, replace, n?, why }
 // ورقع الاتجاه (الرسوم المرتّبة من اليمين تُرتّب من اليسار) في src/en/patches_ltr.mjs، وتُلحق هنا.
 import { LTR_PATCHES } from './patches_ltr.mjs';
+// ورقع الرموز (البراهين والمعادلات والإحداثيات بحروفٍ لاتينية) في src/en/patches_sym.mjs.
+import { SYM_PATCHES } from './patches_sym.mjs';
 export const PATCHES = [
   /* ---------- الأرقام (D229): غربية دائماً، ولا خيار «أرقامي» ---------- */
   { file: '01_store.js', find: "if (SET.digits !== 'west') SET.digits = 'east';", replace: "SET.digits = 'west';",
@@ -23,6 +25,10 @@ export const PATCHES = [
     why: 'الخطوط المضمّنة للإنجليزية تُطلب من البداية (labelFit يقيس بها)' },
   { file: '90_boot.js', find: 'VBUNDLE.load().then(() => VPACK.load()).catch(() => {});', replace: '/* لا تسجيلات بشرية عربية في النسخة الإنجليزية */',
     why: 'التسجيلات العربية (voice/) لا تُستعمل في الإنجليزية' },
+  { file: '85_panel.js', find: "$('#vpPick').onclick = () => $('#vpIn').click();", replace: "enVoiceCard(); $('#vpPick').onclick = () => {};",
+    why: 'لوحة الكبار: حزمة الصوت العربية مخفيّة (الزرّان والشرح والرسالة) واستيرادها معطّل، والسطر يقول أصوات الجهاز، والتنبيه إن غاب الصوت الإنجليزي (src/en/85_en_panel.js)' },
+  { file: '85_panel.js', find: 'const vpStatText = () => [VBUNDLE.n ?', replace: 'const vpStatText = () => enVoiceStat(); const vpStatText_ar = () => [VBUNDLE.n ?',
+    why: 'سطر الصوت: أصوات الجهاز الإنجليزي والعربي والصيني، لا التسجيلات العربية' },
   /* ---------- التخزين والنسخة الاحتياطية: تطبيقٌ مستقلّ ---------- */
   { file: '86_backup.js', find: "'waha-math'", replace: "'math-oasis'", n: 2, why: 'نسخة الإنجليزية الاحتياطية لا تُستعاد في العربية ولا العكس' },
   /* ---------- «فيه حرفٌ عربي» يقلب اتجاه الصيغ والتسميات (MF وMX وmeasFix، D251، D280): في الإنجليزية لا يُحسب العربيُّ داخل بيان المصطلح
@@ -35,6 +41,7 @@ export const PATCHES = [
   { file: '85_panel.js', find: "تخطّ${PROFILE && PROFILE.gender === 'f' ? 'ت' : 'ى'} ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة", replace: "تخطّى ${esc(PROFILE && PROFILE.name || 'الطفل')} القراءة",
     why: 'لاحقة الجنس في الفعل («تخطّت/تخطّى») لا مقابل لها في الإنجليزية: الجملة بلا العنصر، فتُترجم كاملةً في js.json' },
   ...LTR_PATCHES,
+  ...SYM_PATCHES,
 ];
 /* بادئة التخزين: hp_ ← mo_ في كل الشيفرة الإنجليزية (مفاتيح localStorage وقواعد IndexedDB والقفل)، فلا يختلط تقدّم النسختين على العنوان نفسه */
 export const STORE_PREFIX = 'mo_';

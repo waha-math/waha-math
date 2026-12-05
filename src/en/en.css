@@ -17,3 +17,8 @@ body { line-height: 1.5; }
   background: linear-gradient(to bottom, transparent, var(--paper) 65%); border-radius: 0 0 24px 8px; pointer-events: none; }
 .term .t-zh { font-size: .92em; } .term .t-py { font-size: .85em; }
 .bubble.hidetext::after { content: "?"; }
+/* نصوص الرسوم (SVG): مواضعها حُسبت في العربية وجهة النصّ فيها rtl (موروثةً من الصفحة أو مكتوبةً direction="rtl")، فبداية النصّ طرفه الأيمن.
+   فتبقى الجهة rtl في الرسم ليبقى كل نصٍّ في موضعه، ويُرتَّب داخله بحسب أوّل حرفٍ قويّ فيه (plaintext): الإنجليزية من اليسار
+   فلا تنتقل النقطة الأخيرة إلى أوّل السطر ولا ينعكس القوسان. وما كُتب له unicode-bidi (الصيغ بتجاوز الاتجاه، mfSet) كما هو */
+svg { direction: rtl; }
+svg text:not([unicode-bidi]) { unicode-bidi: plaintext; }

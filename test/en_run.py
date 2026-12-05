@@ -6,8 +6,13 @@
 #       وغياب صوتٍ للغةٍ يُتخطّى مقطعها صامتاً ويبقى العرض، و«تخطَّ» يقطع ما بقي من المقاطع
 #   (د) بعد تشغيل الدرس النموذجي m1.u1.d1 كاملاً (السائق الآلي بمسارين): لا عربيٌّ ولا صينيٌّ في نصوص الصفحة الظاهرة إلا داخل المصطلحات
 #   (هـ) لا مفتاح hp_ في dist الإنجليزي (الإنتاج والفحص)، ولا في التخزين بعد الدرس (كل المفاتيح mo_)
+#   (و) لوحة الكبار والصوت: حزمة الصوت العربية مخفيّة (زرّاها وشرحها)، وسطر الصوت يسمّي أصوات الجهاز الثلاثة،
+#       وبلا صوتٍ إنجليزي تنبيهٌ (#noTts) يقول إن الجمل تُقرأ مكتوبةً والمصطلح يُنطق بالعربية والصينية؛ ومع الصوت الإنجليزي لا تنبيه
+#   (ز) الرموز والاتجاه: حروف البرهان اللاتينية (pfLetters، وأداة التنكير «A» لا تُمسّ)، والمعادلة y = −2x + 3 من اليسار، والمحوران x وy،
+#       ونصوص الرسم مرتّبةٌ بحرفها الأول (unicode-bidi: plaintext)، والرسوم من اليسار: رؤوس الشكل من الأعلى على اليسار مع عقارب الساعة،
+#       وإطار العشرة، وبطاقات الأرقام، وصفّ النمط
 #   ولقطات: الخريطة، ووسط الدرس (المصطلح في الرسم)، وآخره، ولوحة الكبار ← test/out/en/
-# الاستعمال: python3 test/en_run.py   (SKIP_BUILD=1 لا يبني؛ EN_ONLY=a,b,c,d,e لبعضها). يخرج بـ 1 مع أي إخفاق، وآخر سطر FAILS: N
+# الاستعمال: python3 test/en_run.py   (SKIP_BUILD=1 لا يبني؛ EN_ONLY=a,b,c,d,e,f,g لبعضها). يخرج بـ 1 مع أي إخفاق، وآخر سطر FAILS: N
 import json as _json
 GL = _json.load(open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'i18n', 'glossary.json'), encoding='utf-8'))['terms']
 import asyncio, json, os, re, subprocess, sys
@@ -187,7 +192,55 @@ async def shots_and_panel():
         check('لا أخطاء في الصفحة (اللقطات)', not errs, errs[:3])
         await b.close()
 
+async def open_panel(pg):
+    await pg.click('#adultBtn'); await pg.wait_for_timeout(200); ans = await pg.evaluate("() => window.__gateAns")
+    await pg.fill('#gateIn', str(ans)); await pg.click('#gateGo'); await pg.wait_for_timeout(500)
+
+async def panel_voice():
+    """(و) لوحة الكبار: لا حزمة صوت عربية، والتنبيه إن غاب الصوت الإنجليزي"""
+    async with async_playwright() as p:
+        Q = """() => { const c = document.querySelector('[data-en-voice]'), vis = e => !!e && !e.hidden && !e.closest('[hidden]') && e.offsetParent !== null;
+          return { card: !!c, pick: vis($('#vpPick')), del: vis($('#vpDel')), packText: [...(c ? c.querySelectorAll('p.muted') : [])].some(vis), stat: ($('#vpStat') || {}).textContent || '',
+            note: vis($('#noTts')) ? $('#noTts').textContent : '' }; }"""
+        b, pg, errs = await new_page(p, voices='ar,zh'); await open_panel(pg); r = await pg.evaluate(Q)
+        await pg.screenshot(path=os.path.join(OUT, 'en_8_panel_novoice.png'))
+        check('(و) بلا صوتٍ إنجليزي: حزمة الصوت مخفيّة (الاستيراد والحذف والشرح)', r['card'] and not r['pick'] and not r['del'] and not r['packText'], r)
+        check('(و) بلا صوتٍ إنجليزي: تنبيهٌ في اللوحة، والمصطلح بالعربية والصينية', 'no English voice' in r['note'] and 'Arabic and Chinese' in r['note'], r['note'])
+        check('(و) سطر الصوت يسمّي أصوات الجهاز', 'English: none' in r['stat'] and 'Arabic: Test Arabic' in r['stat'], r['stat'])
+        await b.close()
+        b, pg, errs2 = await new_page(p); await open_panel(pg); r = await pg.evaluate(Q)
+        check('(و) مع الصوت الإنجليزي: لا تنبيه، والحزمة مخفيّة', not r['note'] and not r['pick'] and 'English: Test English' in r['stat'], r)
+        await b.close()
+        check('(و) لا أخطاء في الصفحة', not (errs + errs2), (errs + errs2)[:3])
+
+async def symbols_ltr():
+    """(ز) الرموز والاتجاه"""
+    async with async_playwright() as p:
+        b, pg, errs = await new_page(p, fast=True)
+        r = await pg.evaluate("""() => { $('#home').hidden = true; $('#lesson').hidden = false; const out = {};
+          out.pf = ['A triangle ABC has AB = AC.', 'In ABCD, AD ∥ BC.', 'A'].map(s => pfLetters(s, 1));
+          out.eq = c4EqVis(-2, 3); out.ax = [labelText('coX'), labelText('coY')];
+          const s = newStage(270, { oasis: false, ground: 0 }); const t = el('text', { x: 300, y: 40, direction: 'rtl' }, s); t.textContent = 'Given: AB = CD.';
+          out.bidi = getComputedStyle(t).unicodeBidi;
+          const P = worldPoly({ type: 'rect', size: 100, w: 120, h: 80, x: 180, y: 130 }); out.poly = P.map(p => p.map(Math.round));
+          const F = frameAt(s, 180, 80); out.frame = [F.pos(0).x, F.pos(4).x, F.pos(5).x];
+          const C = cardRow(s, [1, 2, 3], 200); out.cards = C.map(c => c.x);
+          const R = patRowAt(s, ['tri', 'cir', 'sq'], { slots: 1 }); out.pat = [R.X(0), R.X(3)];
+          return out; }""")
+        exp_pf = ['A triangle SUZ has SU = SZ.', 'In SUZL, SL ∥ UZ.', 'S']
+        check('(ز) حروف البرهان اللاتينية (pfLetters)، و«A» أداة التنكير لا تُمسّ', r['pf'] == exp_pf, r['pf'])
+        check('(ز) المعادلة من اليسار y = −2x + 3، والمحوران x وy', r['eq'] == 'y = −2x + 3' and r['ax'] == ['x', 'y'], (r['eq'], r['ax']))
+        check('(ز) نصوص الرسم مرتّبةٌ بحرفها الأول (plaintext)', r['bidi'] == 'plaintext', r['bidi'])
+        P = r['poly']; tl = min(P, key=lambda q: (q[1], q[0]))
+        check('(ز) رؤوس الشكل: الأولى أعلى اليسار، والثانية على يمينها (مع عقارب الساعة)', P[0] == tl and P[1][0] > P[0][0] and abs(P[1][1] - P[0][1]) < 2 and P[2][1] > P[1][1], P)
+        check('(ز) إطار العشرة يُملأ من اليسار', r['frame'][0] < r['frame'][1] and r['frame'][2] == r['frame'][0], r['frame'])
+        check('(ز) بطاقات الأرقام وصفّ النمط من اليسار', r['cards'] == sorted(r['cards']) and r['pat'][0] < r['pat'][1], (r['cards'], r['pat']))
+        check('(ز) لا أخطاء في الصفحة', not errs, errs[:3])
+        await b.close()
+
 if want('b') or want('c'): asyncio.run(speech_and_terms())
+if want('f'): asyncio.run(panel_voice())
+if want('g'): asyncio.run(symbols_ltr())
 if want('d') or want('e'): asyncio.run(shots_and_panel())
 
 # (د) الدرس النموذجي بالسائق الآلي بمسارين، وما يُرى بالعربية أو الصينية خارج المصطلحات
