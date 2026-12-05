@@ -55,6 +55,11 @@ export const PATCHES = [
   { file: '49_m4_c_proof4b.js', find: "W = lab.split(/\\s+/), h = Math.ceil(W.length / 2), L = [W.slice(0, h).join(' '), W.slice(h).join(' ')].filter(Boolean);", replace: "L = enHalves(lab).filter(Boolean);",
     why: 'بطاقات الأسباب سطران بالكلمات لا يُشقّ فيهما المصطلح' },
   /* ---------- جمل مركّبة تحتاج ترقيماً بالإنجليزية (test/en_compound.py) ---------- */
+  /* «وَ» موصولةٌ بالعدد بعدها في العربية (sep: '')، و«and» في الإنجليزية كلمةٌ بينها وبين العدد مسافة: كانت «andfive millimetres» */
+  ...[['49_m2_ruler.js', 4], ['49_m2_home.js', 1], ['49_m2_lines2_cross.js', 1], ['49_m2_s_area.js', 1], ['49_m2_u_comp.js', 1]].map(([file, n]) => ({ file, find: "sep: ''", replace: "sep: ' '", n,
+    why: '«and» + العدد بمسافة (sayLen بعد gen.rul.and وgen.cp.and)' })),
+  { file: '49_m2_r_len.js', find: "await S('gen.len.tool.' + item.want, { append: true });", replace: "await S('gen.len.tool.' + item.want, { append: true, lc: true });",
+    why: '«We measure it with a ruler.»: الأداة تُقال وحدها في الخيارات بحرفٍ كبير، وتُلحق هنا بالصغير (opt.lc في src/en/11_en_speech.js)' },
   { file: '49_m2_v_calc.js', find: "else if (item.seq) { for (const x of item.seq) if (x != null) await S(calcw(x), { noGap: true, append: true }); await S('gen.calc.seqQ', { append: true }); }",
     replace: "else if (item.seq) { for (const [i, x] of item.seq.filter(v => v != null).entries()) await S(calcw(x), { noGap: true, append: true, ...(i ? { sep: ', ' } : {}) }); await S('gen.calc.seqQ', { append: true, sep: '. ' }); }",
     why: 'المتتالية في إحماء الحساب: «ten, twenty, thirty, fifty. What is the missing number?» لا «ten twenty thirty fifty What is…»' },

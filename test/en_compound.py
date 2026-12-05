@@ -32,7 +32,7 @@ chains = list((T or {}).get('chains', {}).values())
 check('جملٌ مركّبة التُقطت', len(chains) >= 40, len(chains))
 GLOSS = re.compile(r'⁨[^⁨⁩]*? \(⁧[^⁩]*⁩ · \S+ [^)⁩]*\)⁩')
 plain = lambda s: re.sub(r'[⁦-⁩]', '', s)
-bad_ar, bad_join, bad_sep, glued, nobreak, nocomma = [], [], [], [], [], []
+bad_ar, bad_join, bad_sep, glued, nobreak, nocomma, nocap = [], [], [], [], [], [], []
 NUMW = r'(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\w+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)'
 with open(os.path.join(OUT, 'chains.txt'), 'w', encoding='utf-8') as f:
     for c in sorted(chains, key=lambda c: c['parts'][0][0]):
@@ -48,7 +48,8 @@ with open(os.path.join(OUT, 'chains.txt'), 'w', encoding='utf-8') as f:
             t = plain(p[1]); sep = p[2] if p[2] is not None else ' '
             if i and acc and t and re.match(r'[A-Za-z]', t[0]) and re.search(r'[a-z]$', acc) and sep == '': glued.append(plain(b))
             # جملةٌ جديدة بلا نقطة قبلها («fifty What is…»)، وعددان متتاليان بلا فاصلة («ten twenty thirty»)
-            if i and acc and t and re.search(r'[a-z0-9]$', acc) and re.match(r'(?!I\b)[A-Z][a-z]', t) and sep.strip() == '': nobreak.append(plain(b))
+            if i and acc and t and re.search(r'[a-z0-9]$', acc) and re.match(r'(?!I\b)[A-Z][a-z]', t) and sep.strip() == '' and (acc.split()[-1] + sep + t.split()[0]) in plain(b): nobreak.append(plain(b))
+            if i and acc and t and re.search(r'[.!?][”’")]?$', acc.strip()) and re.match(r'[a-z]', t.lstrip(' ⁦⁧⁨⁩')): nocap.append(plain(b))
             if i and acc and t and re.search(NUMW + r'$', acc) and re.match(NUMW, t) and sep.strip() == '': nocomma.append(plain(b))
             acc = t
 check('لا عربيٌّ في الفقاعة خارج بيان المصطلح (والفاصلة «،» صارت «,»)', not bad_ar, bad_ar[:5])
@@ -57,14 +58,16 @@ check('لا ترقيمٌ مكرّر أو مفصولٌ عند الوصل', not ba
 check('لا كلمتان ملتصقتان عند الوصل', not glued, glued[:5])
 check('لا جملةٌ جديدة بلا نقطةٍ قبلها عند الوصل', not nobreak, sorted(set(nobreak))[:8])
 check('لا أعدادٌ متتالية بلا فاصلة عند الوصل', not nocomma, sorted(set(nocomma))[:8])
+check('المقطع الملحق بعد جملةٍ تامّة يبدأ بحرفٍ كبير (في الفقاعة)', not [x for x in nocap if re.search(r'[.!?][”’")]? [a-z]', x)], sorted(set(nocap))[:8])
 seps = sorted({p[2] for c in chains for p in c['parts'][1:] if p[2] is not None})
 print('الفواصل المستعملة:', seps)
 check('الفاصل «, » مستعمَل في العيّنة (علاقات الزوايا والدائرة)', ', ' in seps, seps)
 
 # (3) الصوت: إعادة الجمل بمحاكاة speechSynthesis
 MOCK = open(os.path.join(HERE, 'en_run.py'), encoding='utf-8').read().split('MOCK = r"""', 1)[1].split('"""', 1)[0]
-REPLAY = """async (c) => { hush(); CUR = { id: c.lesson || 'm1.u1.d1' }; $('#home').hidden = true; $('#lesson').hidden = false; window.__speech.length = 0;
-  for (const [i, p] of c.parts.entries()) { const o = i ? { free: true, append: true, ...(p[2] != null ? { sep: p[2] } : {}) } : { free: true }; await say(c.who || 'compass', p[0], p[1], o); }
+REPLAY = """async (c) => { const T0 = Date.now(); hush(); CUR = { id: c.lesson || 'm1.u1.d1' }; $('#home').hidden = true; $('#lesson').hidden = false; window.__speech.length = 0;
+  for (const [i, p] of c.parts.entries()) { const o = i ? { free: true, append: true, ...(p[2] != null ? { sep: p[2] } : {}) } : { free: true };
+    const r = await Promise.race([say(c.who || 'compass', p[0], p[1], o).then(() => 'ok'), new Promise(res => setTimeout(() => res('timeout'), 12000))]); if (r === 'timeout') return { timeout: p[0], log: [], bubble: '' }; }
   await new Promise(r => setTimeout(r, 30)); return { log: window.__speech.map(x => [x.lang, x.text]), bubble: termPlain($('#say').textContent) }; }"""
 async def replay():
     async with async_playwright() as p:
@@ -73,10 +76,11 @@ async def replay():
         await pg.add_init_script("window.name = 'voices=en,ar,zh';"); await pg.add_init_script(MOCK)
         await pg.goto('file://' + os.path.abspath(FILE) + '#test&seed=7'); await pg.wait_for_timeout(600)
         await pg.click('#startBtn'); await pg.wait_for_timeout(200); await pg.click('.av[data-av="f3"]'); await pg.click('#pSave'); await pg.wait_for_timeout(400)
-        order, langs, n = [], [], 0
+        order, langs, n, hung = [], [], 0, []
         for c in chains[:int(os.environ.get('REPLAY_MAX', '120'))]:
             c = dict(c, lesson=(c.get('scene') or '').split(':')[0] or None)
             r = await pg.evaluate(REPLAY, c); n += 1
+            if r.get('timeout'): hung.append((c['parts'][0][0], r['timeout'])); continue
             # كل مقطعٍ منطوق في الفقاعة بالترتيب نفسه: نصّه الإنجليزي (بلا ترقيمٍ في طرفيه) ثم العربي ثم الصيني
             at, ok = 0, True
             for lang, t in r['log']:
@@ -88,8 +92,9 @@ async def replay():
             en = [t for l, t in r['log'] if l == 'en-US']
             if any(re.search(r'[؀-ۿ一-鿿⁦-⁩]', t) for t in en): langs.append(en)
         await b.close()
-        return n, order, langs, errs
-n, order, langs, errs = asyncio.run(replay()) if chains else (0, [], [], [])
+        return n, order, langs, errs, hung
+n, order, langs, errs, hung = asyncio.run(replay()) if chains else (0, [], [], [], [])
+check('الصوت: لا جملةٌ علقت في الإعادة', not hung, hung[:5])
 check('الصوت: كل جملةٍ مركّبة نُطقت مقاطعها بترتيب الفقاعة (%d جملة)' % n, n and not order, order[:3])
 check('الصوت: المقاطع الإنجليزية بلا عربيٍّ ولا صينيّ ولا علامات عزل', not langs, langs[:3])
 check('الصوت: لا أخطاء في الصفحة', not errs, errs[:3])
