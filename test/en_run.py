@@ -8,6 +8,8 @@
 #   (هـ) لا مفتاح hp_ في dist الإنجليزي (الإنتاج والفحص)، ولا في التخزين بعد الدرس (كل المفاتيح mo_)
 #   ولقطات: الخريطة، ووسط الدرس (المصطلح في الرسم)، وآخره، ولوحة الكبار ← test/out/en/
 # الاستعمال: python3 test/en_run.py   (SKIP_BUILD=1 لا يبني؛ EN_ONLY=a,b,c,d,e لبعضها). يخرج بـ 1 مع أي إخفاق، وآخر سطر FAILS: N
+import json as _json
+GL = _json.load(open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'i18n', 'glossary.json'), encoding='utf-8'))['terms']
 import asyncio, json, os, re, subprocess, sys
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..'))
@@ -99,14 +101,14 @@ async def speech_and_terms():
           same: $('#say').textContent === G(lineOf('exp.03', LDATA['m1.u1.d1'])[2]) }; }""")
         check('(ب) المصطلحات في الفقاعة span.term', dom['n'] == 4, dom)
         check('(ب) العربي dir="rtl" بخطّ القراءة', dom['rtl'] and 'Waha Naskh' in dom['arFont'], dom['arFont'])
-        check('(ب) الصيني بخطّه، وpinyin مكتوب', 'Waha SC' in dom['zhFont'] and dom['py'] == 'yuánxíng', (dom['zhFont'], dom['py']))
+        check('(ب) الصيني بخطّه، وpinyin مكتوب', 'Waha SC' in dom['zhFont'] and dom['py'] == GL['circle']['py'], (dom['zhFont'], dom['py']))
         check('(ب) نصّ الفقاعة كما هو (textContent)', dom['same'])
         # (ج) الترتيب: en (حتى circle) ← ar ← zh ← en …
         seq = [x['lang'] for x in r['log']]
         check('(ج) المقاطع بترتيبها en ثم ar ثم zh-CN', seq[:4] == ['en-US', 'ar-SA', 'zh-CN', 'en-US'], seq)
         check('(ج) كل مقطع بصوت لغته', all((x['lang'], x['voice']) in (('en-US', 'Test English'), ('ar-SA', 'Test Arabic'), ('zh-CN', 'Test Chinese')) for x in r['log']), r['log'][:6])
         ar = [x['text'] for x in r['log'] if x['lang'] == 'ar-SA']; zh = [x['text'] for x in r['log'] if x['lang'] == 'zh-CN']
-        check('(ج) العربي والصيني نصّ المصطلح وحده (بلا pinyin)', ar[:1] == ['دَائِرَة'] and zh[:1] == ['圆形'] and not any('yuán' in x['text'] for x in r['log']), (ar, zh))
+        check('(ج) العربي والصيني نصّ المصطلح وحده (بلا pinyin)', ar[:1] == ['دَائِرَة'] and zh[:1] == [GL['circle']['zh']] and not any('yuán' in x['text'] for x in r['log']), (ar, zh))
         check('(ج) لا مقطع إنجليزيٌّ بلا حرف (فاصلةٌ وحدها)', all(re.search(r'[A-Za-z0-9]', x['text']) for x in r['log'] if x['lang'] == 'en-US'), [x['text'] for x in r['log'] if x['lang'] == 'en-US'])
         check('(ج) الإنجليزي بلا علامات العزل ولا بيان', all(not re.search(r'[⁦-⁩؀-ۿ一-鿿]', x['text']) for x in r['log'] if x['lang'] == 'en-US'), [x['text'] for x in r['log'] if x['lang'] == 'en-US'][:3])
         hl = [(x['lang'][:2], x['hl']) for x in r['log']]
@@ -133,7 +135,7 @@ async def speech_and_terms():
         b, pg, errs2 = await new_page(p, voices='en,ar')
         r = await pg.evaluate(SAY, 'exp.03'); seq = [x['lang'] for x in r['log']]
         check('(ج) بلا صوتٍ صيني: لا مقطع zh، والباقي بترتيبه', 'zh-CN' not in seq and seq[:3] == ['en-US', 'ar-SA', 'en-US'], seq)
-        check('(ج) بلا صوتٍ صيني: الصيني ما زال معروضاً', '圆形' in r['bubble'])
+        check('(ج) بلا صوتٍ صيني: الصيني ما زال معروضاً', GL['circle']['zh'] in r['bubble'])
         await b.close()
         b, pg, errs3 = await new_page(p, voices='en')
         r = await pg.evaluate(SAY, 'exp.03'); seq = [x['lang'] for x in r['log']]
